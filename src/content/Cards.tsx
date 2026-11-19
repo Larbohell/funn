@@ -3,7 +3,7 @@ import { createPortal } from 'preact/compat';
 import { finnTopInset } from './finnChrome';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { monthlyCost } from '../lib/cost';
-import { kr } from '../lib/format';
+import { date, kr } from '../lib/format';
 import { t, tn } from '../lib/i18n';
 import { fetchListingFacts } from '../lib/finn/fetch';
 import { recordFacts, type ListingContext } from '../lib/store';
@@ -161,7 +161,7 @@ function CardBar(props: {
     return (
       <div class="bb-card bb-card--struck" onClick={stop}>
         {/* Still a way in: a struck home may deserve a second look. */}
-        <a class="bb-card-struck-title bb-struck" href={slot.ctx.url} title={t('openOnFinn')}>
+        <a class="bb-card-struck-title bb-struck" href={slot.ctx.url} title={`${t('struckOn', { date: date(listing.rejected.at) })}. ${t('openOnFinn')}`}>
           {listing.facts.title ?? slot.ctx.facts.title ?? listing.facts.address ?? slot.id}
         </a>
         <span class="bb-card-struck-meta">

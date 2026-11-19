@@ -2,8 +2,8 @@
 
 A private notebook for house hunting on finn.no. Works for homes for sale and homes for rent.
 
-- **Sidebar on every listing**: tags (Strong candidate, Maybe, or your own), a note that saves as you type, "Not for me" with an optional reason, key facts, the next viewing as a calendar file, and what the home costs per month.
-- **Controls on search results**: tag a home, note it or mark it not for me right on its card. Those homes fold into a thin line (or disappear, if you prefer) in every later search (click the line to open the home anyway), and are greyed and crossed through wherever else Finn shows them: the front page, recommendations, a project's units. Undo everywhere.
+- **Sidebar on every listing**: tags (Strong candidate, Maybe, or your own), a note that saves as you type, "Rule out" with an optional reason, key facts, the next viewing as a calendar file, and what the home costs per month.
+- **Controls on search results**: tag a home, note it or rule it out right on its card. Homes you ruled out fold into a thin line (or disappear, if you prefer) in every later search (click the line to open the home anyway), and are greyed and crossed through wherever else Finn shows them: the front page, recommendations, a project's units. Undo everywhere.
 - **Monthly cost**: for buying, the annuity loan from your equity, rate, term and fees, plus shared costs, municipal fees and property tax, and other running costs, with the interest deduction and the 10 % equity rule. For renting, rent plus running costs, and the deposit and first month when you move in. Click any number to replace it with your own.
 - **The book** (click the toolbar icon): every home you follow in a sortable, searchable table with inline editing, side-by-side comparison of 2 to 5 homes, and a loan offer comparison with effective rate and total cost of credit.
 
@@ -61,7 +61,7 @@ src/styles/         design tokens (ui.css), injected UI, dashboard
 
 ## Background tracking
 
-An hourly alarm in the background worker (`entrypoints/background.ts`, logic in `src/lib/recheck.ts`) re-reads the followed homes that haven't been checked for 12 hours, at most 6 per round, one at a time with a 2 to 5 second pause. Sold or gone homes are re-checked weekly; not-for-me homes are skipped. Pages are read with `fetchListingFacts`, which decodes Finn's embedded data without a DOM, so it works in the service worker. Price, fee and status moves go into each listing's `changes` log. The book shows them under "Nytt siden sist", the toolbar badge counts the unseen ones, and "Sjekk nå" runs a round on demand. It can be turned off in settings.
+An hourly alarm in the background worker (`entrypoints/background.ts`, logic in `src/lib/recheck.ts`) re-reads the followed homes that haven't been checked for 12 hours, at most 6 per round, one at a time with a 2 to 5 second pause. Sold or gone homes are re-checked weekly; homes you ruled out are skipped. Pages are read with `fetchListingFacts`, which decodes Finn's embedded data without a DOM, so it works in the service worker. Price, fee and status moves go into each listing's `changes` log. The book shows them under "Nytt siden sist", the toolbar badge counts the unseen ones, and "Sjekk nå" runs a round on demand. It can be turned off in settings.
 
 Listing URLs keep the section they were seen in (`project`, `lettingsexternal` and so on, since the wrong section is a 404) and fall back to Finn's short form `https://www.finn.no/<finnkode>`, which redirects. Stored or imported URLs are never fetched or linked as-is; they're rebuilt from the id (`canonicalListingUrl`).
 

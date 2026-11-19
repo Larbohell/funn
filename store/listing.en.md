@@ -8,10 +8,10 @@ A private notebook for house hunting on finn.no: notes, tags, monthly cost and c
 Hunting for a home on finn.no means dozens of open tabs, notes on your phone and a spreadsheet that's always out of date. Boligbok keeps it all on the listings themselves.
 
 ON EVERY LISTING
-A panel on the right shows what the home will actually cost you each month, with a note that saves as you type, tags like "Strong candidate" and "Maybe" (or your own), the next viewing as a calendar file, and a "Not for me" button with room for the reason.
+A panel on the right shows what the home will actually cost you each month, with a note that saves as you type, tags like "Strong candidate" and "Maybe" (or your own), the next viewing as a calendar file, and a "Rule out" button with room for the reason.
 
 IN SEARCH RESULTS
-Tag homes, write notes or mark them not for me straight from the cards. Homes that are not for you fold into a thin line in later searches, or disappear if you prefer, with undo everywhere.
+Tag homes, write notes or rule them out straight from the cards. Homes you ruled out fold into a thin line in later searches, or disappear if you prefer, with undo everywhere.
 
 WHAT IT COSTS PER MONTH
 For buying: the loan from your own equity, rate, term and fees, plus shared costs, municipal fees, property tax and the interest deduction, with the 10 % equity rule in mind. For renting: rent and running costs, plus the deposit and first month when you move in. Click any number to put in your own.
