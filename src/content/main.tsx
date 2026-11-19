@@ -64,7 +64,7 @@ function pageStyle(): HTMLStyleElement {
     article[data-bb-struck="collapse"] > :not([${ATTR}]) { display: none !important; }
     article[data-bb-struck="collapse"] { min-height: 0 !important; box-shadow: none !important; background: transparent !important; }
     article[data-bb-struck="hide"] { display: none !important; }
-    [${ATTR}="card"] { position: relative; z-index: 20; grid-column: 1 / -1; }
+    [${ATTR}="card"] { position: relative; z-index: 11; grid-column: 1 / -1; }
     /* Make room for the docked panel on screens wide enough to share. */
     @media (min-width: 1100px) {
       html[data-bb-panel="open"] { padding-right: 360px !important; }

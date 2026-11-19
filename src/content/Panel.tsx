@@ -1,5 +1,6 @@
 import { BookOpen, CalendarPlus, ChevronRight, PanelRightClose, TriangleAlert, TrendingDown, TrendingUp, Undo2, X } from 'lucide-preact';
 import { useEffect, useState } from 'preact/hooks';
+import { finnTopInset, watchTopInset } from './finnChrome';
 import { BRAND } from '../brand';
 import { monthlyCost, pricePerSqm } from '../lib/cost';
 import { amount, date, kr, placeLine, sqm, weekdayTime } from '../lib/format';
@@ -34,16 +35,9 @@ export function Panel({ ctx, settings }: { ctx: ListingContext; settings: Settin
     return () => document.documentElement.removeAttribute('data-bb-panel');
   }, [open]);
 
-  // Start below Finn's top bar, then stick to the top once it scrolls away.
-  const [top, setTop] = useState(0);
-  useEffect(() => {
-    const bar = document.querySelector('finn-topbar, header');
-    const barBottom = bar ? bar.getBoundingClientRect().bottom + window.scrollY : 0;
-    const update = () => setTop(Math.max(0, Math.round(barBottom - window.scrollY)));
-    update();
-    window.addEventListener('scroll', update, { passive: true });
-    return () => window.removeEventListener('scroll', update);
-  }, []);
+  // Always sit below Finn's fixed top bar, never over its menus.
+  const [top, setTop] = useState(() => finnTopInset());
+  useEffect(() => watchTopInset(setTop), []);
   if (stored === null) return null;
 
   const listing: TrackedListing | undefined = stored;

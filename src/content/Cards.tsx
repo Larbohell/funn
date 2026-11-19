@@ -1,5 +1,6 @@
 import { Eye, EyeOff, NotebookPen, Tag, Undo2, X } from 'lucide-preact';
 import { createPortal } from 'preact/compat';
+import { finnTopInset } from './finnChrome';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { monthlyCost } from '../lib/cost';
 import { kr } from '../lib/format';
@@ -270,12 +271,14 @@ function Popover(props: { pop: Pop; onClose: () => void; children: preact.Compon
     const el = ref.current;
     if (!el) return;
     const a = props.pop.anchor.getBoundingClientRect();
-    if (!a.width || a.bottom < 0 || a.top > window.innerHeight) return props.onClose();
+    // Close once the button slides under Finn's top bar or off screen.
+    const inset = finnTopInset();
+    if (!a.width || a.bottom < inset || a.top > window.innerHeight) return props.onClose();
     const w = el.offsetWidth;
     const h = el.offsetHeight;
     const left = Math.max(8, Math.min(window.innerWidth - w - 8, a.right - w));
     const below = a.bottom + 6;
-    const top = below + h > window.innerHeight - 8 ? Math.max(8, a.top - h - 6) : below;
+    const top = below + h > window.innerHeight - 8 ? Math.max(inset + 8, a.top - h - 6) : below;
     setPos({ top, left });
   };
   useLayoutEffect(place, [props.pop]);
