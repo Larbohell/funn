@@ -1036,3 +1036,24 @@ tr:hover .bb-row-acts,
 .bb-more {
   height: 1px;
 }
+
+/* ---------- Finances ---------- */
+
+.bb-money-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 36px 56px;
+  max-width: 1040px;
+  margin-top: 8px;
+}
+
+.bb-money-offers {
+  margin-top: 48px;
+  padding-top: 28px;
+  border-top: 1px solid var(--rule-strong);
+}
+
+.bb-money-offers > h2 {
+  font-size: 19px;
+  margin: 0 0 4px;
+}

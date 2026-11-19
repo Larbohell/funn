@@ -160,7 +160,7 @@ export function Offers(props: { book: Map<string, TrackedListing>; settings: Set
       </div>
 
       <form class="bb-offer-form" onSubmit={add}>
-        <h2 class="bb-h">{t('addOffer')}</h2>
+        <h3 class="bb-h">{t('addOffer')}</h3>
         <div class="bb-fields">
           <Field label={t('bank')} value={draft.bank} placeholder={t('bankPlaceholder')} onInput={(v) => setDraft({ ...draft, bank: v })} wide required />
           <Field label={`${t('nominalRate')} (%)`} value={draft.rate} placeholder="4,89" onInput={(v) => setDraft({ ...draft, rate: v })} numeric required pattern="\s*\d+([.,]\d+)?\s*" />

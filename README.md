@@ -54,7 +54,7 @@ entrypoints/        WXT entrypoints: background, content script, dashboard page
 src/brand.ts        product name and ids
 src/lib/            data model, storage, cost and loan math, Finn parsers, i18n
 src/content/        listing sidebar and search card controls (Preact in shadow roots)
-src/dashboard/      the book: homes, compare, loan offers, settings
+src/dashboard/      the book: homes, compare, finances (financing, running costs, loan offers), settings
 src/ui/             shared components and hooks
 src/styles/         design tokens (ui.css), injected UI, dashboard
 ```

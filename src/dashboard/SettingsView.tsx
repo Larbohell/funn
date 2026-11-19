@@ -1,11 +1,10 @@
 import { Download, Trash2, Upload } from 'lucide-preact';
 import { useRef, useState } from 'preact/hooks';
 import { BRAND } from '../brand';
-import { kr, pct } from '../lib/format';
 import { t } from '../lib/i18n';
 import { clearAll, exportAll, importAll, putListing, saveSettings } from '../lib/store';
 import type { Settings, TagColor, TrackedListing } from '../lib/types';
-import { Editable, TAG_COLORS, tagLabel } from '../ui/components';
+import { TAG_COLORS, tagLabel } from '../ui/components';
 
 export function SettingsView({ book, settings }: { book: Map<string, TrackedListing>; settings: Settings }) {
   const [msg, setMsg] = useState('');
@@ -41,40 +40,6 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
 
   return (
     <section class="bb-settings">
-      <div class="bb-set-group">
-        <h2 class="bb-serif">{t('financing')}</h2>
-        <p class="bb-muted">{t('financingHint')}</p>
-        <dl class="bb-set-list">
-          <Row label={t('equity')}>
-            <Editable label={t('equity')} value={settings.equity} format={(n) => kr(n)} onSave={(n) => n != null && set({ equity: n })} />
-          </Row>
-          <Row label={t('rate')}>
-            <Editable label={t('rate')} value={settings.ratePct} digits={2} format={(n) => pct(n, 2)} onSave={(n) => n != null && set({ ratePct: n })} />
-          </Row>
-          <Row label={t('term')}>
-            <Editable label={t('term')} value={settings.years} format={(n) => `${n} ${t('years')}`} onSave={(n) => n && set({ years: n })} />
-          </Row>
-          <Row label={t('loanFee')}>
-            <Editable label={t('loanFee')} value={settings.loanFeeMonthly} format={(n) => kr(n)} onSave={(n) => n != null && set({ loanFeeMonthly: n })} />
-          </Row>
-        </dl>
-      </div>
-
-      <div class="bb-set-group">
-        <h2 class="bb-serif">{t('livingCosts')}</h2>
-        <dl class="bb-set-list">
-          <Row label={t('buyExtras')} hint={t('extrasHintBuy')}>
-            <Editable label={t('buyExtras')} value={settings.buyExtrasMonthly} format={(n) => kr(n)} onSave={(n) => n != null && set({ buyExtrasMonthly: n })} />
-          </Row>
-          <Row label={t('rentExtras')} hint={t('extrasHintRent')}>
-            <Editable label={t('rentExtras')} value={settings.rentExtrasMonthly} format={(n) => kr(n)} onSave={(n) => n != null && set({ rentExtrasMonthly: n })} />
-          </Row>
-          <Row label={t('income')} hint={t('incomeHint')}>
-            <Editable label={t('income')} value={settings.incomeMonthly} format={(n) => (n ? kr(n) : t('none'))} onSave={(n) => set({ incomeMonthly: n ?? 0 })} />
-          </Row>
-        </dl>
-      </div>
-
       <div class="bb-set-group">
         <h2 class="bb-serif">{t('tracking')}</h2>
         <label class="bb-check">
@@ -192,17 +157,5 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
         {msg && <p role="status">{msg}</p>}
       </div>
     </section>
-  );
-}
-
-function Row(props: { label: string; hint?: string; children: preact.ComponentChildren }) {
-  return (
-    <div class="bb-set-row">
-      <dt>
-        {props.label}
-        {props.hint && <small>{props.hint}</small>}
-      </dt>
-      <dd>{props.children}</dd>
-    </div>
   );
 }

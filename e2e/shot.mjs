@@ -113,7 +113,7 @@ await page.screenshot({ path: `${out}/dash-selected.png` });
 await page.locator('.bb-selbar .bb-btn--primary').click();
 await page.waitForTimeout(800);
 await page.screenshot({ path: `${out}/dash-compare.png`, fullPage: true });
-await page.goto(`chrome-extension://${extId}/dashboard.html#offers`);
+await page.goto(`chrome-extension://${extId}/dashboard.html#money`);
 await page.waitForTimeout(600);
 for (const [bank, rate, fee, setup] of [['DNB', '5,24', '50', '0'], ['Sbanken', '4,99', '0', '0'], ['Nordea', '5,09', '65', '2500']]) {
   const f = page.locator('.bb-offer-form input');

@@ -82,7 +82,7 @@ await shot('01-dash-empty', { fullPage: true });
 await page.goto(dash('#compare'));
 await page.waitForTimeout(500);
 await shot('02-compare-empty', { fullPage: true });
-await page.goto(dash('#offers'));
+await page.goto(dash('#money'));
 await page.waitForTimeout(500);
 await shot('03-offers-empty', { fullPage: true });
 
@@ -207,7 +207,7 @@ await page.locator('.bb-kind button').nth(1).click();
 await shot('44-dash-rent', { fullPage: true });
 await page.locator('.bb-groups button').nth(2).click().catch(() => {});
 await shot('45-dash-gone', { fullPage: true });
-await page.goto(dash('#offers'));
+await page.goto(dash('#money'));
 await page.waitForTimeout(600);
 for (const [bank, rate, fee, setup] of [['DNB', '5,24', '50', '0'], ['Sbanken', '4,99', '0', '0'], ['Nordea', '5,09', '65', '2500']]) {
   const f = page.locator('.bb-offer-form input');
