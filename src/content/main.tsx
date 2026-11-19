@@ -21,8 +21,10 @@ const ATTR = `data-${BRAND.slug}`;
 /**
  * Our UI lives in closed shadow roots, so Finn's own scripts (analytics,
  * session recorders) can't read the user's notes, tags or costs out of the
- * page. End-to-end tests build with `--mode e2e` to get open roots that
- * Playwright can reach.
+ * page. That changes behaviour, not just visibility: a listener on window
+ * or document sees `composedPath()` and `event.target` stop at our host. So
+ * Chromium e2e runs on the production build (see e2e/closed.mjs); only the
+ * Firefox WebDriver check builds with `--mode e2e` for open roots.
  */
 const SHADOW_MODE: ShadowRootMode = import.meta.env.MODE === 'e2e' ? 'open' : 'closed';
 const mounts = new WeakMap<HTMLElement, HTMLElement>();

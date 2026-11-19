@@ -39,7 +39,7 @@ npm run build:firefox  # .output/firefox-mv3
 npm run zip && npm run zip:firefox   # store packages
 ```
 
-`npm run build:e2e && node e2e/shot.mjs` loads the built extension (the e2e build uses open shadow roots so Playwright can reach our UI; store builds use closed ones) in Chromium against live finn.no, clicks through the main flows and writes screenshots to `e2e/out/`. `node e2e/review.mjs [nb|en] [light|dark]` (on the same build) captures every surface and state (panel, card bars, popovers, struck and tucked-away states, the book's views, empty states) at 2x for design review, in `e2e/out/review/`.
+Chromium end-to-end scripts run against the **production build** (`npm run build`, `.output/chrome-mv3`), the same closed shadow roots users get. Playwright locators can't see into closed roots, so `e2e/closed.mjs` finds our nodes through the DevTools protocol and acts with real mouse clicks and typing. `npm run e2e` builds and runs `e2e/controls.mjs`, which clicks every control on search cards and the listing panel and checks that each one changes what is stored (exits non-zero on failure). `node e2e/shot.mjs` clicks through the main flows and writes screenshots to `e2e/out/`. `node e2e/review.mjs [nb|en] [light|dark]` captures every surface and state (panel, card bars, popovers, struck and tucked-away states, the book's views, empty states) at 2x for design review, in `e2e/out/review/`. Only the Firefox check (`e2e/firefox.mjs`) uses the `--mode e2e` build, for its storage bridge, since WebDriver can't drive extension pages there.
 
 ## How it reads Finn
 
@@ -65,7 +65,7 @@ An hourly alarm in the background worker (`entrypoints/background.ts`, logic in 
 
 Listing URLs keep the section they were seen in (`project`, `lettingsexternal` and so on, since the wrong section is a 404) and fall back to Finn's short form `https://www.finn.no/<finnkode>`, which redirects. Stored or imported URLs are never fetched or linked as-is; they're rebuilt from the id (`canonicalListingUrl`).
 
-`npm run build:e2e && node e2e/tracking.mjs` checks this live: it seeds two homes with an outdated price, runs "Sjekk nå" and prints what changed.
+`npm run build && node e2e/tracking.mjs` checks this live: it seeds two homes with an outdated price, runs "Sjekk nå" and prints what changed.
 
 ## Browsers
 

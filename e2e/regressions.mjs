@@ -1,11 +1,12 @@
 // Regression checks for bugs found in QA (19 Nov 2026), against live finn.no.
-// Build first with `npm run build:e2e` (open shadow roots), then: node e2e/regressions.mjs
+// Runs against the production build (closed shadow roots): npm run build && node e2e/regressions.mjs
 import { createRequire } from 'node:module';
 const req = createRequire(import.meta.url);
 const { chromium } = req('playwright');
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-const ext = resolve(process.env.EXT ?? '.output/chrome-mv3-e2e');
+import { closedUI } from './closed.mjs';
+const ext = resolve(process.env.EXT ?? '.output/chrome-mv3');
 const out = resolve('e2e/out');
 mkdirSync(out, { recursive: true });
 async function launch(opts = {}) {
@@ -39,44 +40,44 @@ async function go(page, url, wait = 3000) {
   await page.waitForTimeout(wait);
   await dismissCookies(page);
 }
-const panel = (page) => page.locator('[data-boligbok="panel"]');
 const storage = (page) => page.evaluate(() => chrome.storage.local.get(null));
 
 const { ctx, extId, errors } = await launch();
 const page = await ctx.newPage();
 const D = `chrome-extension://${extId}/dashboard.html`;
 const st = async () => { const p = await ctx.newPage(); await p.goto(D); const s = await p.evaluate(() => chrome.storage.local.get(null)); await p.close(); return s; };
-const bars = page.locator('[data-boligbok="card"]');
+const ui = await closedUI(page);
+const bars = { nth: (i) => ui.loc('.bb-card', { host: '[data-boligbok="card"]', hostIndex: i }) };
 // 1 strike undo on card leaves no orphan
 await go(page, 'https://www.finn.no/realestate/homes/search.html?location=0.20061', 4000);
 await page.waitForTimeout(1500);
 const id2 = (await page.locator('article').nth(2).locator('a[href*=finnkode]').first().getAttribute('href')).match(/finnkode=(\d+)/)[1];
-await bars.nth(2).locator('button[aria-label="Ikke aktuell"]').click(); await page.waitForTimeout(400);
-await page.locator('[data-boligbok="overlay"] .bb-toast button').click(); await page.waitForTimeout(400);
+await bars.nth(2).loc('button[aria-label="Ikke aktuell"]').click(); await page.waitForTimeout(400);
+await ui.loc('.bb-toast button').click(); await page.waitForTimeout(400);
 console.log('1 orphan after strike-undo?', !!(await st())['listing:' + id2], 'struck attr', await page.locator('article').nth(2).getAttribute('data-bb-struck'));
 // 2 planned listing panel + incomplete total
 await go(page, 'https://www.finn.no/realestate/planned/ad.html?finnkode=477302351', 3500);
-const P = page.locator('[data-boligbok="panel"]');
-console.log('2 planned total:', await P.evaluate((h) => h.shadowRoot.querySelector('.bb-l-total').innerText.replace(/\n/g, ' ')));
+const P = ui.loc('.bb-panel');
+console.log('2 planned total:', await P.loc('.bb-l-total').evaluate((el) => el.innerText.replace(/\n/g, ' ')));
 // 3 editable no-op
 await go(page, 'https://www.finn.no/realestate/homes/ad.html?finnkode=480871289', 3500);
-await P.locator('button.bb-mark', { hasText: 'Kanskje' }).click(); await page.waitForTimeout(300);
+await P.loc('button.bb-mark', { hasText: 'Kanskje' }).click(); await page.waitForTimeout(300);
 // The cost ledger is folded under "Slik er det regnet" since the design pass.
-if (!(await P.locator('button.bb-editable[title^="Pris du regner med"]').count())) { await P.locator('button', { hasText: 'Slik er det regnet' }).click(); await page.waitForTimeout(300); }
-await P.locator('button.bb-editable[title^="Pris du regner med"]').click(); await page.waitForTimeout(200);
-await P.locator('textarea').click(); await page.waitForTimeout(300);
+if (!(await P.loc('button.bb-editable[title^="Pris du regner med"]').count())) { await P.loc('button.bb-disclose').click(); await page.waitForTimeout(300); }
+await P.loc('button.bb-editable[title^="Pris du regner med"]').click(); await page.waitForTimeout(200);
+await P.loc('textarea').click(); await page.waitForTimeout(300);
 console.log('3 overrides after click-away', JSON.stringify((await st())['listing:480871289'].overrides));
-await P.locator('button.bb-editable[title^="Pris du regner med"]').click(); await page.waitForTimeout(200);
+await P.loc('button.bb-editable[title^="Pris du regner med"]').click(); await page.waitForTimeout(200);
 await page.keyboard.press('Control+A'); await page.keyboard.type('1800000'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
 console.log('3 overrides after edit', JSON.stringify((await st())['listing:480871289'].overrides));
-await P.locator('button.bb-editable[title^="Pris du regner med"]').click(); await page.waitForTimeout(200);
+await P.loc('button.bb-editable[title^="Pris du regner med"]').click(); await page.waitForTimeout(200);
 await page.keyboard.press('Control+A'); await page.keyboard.press('Backspace'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
 console.log('3 overrides after clearing', JSON.stringify((await st())['listing:480871289'].overrides));
 // 4 panel strike-undo on a home not in book
 await go(page, 'https://www.finn.no/realestate/homes/ad.html?finnkode=481331672', 3500);
-await P.locator('button', { hasText: 'Ikke aktuell' }).click(); await page.waitForTimeout(200);
-await P.locator('button[type=submit]').click(); await page.waitForTimeout(400);
-await P.locator('.bb-toast button').click(); await page.waitForTimeout(400);
+await P.loc('button', { hasText: 'Ikke aktuell' }).click(); await page.waitForTimeout(200);
+await P.loc('button[type=submit]').click(); await page.waitForTimeout(400);
+await P.loc('.bb-toast button').click(); await page.waitForTimeout(400);
 console.log('4 panel orphan?', !!(await st())['listing:481331672']);
 // 5 dashboard group fallback + compare zeros
 await page.goto(D); await page.waitForTimeout(400);

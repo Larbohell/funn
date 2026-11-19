@@ -4,8 +4,9 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { closedUI } from './closed.mjs';
 
-const ext = resolve('.output/chrome-mv3-e2e');
+const ext = resolve(process.env.EXT ?? '.output/chrome-mv3');
 const out = resolve('e2e/out');
 mkdirSync(out, { recursive: true });
 const listing = process.argv[2] ?? 'https://www.finn.no/realestate/homes/ad.html?finnkode=481331672';
@@ -43,21 +44,23 @@ await page.waitForTimeout(3000);
 await dismissCookies();
 await page.waitForTimeout(800);
 console.log('card bars:', await page.locator('[data-boligbok="card"]').count());
-const bars = page.locator('[data-boligbok="card"]');
+const ui = await closedUI(page);
+const bars = { nth: (i) => ui.loc('.bb-card', { host: '[data-boligbok="card"]', hostIndex: i }) };
 // Tag the second card, write a note on it, strike the third.
 await bars.nth(1).scrollIntoViewIfNeeded();
-await bars.nth(1).locator('button[aria-label="Merkelapper"]').click();
+await bars.nth(1).loc('button[aria-label="Merkelapper"]').click();
 await page.waitForTimeout(300);
 await page.screenshot({ path: `${out}/search-tagpop.png` });
-await page.locator('[data-boligbok="overlay"] button.bb-mark').first().click();
+await ui.loc('.bb-pop button.bb-mark').first().click();
 await page.keyboard.press('Escape');
-await bars.nth(1).locator('button[aria-label="Notat"]').click();
+await bars.nth(1).loc('button[aria-label="Notat"]').click();
+await page.waitForTimeout(300);
 await page.waitForTimeout(150);
 await page.keyboard.type('Fin utsikt, men sjekk støy fra veien');
 await page.waitForTimeout(900);
 await page.screenshot({ path: `${out}/search-note.png` });
 await page.keyboard.press('Escape');
-await bars.nth(2).locator('button[aria-label="Ikke aktuell"]').click();
+await bars.nth(2).loc('button[aria-label="Ikke aktuell"]').click();
 await page.waitForTimeout(500);
 await bars.nth(1).scrollIntoViewIfNeeded();
 await page.mouse.wheel(0, 300);
@@ -72,8 +75,8 @@ await page.goto(search, { waitUntil: 'domcontentloaded' });
 await page.waitForTimeout(2500);
 for (const i of [3, 4, 5]) {
   await bars.nth(i).scrollIntoViewIfNeeded();
-  await bars.nth(i).locator('button[aria-label="Merkelapper"]').click();
-  await page.locator('[data-boligbok="overlay"] button.bb-mark').nth(i % 2).click();
+  await bars.nth(i).loc('button[aria-label="Merkelapper"]').click();
+  await ui.loc('.bb-pop button.bb-mark').nth(i % 2).click();
   await page.keyboard.press('Escape');
 }
 
@@ -83,8 +86,8 @@ await page.goto(rentSearch, { waitUntil: 'domcontentloaded' });
 await page.waitForTimeout(2500);
 for (const i of [0, 1, 2]) {
   await bars.nth(i).scrollIntoViewIfNeeded();
-  await bars.nth(i).locator('button[aria-label="Merkelapper"]').click();
-  await page.locator('[data-boligbok="overlay"] button.bb-mark').first().click();
+  await bars.nth(i).loc('button[aria-label="Merkelapper"]').click();
+  await ui.loc('.bb-pop button.bb-mark').first().click();
   await page.keyboard.press('Escape');
 }
 await page.screenshot({ path: `${out}/rent-search.png` });

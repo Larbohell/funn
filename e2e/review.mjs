@@ -6,12 +6,13 @@
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { closedUI } from './closed.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const locale = process.argv[2] ?? 'nb';
 const scheme = process.argv[3] ?? 'light';
 const only = process.env.ONLY?.split(',');
-const ext = resolve(process.env.EXT ?? '.output/chrome-mv3-e2e');
+const ext = resolve(process.env.EXT ?? '.output/chrome-mv3');
 const out = resolve(process.env.OUT ?? `e2e/out/review/${locale}-${scheme}`);
 mkdirSync(out, { recursive: true });
 const L = (nb, en) => (locale === 'nb' ? nb : en);
@@ -39,6 +40,7 @@ await ctx.route(/finncdn\.no/, (route) => {
 });
 
 const page = await ctx.newPage();
+const ui = await closedUI(page);
 page.on('pageerror', (e) => console.log('pageerror:', e.message));
 const sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent('serviceworker'));
 const extId = new URL(sw.url()).host;
@@ -89,71 +91,73 @@ await shot('03-offers-empty', { fullPage: true });
 // ---- Listing panel ----
 const listing = process.env.LISTING ?? 'https://www.finn.no/realestate/homes/ad.html?finnkode=481331672';
 await go(listing);
-const panel = page.locator('.bb-panel');
+const panel = ui.loc('.bb-panel');
 await shot('10-listing-page');
 await shotEl('11-panel-fresh', panel);
 // keyboard: Tab into the panel and show the focus ring
-await page.locator('.bb-panel .bb-tagpick .bb-mark').first().focus();
+await ui.loc('.bb-panel .bb-tagpick .bb-mark').first().focus();
 await page.keyboard.press('Tab');
-await shotEl('12-panel-focus', page.locator('.bb-panel .bb-p-sec').nth(1), 4);
-await page.locator('.bb-panel .bb-tagpick .bb-mark').first().click();
-await page.locator('.bb-panel .bb-note').click();
+await shotEl('12-panel-focus', ui.loc('.bb-panel .bb-p-sec').nth(1), 4);
+await ui.loc('.bb-panel .bb-tagpick .bb-mark').first().click();
+await ui.loc('.bb-panel .bb-note').click();
 await page.keyboard.type(L('Fin utsikt fra stua. Spør megleren om fuktmåling i kjelleren.', 'Lovely view from the living room. Ask the agent about damp in the basement.'));
 await page.waitForTimeout(900);
 await shotEl('13-panel-tagged', panel);
-await page.locator('.bb-panel .bb-disclose').click();
+await ui.loc('.bb-panel .bb-disclose').click();
 await page.waitForTimeout(300);
-await page.locator('.bb-panel .bb-disclose').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+await ui.loc('.bb-panel .bb-disclose').evaluate((el) => el.scrollIntoView({ block: 'start' }));
 await shotEl('14-panel-ledger', panel);
-await page.locator('.bb-panel .bb-disclose').click();
-await page.locator('.bb-panel .bb-tag-add').click();
+await ui.loc('.bb-panel .bb-disclose').click();
+await ui.loc('.bb-panel .bb-tag-add').click();
+await page.waitForTimeout(200);
 await page.keyboard.type(L('Nær skolen', 'Near school'));
-await shotEl('15-panel-newtag', page.locator('.bb-panel .bb-p-sec').nth(0), 4);
+await shotEl('15-panel-newtag', ui.loc('.bb-panel .bb-p-sec').nth(0), 4);
 await page.keyboard.press('Escape');
-await page.locator('.bb-panel .bb-p-foot .bb-btn--pen').click();
+await ui.loc('.bb-panel .bb-p-foot .bb-btn--pen').click();
 await shotEl('16-panel-strikeform', panel);
-await page.locator('.bb-panel .bb-reason').nth(1).click();
-await shotEl('16b-panel-reason', page.locator('.bb-panel .bb-p-foot'));
-await page.locator('.bb-panel .bb-btn--pen-solid').click();
+await ui.loc('.bb-panel .bb-reason').nth(1).click();
+await shotEl('16b-panel-reason', ui.loc('.bb-panel .bb-p-foot'));
+await ui.loc('.bb-panel .bb-btn--pen-solid').click();
 await page.waitForTimeout(400);
 await shotEl('17-panel-struck', panel);
 await shot('18-toast');
-await page.locator('.bb-panel .bb-p-struck button').click();
-await page.locator('.bb-panel .bb-p-tools button').nth(1).click();
+await ui.loc('.bb-panel .bb-p-struck button').click();
+await ui.loc('.bb-panel .bb-p-tools button').nth(1).click();
 await page.waitForTimeout(500);
 await shot('19-ribbon');
-await page.locator('.bb-ribbon').click();
+await ui.loc('.bb-ribbon').click();
 await page.waitForTimeout(300);
 
 // ---- Search cards ----
 await go('https://www.finn.no/realestate/homes/search.html');
-const bars = page.locator('.bb-card:not(.bb-card--struck)');
+const bars = ui.loc('.bb-card:not(.bb-card--struck)');
 await bars.nth(0).scrollIntoViewIfNeeded();
 await page.mouse.wheel(0, -200);
 await shot('20-search-plain');
-await bars.nth(1).locator('.bb-card-tools button').nth(0).click();
+await bars.nth(1).loc('.bb-card-tools button').nth(0).click();
 await page.waitForTimeout(300);
 await shot('21-search-tagpop');
-await page.locator('.bb-pop .bb-mark').nth(1).click();
+await ui.loc('.bb-pop .bb-mark').nth(1).click();
 await page.keyboard.press('Escape');
-await bars.nth(1).locator('.bb-card-tools button').nth(1).click();
+await bars.nth(1).loc('.bb-card-tools button').nth(1).click();
+await page.waitForTimeout(300);
 await page.keyboard.type(L('Bratt innkjørsel', 'Steep driveway'));
 await page.waitForTimeout(900);
 await shot('22-search-notepop');
 await page.keyboard.press('Escape');
-await bars.nth(2).locator('.bb-icon-btn--pen').click();
+await bars.nth(2).loc('.bb-icon-btn--pen').click();
 
 await page.waitForTimeout(500);
 await bars.nth(1).scrollIntoViewIfNeeded();
 await shot('23-search-struck');
-await page.locator('.bb-card--struck button').first().click();
+await ui.loc('.bb-card--struck button').first().click();
 await page.waitForTimeout(300);
 await shot('24-search-reasonpop');
 await page.keyboard.press('Escape');
 for (const i of [3, 4, 5, 6]) {
   await bars.nth(i).scrollIntoViewIfNeeded();
-  await bars.nth(i).locator('.bb-card-tools button').nth(0).click();
-  await page.locator('.bb-pop .bb-mark').nth(i % 2).click();
+  await bars.nth(i).loc('.bb-card-tools button').nth(0).click();
+  await ui.loc('.bb-pop .bb-mark').nth(i % 2).click();
   await page.keyboard.press('Escape');
 }
 await bars.nth(3).scrollIntoViewIfNeeded();
@@ -163,14 +167,14 @@ await shotEl('25-card-close', page.locator('article', { has: page.locator('[data
 await go('https://www.finn.no/realestate/lettings/search.html');
 for (const i of [0, 1, 2]) {
   await bars.nth(i).scrollIntoViewIfNeeded();
-  await bars.nth(i).locator('.bb-card-tools button').nth(0).click();
-  await page.locator('.bb-pop .bb-mark').first().click();
+  await bars.nth(i).loc('.bb-card-tools button').nth(0).click();
+  await ui.loc('.bb-pop .bb-mark').first().click();
   await page.keyboard.press('Escape');
 }
 await shot('30-rent-search');
 const rentHref = await page.locator('article a.sf-search-ad-link').first().getAttribute('href');
 await go(new URL(rentHref, 'https://www.finn.no').href);
-await shotEl('31-rent-panel', page.locator('.bb-panel'));
+await shotEl('31-rent-panel', ui.loc('.bb-panel'));
 
 // ---- Book ----
 await page.goto(dash('#homes'));

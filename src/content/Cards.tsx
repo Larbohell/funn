@@ -296,17 +296,26 @@ function Popover(props: { pop: Pop; onClose: () => void; children: preact.Compon
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeToAnchor();
     const onDown = (e: MouseEvent) => {
+      // Our UI sits in closed shadow roots, so a page-level listener sees the
+      // path only up to each host: test the hosts, not the nodes inside them.
+      const el = ref.current;
+      if (!el) return;
       const path = e.composedPath();
-      if (ref.current && !path.includes(ref.current) && !path.some((n) => (n as HTMLElement).dataset?.boligbok === 'card')) props.onClose();
+      const host = (el.getRootNode() as ShadowRoot).host;
+      if (path.includes(el) || (host && path.includes(host))) return;
+      if (path.some((n) => (n as HTMLElement).dataset?.boligbok === 'card')) return;
+      props.onClose();
     };
     // Follow the card when the page scrolls instead of floating away from it.
     const onScroll = () => place();
-    window.addEventListener('keydown', onKey);
+    // Capture phase: our shadow roots stop key events from bubbling out to
+    // Finn's page, so a bubbling listener here would never hear Escape.
+    window.addEventListener('keydown', onKey, true);
     window.addEventListener('mousedown', onDown, true);
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
     return () => {
-      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keydown', onKey, true);
       window.removeEventListener('mousedown', onDown, true);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
@@ -317,7 +326,6 @@ function Popover(props: { pop: Pop; onClose: () => void; children: preact.Compon
     <div
       ref={ref}
       class={`bb-pop bb-pop--${props.pop.kind}`}
-      onKeyDown={(e) => e.key === 'Escape' && closeToAnchor()}
       role="dialog"
       style={pos ? { top: `${pos.top}px`, left: `${pos.left}px` } : { opacity: 0, top: 0, left: 0 }}
     >
