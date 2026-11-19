@@ -17,7 +17,8 @@ const ALL_PAGES = {
 const PAGES = ONLY ? { [ONLY]: ALL_PAGES[ONLY] } : ALL_PAGES;
 
 const observe = () => {
-  window.__perf = { cls: 0, longTasks: 0, longTaskMs: 0, mutations: 0 };
+  window.__perf = { cls: 0, longTasks: 0, longTaskMs: 0, mutations: 0, lcp: 0 };
+  new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__perf.lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true });
   new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__perf.cls += e.value; }).observe({ type: 'layout-shift', buffered: true });
   new PerformanceObserver((l) => { for (const e of l.getEntries()) { window.__perf.longTasks++; window.__perf.longTaskMs += e.duration; } }).observe({ type: 'longtask', buffered: true });
 };
@@ -60,6 +61,14 @@ async function measure(ctx, url, withExt) {
   const page = await ctx.newPage();
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Performance.enable');
+  // Count image traffic (finncdn) so image-heavy pages are measured honestly.
+  const img = { n: 0, kb: 0, failed: 0, urls: new Map() };
+  page.on('requestfinished', async (r) => {
+    if (r.resourceType() !== 'image') return;
+    img.n++; img.urls.set(r.url(), (img.urls.get(r.url()) ?? 0) + 1);
+    const s = await r.sizes().catch(() => null); if (s) img.kb += Math.max(0, s.responseBodySize) / 1024;
+  });
+  page.on('requestfailed', (r) => { if (r.resourceType() === 'image') img.failed++; });
   const t0 = Date.now();
   await page.goto(url, { waitUntil: 'load' });
   const loadMs = Date.now() - t0;
@@ -75,7 +84,8 @@ async function measure(ctx, url, withExt) {
   const m = Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((x) => [x.name, x.value]));
   const p = await page.evaluate(() => ({ ...window.__perf, fcp: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? null, dcl: performance.timing.domContentLoadedEventEnd - performance.timing.navigationStart, bars: document.querySelectorAll('[data-boligbok="card"]').length }));
   await page.close();
-  return { loadMs, uiMs, script: m.ScriptDuration * 1000, layout: m.LayoutDuration * 1000, style: m.RecalcStyleDuration * 1000, task: m.TaskDuration * 1000, heapMB: m.JSHeapUsedSize / 1e6, nodes: m.Nodes, layouts: m.LayoutCount, styles: m.RecalcStyleCount, ...p };
+  const dupImgs = [...img.urls.values()].filter((c) => c > 1).length;
+  return { loadMs, imgs: img.n, imgKB: img.kb, imgFailed: img.failed, dupImgs, uiMs, script: m.ScriptDuration * 1000, layout: m.LayoutDuration * 1000, style: m.RecalcStyleDuration * 1000, task: m.TaskDuration * 1000, heapMB: m.JSHeapUsedSize / 1e6, nodes: m.Nodes, layouts: m.LayoutCount, styles: m.RecalcStyleCount, ...p };
 }
 
 const median = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };

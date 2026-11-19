@@ -77,6 +77,16 @@ export function safeImageUrl(v: unknown): string | undefined {
   }
 }
 
+/**
+ * A safe Finn CDN image resized to one of the widths the CDN serves
+ * (80w, 240w, 480w, 960w, 1280w, 1600w). Stored URLs can carry any size,
+ * e.g. the 1280w form from og:image, so the size segment is always replaced.
+ */
+export function finnImage(v: unknown, width: 80 | 240 | 480 | 960 | 1280 | 1600): string | undefined {
+  const safe = safeImageUrl(v);
+  return safe?.replace(/\/dynamic\/[a-z0-9]+\//i, `/dynamic/${width}w/`);
+}
+
 const STATUSES: readonly ListingStatus[] = ['active', 'sold', 'rented', 'inactive'];
 const TEXT_FACTS = [
   'title',

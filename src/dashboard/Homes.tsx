@@ -1,5 +1,5 @@
 import { listingUrl } from '../lib/finn/url';
-import { safeImageUrl } from '../lib/sanitize';
+import { finnImage } from '../lib/sanitize';
 import { ArrowDown, ArrowUp, ExternalLink, House, KeyRound, Search, Trash2, Undo2, X } from 'lucide-preact';
 import { Component } from 'preact';
 import { useCallback, useMemo, useRef, useState, useEffect } from 'preact/hooks';
@@ -295,7 +295,7 @@ function HomeRowImpl(props: RowProps) {
       </td>
       <td class="bb-home-cell">
         <div class="bb-home">
-          {safeImageUrl(f.imageUrl) ? <img class="bb-thumb" src={safeImageUrl(f.imageUrl)!.replace('/dynamic/default/', '/dynamic/240w/')} alt="" loading="lazy" /> : <span class="bb-thumb bb-thumb--none">{l.kind === 'rent' ? <KeyRound /> : <House />}</span>}
+          {finnImage(f.imageUrl, 240) ? <img class="bb-thumb" src={finnImage(f.imageUrl, 240)} alt="" width={72} height={52} loading="lazy" decoding="async" /> : <span class="bb-thumb bb-thumb--none">{l.kind === 'rent' ? <KeyRound /> : <House />}</span>}
           <div class="bb-home-text">
             <a class={`bb-home-addr${l.rejected ? ' bb-struck' : ''}`} href={listingUrl(l.id, l.url)} target="_blank" rel="noopener">
               {f.address || f.title || l.id}

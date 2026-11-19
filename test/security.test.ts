@@ -1,11 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { safeImageUrl, sanitizeFacts, sanitizeListing, sanitizeOffers, sanitizeSettings } from '../src/lib/sanitize';
+import { finnImage, safeImageUrl, sanitizeFacts, sanitizeListing, sanitizeOffers, sanitizeSettings } from '../src/lib/sanitize';
 import { fetchListingFacts, isFinnUrl } from '../src/lib/finn/fetch';
 import { decodeTurboStream } from '../src/lib/finn/stream';
 import { viewingIcs } from '../src/ui/calendar';
 import { DEFAULT_SETTINGS } from '../src/lib/defaults';
 
 describe('image URLs', () => {
+  it('resizes any stored Finn image to the requested width', () => {
+    expect(finnImage('https://images.finncdn.no/dynamic/1280w/item/1/a', 240)).toBe('https://images.finncdn.no/dynamic/240w/item/1/a');
+    expect(finnImage('https://images.finncdn.no/dynamic/default/2026/a.jpg', 480)).toBe('https://images.finncdn.no/dynamic/480w/2026/a.jpg');
+    expect(finnImage('https://evil.example/dynamic/default/a.jpg', 240)).toBeUndefined();
+  });
+
   it("allows only Finn's image CDN over https", () => {
     expect(safeImageUrl('https://images.finncdn.no/dynamic/default/a.jpg')).toBe('https://images.finncdn.no/dynamic/default/a.jpg');
     expect(safeImageUrl('http://images.finncdn.no/a.jpg')).toBeUndefined();

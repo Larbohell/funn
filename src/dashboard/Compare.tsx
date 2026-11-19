@@ -1,5 +1,5 @@
 import { listingUrl } from '../lib/finn/url';
-import { safeImageUrl } from '../lib/sanitize';
+import { finnImage } from '../lib/sanitize';
 import { ExternalLink, X } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
 import { monthlyCost, pricePerSqm, type MonthlyCost } from '../lib/cost';
@@ -102,7 +102,16 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
               <th scope="col" class="bb-cmp-label" />
               {cols.map((c) => (
                 <th scope="col" key={c.l.id} class="bb-cmp-head">
-                  {safeImageUrl(c.l.facts.imageUrl) && <img src={safeImageUrl(c.l.facts.imageUrl)!.replace('/dynamic/default/', '/dynamic/480w/')} alt="" class="bb-cmp-img" />}
+                  {finnImage(c.l.facts.imageUrl, 480) && (
+                    <img
+                      src={finnImage(c.l.facts.imageUrl, 480)}
+                      srcset={`${finnImage(c.l.facts.imageUrl, 480)} 480w, ${finnImage(c.l.facts.imageUrl, 960)} 960w`}
+                      sizes={`calc((100vw - 260px) / ${cols.length})`}
+                      alt=""
+                      class="bb-cmp-img"
+                      decoding="async"
+                    />
+                  )}
                   <a href={listingUrl(c.l.id, c.l.url)} target="_blank" rel="noopener" class="bb-cmp-addr bb-serif">
                     {c.l.facts.address || c.l.facts.title || c.l.id}
                     <ExternalLink aria-hidden="true" />

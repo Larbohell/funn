@@ -213,7 +213,8 @@ export function factsFromDom(doc: Document): ListingFacts {
   }
   const meta = (p: string) => doc.querySelector(`meta[property="${p}"], meta[name="${p}"]`)?.getAttribute('content') ?? undefined;
   facts.title = doc.querySelector('[data-testid="object-title"]')?.textContent?.trim() || meta('og:title');
-  facts.imageUrl = meta('og:image');
+  // og:image is the 1280w rendition; store the size-neutral form like the JSON path.
+  facts.imageUrl = meta('og:image')?.replace(/\/dynamic\/[a-z0-9]+\//i, '/dynamic/default/');
   // A plain word near the top of the page marks a closed listing.
   const flag = Array.from(doc.querySelectorAll('span, div'))
     .slice(0, 4000)
