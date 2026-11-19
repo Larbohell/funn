@@ -75,7 +75,7 @@ const STRINGS = {
   hideStruck: ['Skjul', 'Hide'],
 
   // Cost
-  monthlyCost: ['Hva det koster i måneden', 'What it costs per month'],
+  monthlyCost: ['Månedskostnad', 'Monthly cost'],
   monthlyShort: ['Per måned', 'Per month'],
   approxPerMonth: ['≈ {amount}/mnd.', '≈ {amount}/mo'],
   expectedPrice: ['Pris du regner med', 'Price you expect'],
@@ -244,6 +244,28 @@ const STRINGS = {
     '{app} er ikke tilknyttet FINN.no. Utvidelsen leser boligannonsene du ser på, og lagrer notatene dine lokalt. Ingenting sendes til noen server.',
     '{app} is not affiliated with FINN.no. The extension reads the listings you look at and keeps your notes locally. Nothing is sent to any server.',
   ],
+
+  // Added with the v1 UI
+  thePurchase: ['Kjøpet', 'The purchase'],
+  everyMonth: ['Hver måned', 'Every month'],
+  movingIn: ['Når du flytter inn', 'When you move in'],
+  sourceSettings: ['fra innstillingene', 'from your settings'],
+  equityRuleExplained: [
+    'Bankene krever 10 % egenkapital av prisen inkl. fellesgjeld, pluss omkostningene: {amount}.',
+    'Banks require 10 % equity on the price incl. shared debt, plus purchase costs: {amount}.',
+  ],
+  depositTooHigh: [
+    'Depositum over seks måneders husleie er ikke lov etter husleieloven.',
+    'A deposit above six months of rent is not allowed under Norwegian tenancy law.',
+  ],
+  struckToast: ['Strøket ut', 'Struck out'],
+  thisHome: ['Denne boligen', 'This home'],
+  clickNumbers: ['Klikk et tall for å endre', 'Click a number to change it'],
+  furnishing: ['Møblering', 'Furnishing'],
+  pets: ['Dyr tillatt', 'Pets allowed'],
+  viewing: ['Visning', 'Viewing'],
+  status: ['Status', 'Status'],
+  addReason: ['Hvorfor?', 'Why?'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type StringKey = keyof typeof STRINGS;
