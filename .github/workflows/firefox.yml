@@ -26,12 +26,11 @@ jobs:
       - uses: browser-actions/setup-firefox@v1
         with:
           firefox-version: latest
-      - name: End-to-end in Firefox
+      - name: End-to-end in Firefox (the store build linted above)
         env:
           # Lets WebDriver open and read the add-on's own pages (the book).
           MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: '1'
         run: |
-          npx wxt build -b firefox --mode e2e
           npm i --no-save selenium-webdriver@4
           node e2e/firefox.mjs
       - uses: actions/upload-artifact@v4

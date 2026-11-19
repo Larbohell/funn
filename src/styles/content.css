@@ -425,6 +425,12 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--ink-3);
+  cursor: pointer;
+}
+
+.bb-card-struck-title:hover,
+.bb-card-struck-title:focus-visible {
+  color: var(--ink);
 }
 
 .bb-card-struck-meta {

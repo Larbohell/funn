@@ -36,3 +36,17 @@ describe('listing URLs', () => {
     expect(canonicalListingUrl('https://www.finn.no/realestate/homes/ad.html?finnkode=7654321', '1234567')).toBeUndefined();
   });
 });
+
+import { linkedListingId } from '../src/content/everywhere';
+describe('links to listings anywhere on Finn', () => {
+  it.each([
+    ['/481274587', '481274587'],
+    ['https://www.finn.no/480867891', '480867891'],
+    ['/realestate/homes/ad.html?finnkode=479956382', '479956382'],
+    ['/realestate/homes/ad/481331672', '481331672'],
+    ['/realestate/ownershiphistory.html?finnkode=480871289', undefined],
+    ['/realestate/homes/search.html?location=0.20061', undefined],
+    ['https://evil.example/481274587', undefined],
+    ['/12345', undefined],
+  ])('%s', (href, id) => expect(linkedListingId(href)).toBe(id));
+});

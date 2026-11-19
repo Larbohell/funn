@@ -115,6 +115,52 @@ check('card: typed reason saves', await until(async () => (await listing(id3))?.
 await ui.loc('.bb-card--struck .bb-btn', { host: CARD, hostIndex: 3 }).click();
 check('card: restore', await until(async () => !(await listing(id3))?.rejected));
 
+// A struck line still opens the listing (title is a link)
+const id4 = await cardId(4);
+await card(4).loc('button[aria-label="Ikke aktuell"]').click();
+await until(async () => !!(await listing(id4))?.rejected);
+await ui.loc('.bb-card--struck a.bb-card-struck-title', { host: CARD, hostIndex: 4 }).click();
+check('card: struck line opens the listing', await until(async () => page.url().includes(`finnkode=${id4}`), 8000), page.url());
+await page.waitForTimeout(2500);
+check('panel: shows the home as struck', (await ui.loc('.bb-p-struck').count()) === 1);
+
+// ---------------- Struck homes elsewhere on Finn ----------------
+const strikeId = (id, on = true) =>
+  sw.evaluate(
+    async ([id, on]) => {
+      const key = `listing:${id}`;
+      const cur = (await chrome.storage.local.get(key))[key] ?? { id, kind: 'buy', url: `https://www.finn.no/${id}`, facts: {}, note: '', tags: [], overrides: {}, addedAt: Date.now(), updatedAt: Date.now(), changes: [] };
+      if (on) cur.rejected = { at: Date.now() };
+      else delete cur.rejected;
+      await chrome.storage.local.set({ [key]: cur });
+    },
+    [id, on],
+  );
+const MARKED = '[data-boligbok-struck]';
+// A project lists its units as links to each unit's own listing.
+await go('https://www.finn.no/realestate/project/ad.html?finnkode=480366688');
+const unitHref = await page.locator('a[href^="https://www.finn.no/4"], a[href^="/4"]').first().getAttribute('href').catch(() => null);
+if (unitHref) {
+  const unit = unitHref.match(/(\d{6,})/)[1];
+  await strikeId(unit);
+  check('elsewhere: struck project unit is marked live', await until(async () => (await page.locator(MARKED).count()) > 0, 3000));
+  check('elsewhere: marked unit is still a link', (await page.locator(`${MARKED} a[href*="${unit}"], a${MARKED}[href*="${unit}"]`).count()) > 0);
+  await strikeId(unit, false);
+  check('elsewhere: restoring unmarks it', await until(async () => (await page.locator(MARKED).count()) === 0, 3000));
+} else check('elsewhere: project page lists units', false, 'no unit links found');
+// Finn's front page (recommendations).
+await go('https://www.finn.no/');
+for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 1200); await page.waitForTimeout(300); }
+const recHref = await page.locator('a[href^="/4"]').first().getAttribute('href').catch(() => null);
+if (recHref) {
+  const rec = recHref.match(/(\d{6,})/)[1];
+  await strikeId(rec);
+  check('elsewhere: struck home on the front page is marked', await until(async () => (await page.locator(`${MARKED}:has(a[href="/${rec}"]), a${MARKED}[href="/${rec}"]`).count()) > 0, 3000));
+  await page.locator(MARKED).first().scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'e2e/out/struck-frontpage.png' });
+  await strikeId(rec, false);
+} else console.log('skip front page check: no recommendations shown');
+
 // ---------------- Listing panel ----------------
 const LID = '481331672';
 await go(`https://www.finn.no/realestate/homes/ad.html?finnkode=${LID}`);

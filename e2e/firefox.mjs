@@ -1,7 +1,10 @@
-// Runs the Firefox build in a real Firefox (via geckodriver) against live finn.no
-// and checks the main flows. Used by .github/workflows/firefox.yml, since Firefox
-// can't be downloaded in every sandbox. Locally:
-//   npx wxt build -b firefox --mode e2e && npm i --no-save selenium-webdriver@4 && node e2e/firefox.mjs
+// Runs the Firefox STORE build (closed shadow roots, no test hooks) in a real
+// Firefox (via geckodriver) against live finn.no and checks the main flows.
+// Used by .github/workflows/firefox.yml, since Firefox can't be downloaded in
+// every sandbox. WebDriver reaches into closed shadow roots, and storage is
+// read from the extension's own book page, which needs
+// MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1. Locally:
+//   npx wxt build -b firefox && npm i --no-save selenium-webdriver@4 && MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 node e2e/firefox.mjs
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -9,7 +12,7 @@ const req = createRequire(import.meta.url);
 const { Builder, By, until } = req('selenium-webdriver');
 const firefox = req('selenium-webdriver/firefox');
 
-const ext = resolve(process.env.EXT ?? '.output/firefox-mv3-e2e');
+const ext = resolve(process.env.EXT ?? '.output/firefox-mv3');
 const out = resolve('e2e/out/firefox');
 mkdirSync(out, { recursive: true });
 const UUID = '0b011b0c-0000-4000-8000-000000000001';
@@ -64,24 +67,43 @@ async function dismissCookies() {
     await driver.switchTo().defaultContent();
   }
 }
-/** Asks the content script's e2e bridge (needs a finn.no/realestate page open). */
-async function bridge(cmd) {
-  return driver.executeAsyncScript(`
-    const done = arguments[arguments.length - 1];
-    const id = Math.random();
-    const t = setTimeout(() => done({ error: 'bridge timeout' }), 20000);
-    window.addEventListener('message', function on(e) {
-      if (e.data && e.data.bbE2EReply === id) { clearTimeout(t); window.removeEventListener('message', on); done(e.data.data); }
-    });
-    window.postMessage({ bbE2E: arguments[0], id }, '*');`, cmd);
+/**
+ * Runs a script in the extension's book page (a second tab kept open for
+ * this), where `browser.*` is available, then comes back to the Finn tab.
+ */
+let bookTab;
+async function inBook(fn, ...args) {
+  const back = await driver.getWindowHandle();
+  if (!bookTab) {
+    await driver.switchTo().newWindow('tab');
+    bookTab = await driver.getWindowHandle();
+    await driver.get(D);
+    await sleep(800);
+  } else await driver.switchTo().window(bookTab);
+  try {
+    return await driver.executeAsyncScript(
+      `const done = arguments[arguments.length - 1];
+       Promise.resolve((${fn})(...Array.from(arguments).slice(0, -1))).then(done, (e) => done({ error: String(e) }));`,
+      ...args,
+    );
+  } finally {
+    await driver.switchTo().window(back);
+  }
 }
-const storage = () => bridge('dump');
-async function shadow(sel) {
-  const host = await driver.wait(until.elementLocated(By.css(sel)), 8000);
-  return host.getShadowRoot();
+const storage = () => inBook(() => browser.storage.local.get(null));
+async function shadow(sel, index = 0) {
+  await driver.wait(until.elementLocated(By.css(sel)), 8000);
+  const hosts = await driver.findElements(By.css(sel));
+  return hosts[index].getShadowRoot();
 }
+/** Visible text of our UI inside a (closed) shadow root, or null. */
 async function shadowText(sel) {
-  return driver.executeScript(`const h = document.querySelector(arguments[0]); return h && h.shadowRoot ? h.shadowRoot.textContent : null;`, sel);
+  try {
+    const root = await shadow(sel);
+    return await (await root.findElement(By.css('.bb-root'))).getText();
+  } catch {
+    return null;
+  }
 }
 
 try {
@@ -106,13 +128,12 @@ try {
   check('site access to finn.no (content script runs)', panelText !== null);
   check('listing panel renders (buy)', panelText && panelText.length > 50, (panelText ?? '').slice(0, 160));
   check('panel shows a monthly cost', /kr|mnd/i.test(panelText ?? ''));
-  const layout = await driver.executeScript(`
-    const h = document.querySelector('[data-boligbok="panel"]'); const p = h && h.shadowRoot.querySelector('.bb-panel');
-    if (!p) return null; const r = p.getBoundingClientRect(); const cs = getComputedStyle(p);
-    const big = h.shadowRoot.querySelector('.bb-p-sum'); 
-    return { x: Math.round(r.x), w: Math.round(r.width), h: Math.round(r.height), pos: cs.position, bg: cs.backgroundColor,
-      font: big ? getComputedStyle(big.querySelector('*') || big).fontFamily.slice(0, 40) : '', pad: getComputedStyle(document.documentElement).paddingRight,
-      vw: innerWidth };`);
+  let layout = null;
+  try {
+    const p = await (await shadow('[data-boligbok="panel"]')).findElement(By.css('.bb-panel'));
+    const r = await p.getRect();
+    layout = { x: Math.round(r.x), w: Math.round(r.width), pos: await p.getCssValue('position'), bg: await p.getCssValue('background-color'), vw: await driver.executeScript('return innerWidth') };
+  } catch (e) { layout = { error: String(e).slice(0, 120) }; }
   check('panel docks on the right with its styles applied', layout && layout.pos === 'fixed' && layout.x + layout.w >= layout.vw - 20 && layout.w >= 300 && layout.bg !== 'rgba(0, 0, 0, 0)', JSON.stringify(layout));
   await shot('02-listing');
   const id = BUY.match(/finnkode=(\d+)/)[1];
@@ -139,9 +160,13 @@ try {
   await sleep(1500);
   const bars = await driver.findElements(By.css('[data-boligbok="card"]'));
   check('search card bars render', bars.length >= 5, `${bars.length}`);
-  const barBox = await driver.executeScript(`const h = document.querySelectorAll('[data-boligbok="card"]')[1]; const r = h.getBoundingClientRect();
-    const btns = h.shadowRoot.querySelectorAll('button'); return { w: Math.round(r.width), h: Math.round(r.height), buttons: btns.length,
-    btnSize: btns[0] ? Math.round(btns[0].getBoundingClientRect().width) : 0, card: Math.round(h.closest('article').getBoundingClientRect().width) };`);
+  let barBox = {};
+  try {
+    const hr = await bars[1].getRect();
+    const btns = await (await bars[1].getShadowRoot()).findElements(By.css('button'));
+    const card = await driver.executeScript('return Math.round(arguments[0].closest("article").getBoundingClientRect().width)', bars[1]);
+    barBox = { w: Math.round(hr.width), h: Math.round(hr.height), buttons: btns.length, btnSize: btns[0] ? Math.round((await btns[0].getRect()).width) : 0, card };
+  } catch (e) { barBox = { error: String(e).slice(0, 120) }; }
   check('card bar spans the card with sized buttons', barBox.h >= 30 && barBox.h <= 80 && barBox.buttons >= 3 && barBox.btnSize >= 24 && barBox.w >= barBox.card - 40, JSON.stringify(barBox));
   try {
     await driver.executeScript('arguments[0].scrollIntoView({block:"center"})', bars[1]);
@@ -164,6 +189,13 @@ try {
     const fold = await driver.executeScript('const a = document.querySelector("article[data-bb-struck]"); return a && Math.round(a.getBoundingClientRect().height)');
     check('strike folds the card', struck >= 1 && fold > 0 && fold < 120, `${struck} struck, folded to ${fold}px`);
     await shot('05-search-struck');
+    // The struck line still opens the listing.
+    const struckHost = await driver.findElement(By.css('article[data-bb-struck] > [data-boligbok="card"]'));
+    const struckHref = await driver.executeScript('const a = arguments[0].closest("article").querySelector("a[href*=finnkode]"); return a && a.href', struckHost);
+    await (await (await struckHost.getShadowRoot()).findElement(By.css('a.bb-card-struck-title'))).click();
+    await sleep(4000);
+    const struckId = struckHref?.match(/finnkode=(\d+)/)?.[1];
+    check('struck line opens the listing', struckId && (await driver.getCurrentUrl()).includes(struckId), await driver.getCurrentUrl());
   } catch (e) { check('card interaction', false, String(e).slice(0, 200)); }
 
   // Rent search and listing.
@@ -196,12 +228,23 @@ try {
     check('book lists followed homes', rows.length >= 1, `${rows.length} rows`);
   } catch (e) { console.log('INFO  book DOM not reachable from WebDriver:', String(e).slice(0, 100)); }
 
-  // Background re-check (event page, fetch from finn.no).
-  await go(BUY, 6000);
-  const rr = (await bridge('recheck'))?.lastRecheck;
+  // Background re-check (event page, fetch from finn.no), asked for from the book.
+  const rr = await inBook(() => browser.runtime.sendMessage({ type: 'recheck-now' }).then(() => browser.storage.local.get('lastRecheck')).then((r) => r.lastRecheck));
   check('background re-check runs', rr && typeof rr.checked === 'number' && rr.failed === 0, JSON.stringify(rr));
-  const badge = await bridge('badge');
+  const badge = await inBook(() => browser.action.getBadgeText({}));
   check('action badge API works', typeof badge === 'string', JSON.stringify(badge));
+
+  // A struck home is marked on other Finn pages too: strike a project's unit.
+  await go('https://www.finn.no/realestate/project/ad.html?finnkode=480366688', 6000);
+  const unitHref = await driver.executeScript('const a = [...document.querySelectorAll("a[href]")].find((a) => /^(https:\\/\\/www\\.finn\\.no)?\\/\\d{6,}$/.test(a.getAttribute("href"))); return a && a.getAttribute("href")');
+  if (unitHref) {
+    const unit = unitHref.match(/(\d{6,})/)[1];
+    await inBook((id) => chrome.storage.local.set({ ['listing:' + id]: { id, kind: 'buy', url: 'https://www.finn.no/' + id, facts: {}, note: '', tags: [], overrides: {}, addedAt: Date.now(), updatedAt: Date.now(), changes: [], rejected: { at: Date.now() } } }), unit);
+    await sleep(1500);
+    const marked = await driver.executeScript('return document.querySelectorAll("[data-boligbok-struck]").length');
+    check('struck home is marked outside search results', marked > 0, `${marked} marked`);
+    await shot('08-struck-elsewhere');
+  } else console.log('INFO  no unit links on the project page; skipped');
 
   // Offers and settings render.
   await driver.get(D + '#money').catch(() => {});

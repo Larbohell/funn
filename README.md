@@ -3,7 +3,7 @@
 A private notebook for house hunting on finn.no. Works for homes for sale and homes for rent.
 
 - **Sidebar on every listing**: tags (Strong candidate, Maybe, or your own), a note that saves as you type, "Not for me" with an optional reason, key facts, the next viewing as a calendar file, and what the home costs per month.
-- **Controls on search results**: tag, note or strike out a home right on its card. Struck-out homes fold into a thin line (or disappear, if you prefer) in later searches, with undo everywhere.
+- **Controls on search results**: tag, note or strike out a home right on its card. Struck-out homes fold into a thin line (or disappear, if you prefer) in every later search (click the line to open the home anyway), and are greyed and crossed through wherever else Finn shows them: the front page, recommendations, a project's units. Undo everywhere.
 - **Monthly cost**: for buying, the annuity loan from your equity, rate, term and fees, plus shared costs, municipal fees and property tax, and other running costs, with the interest deduction and the 10 % equity rule. For renting, rent plus running costs, and the deposit and first month when you move in. Click any number to replace it with your own.
 - **The book** (click the toolbar icon): every home you follow in a sortable, searchable table with inline editing, side-by-side comparison of 2 to 5 homes, and a loan offer comparison with effective rate and total cost of credit.
 

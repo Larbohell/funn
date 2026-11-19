@@ -160,7 +160,10 @@ function CardBar(props: {
   if (listing?.rejected) {
     return (
       <div class="bb-card bb-card--struck" onClick={stop}>
-        <span class="bb-card-struck-title bb-struck">{listing.facts.title ?? slot.ctx.facts.title}</span>
+        {/* Still a way in: a struck home may deserve a second look. */}
+        <a class="bb-card-struck-title bb-struck" href={slot.ctx.url} title={t('openOnFinn')}>
+          {listing.facts.title ?? slot.ctx.facts.title ?? listing.facts.address ?? slot.id}
+        </a>
         <span class="bb-card-struck-meta">
           {listing.rejected.reason ? (
             <button type="button" class="bb-pen-reason bb-reason-btn" onClick={(e) => props.onOpen('reason', e.currentTarget)}>
