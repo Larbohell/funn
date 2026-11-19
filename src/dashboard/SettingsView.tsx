@@ -3,7 +3,7 @@ import { useRef, useState } from 'preact/hooks';
 import { BRAND } from '../brand';
 import { amount, pct } from '../lib/format';
 import { t } from '../lib/i18n';
-import { clearAll, exportAll, importAll, putListing, saveSettings, type ExportFile } from '../lib/store';
+import { clearAll, exportAll, importAll, putListing, saveSettings } from '../lib/store';
 import type { Settings, TagColor, TrackedListing } from '../lib/types';
 import { Editable, TAG_COLORS, tagLabel } from '../ui/components';
 
@@ -25,7 +25,9 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
 
   const restore = async (f: File) => {
     try {
-      const n = await importAll(JSON.parse(await f.text()) as ExportFile);
+      // A real backup is a few hundred kB; refuse anything absurd before parsing it.
+      if (f.size > 20 * 1024 * 1024) throw new Error('too large');
+      const n = await importAll(JSON.parse(await f.text()));
       setMsg(t('importDone', { n }));
     } catch {
       setMsg(t('importFailed'));

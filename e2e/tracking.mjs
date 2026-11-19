@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const ext = resolve('.output/chrome-mv3');
+const ext = resolve('.output/chrome-mv3-e2e');
 mkdirSync('e2e/out', { recursive: true });
 const ctx = await chromium.launchPersistentContext('', { headless: true, channel: 'chromium', args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`], viewport: { width: 1440, height: 900 }, locale: 'nb-NO', deviceScaleFactor: Number(process.env.SCALE ?? 1) });
 const sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent('serviceworker'));

@@ -16,6 +16,13 @@ export default defineConfig({
     default_locale: 'en',
     permissions: ['storage', 'alarms'],
     host_permissions: ['https://www.finn.no/*'],
+    // Tighter than the MV3 default: no plugins, images only from Finn's CDN,
+    // network only to finn.no. Nothing is loaded from anywhere else.
+    content_security_policy: {
+      extension_pages:
+        "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; " +
+        "img-src 'self' data: https://images.finncdn.no; connect-src 'self' https://www.finn.no; style-src 'self'",
+    },
     action: {
       default_title: BRAND.name,
     },

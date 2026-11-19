@@ -2,7 +2,12 @@
 
 const stamp = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 
-const escape = (s: string) => s.replace(/\\/g, '\\\\').replace(/[,;]/g, (m) => `\\${m}`).replace(/\n/g, '\\n');
+/** RFC 5545 text escaping. Line breaks of any kind become an escaped newline, so a note can't start a new property. */
+const escape = (s: string) =>
+  s
+    .replace(/\\/g, '\\\\')
+    .replace(/[,;]/g, (m) => `\\${m}`)
+    .replace(/\r\n|\r|\n|\u2028|\u2029/g, '\\n');
 
 export function viewingIcs(opts: { id: string; start: string; end?: string; title: string; location?: string; url: string; note?: string }): string {
   const end = opts.end ?? new Date(new Date(opts.start).getTime() + 60 * 60 * 1000).toISOString();
@@ -18,7 +23,7 @@ export function viewingIcs(opts: { id: string; start: string; end?: string; titl
     `DTEND:${stamp(end)}`,
     `SUMMARY:${escape(opts.title)}`,
     opts.location ? `LOCATION:${escape(opts.location)}` : '',
-    `URL:${opts.url}`,
+    `URL:${opts.url.replace(/[\r\n]/g, '')}`,
     `DESCRIPTION:${escape([opts.url, opts.note].filter(Boolean).join('\n\n'))}`,
     'END:VEVENT',
     'END:VCALENDAR',

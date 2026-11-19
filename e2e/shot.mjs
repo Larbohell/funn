@@ -5,7 +5,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const ext = resolve('.output/chrome-mv3');
+const ext = resolve('.output/chrome-mv3-e2e');
 const out = resolve('e2e/out');
 mkdirSync(out, { recursive: true });
 const listing = process.argv[2] ?? 'https://www.finn.no/realestate/homes/ad.html?finnkode=481331672';

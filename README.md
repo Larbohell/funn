@@ -24,7 +24,7 @@ npm run build:firefox  # .output/firefox-mv3
 npm run zip && npm run zip:firefox   # store packages
 ```
 
-`node e2e/shot.mjs` loads the built extension in Chromium against live finn.no, clicks through the main flows and writes screenshots to `e2e/out/`.
+`npm run build:e2e && node e2e/shot.mjs` loads the built extension (the e2e build uses open shadow roots so Playwright can reach our UI; store builds use closed ones) in Chromium against live finn.no, clicks through the main flows and writes screenshots to `e2e/out/`.
 
 ## How it reads Finn
 
@@ -50,7 +50,7 @@ An hourly alarm in the background worker (`entrypoints/background.ts`, logic in 
 
 Listing URLs keep the section they were seen in (`project`, `lettingsexternal` and so on, since the wrong section is a 404) and fall back to Finn's short form `https://www.finn.no/<finnkode>`, which redirects. Stored or imported URLs are never fetched or linked as-is; they're rebuilt from the id (`canonicalListingUrl`).
 
-`node e2e/tracking.mjs` checks this live: it seeds two homes with an outdated price, runs "Sjekk nå" and prints what changed.
+`npm run build:e2e && node e2e/tracking.mjs` checks this live: it seeds two homes with an outdated price, runs "Sjekk nå" and prints what changed.
 
 ## Browsers
 

@@ -66,6 +66,15 @@ export function decodeTurboStream(line: string): unknown {
     return undefined;
   }
   if (!Array.isArray(data)) return undefined;
+  try {
+    return decodeData(data);
+  } catch {
+    // A pathological payload (say, nesting deep enough to overflow the stack).
+    return undefined;
+  }
+}
+
+function decodeData(data: unknown[]): unknown {
   const memo = new Map<number, unknown>();
 
   const decode = (index: number): unknown => {
@@ -104,7 +113,7 @@ export function decodeTurboStream(line: string): unknown {
       memo.set(index, obj);
       for (const [k, x] of Object.entries(v as Record<string, number>)) {
         const key = k.startsWith('_') ? data[Number(k.slice(1))] : k;
-        if (typeof key === 'string') obj[key] = decode(x);
+        if (typeof key === 'string' && key !== '__proto__') obj[key] = decode(x);
       }
       return obj;
     }

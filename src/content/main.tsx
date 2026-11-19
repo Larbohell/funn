@@ -17,12 +17,21 @@ import contentCss from '../styles/content.css?inline';
 const CSS = uiCss + '\n' + contentCss;
 const ATTR = `data-${BRAND.slug}`;
 
+/**
+ * Our UI lives in closed shadow roots, so Finn's own scripts (analytics,
+ * session recorders) can't read the user's notes, tags or costs out of the
+ * page. End-to-end tests build with `--mode e2e` to get open roots that
+ * Playwright can reach.
+ */
+const SHADOW_MODE: ShadowRootMode = import.meta.env.MODE === 'e2e' ? 'open' : 'closed';
+const mounts = new WeakMap<HTMLElement, HTMLElement>();
+
 /** A host element with its own shadow root and our stylesheet inside. */
 function shadowHost(kind: string, style?: Partial<CSSStyleDeclaration>): { host: HTMLElement; mount: HTMLElement } {
   const host = document.createElement('div');
   host.setAttribute(ATTR, kind);
   if (style) Object.assign(host.style, style);
-  const root = host.attachShadow({ mode: 'open' });
+  const root = host.attachShadow({ mode: SHADOW_MODE });
   const css = document.createElement('style');
   css.textContent = CSS;
   const mount = document.createElement('div');
@@ -30,6 +39,7 @@ function shadowHost(kind: string, style?: Partial<CSSStyleDeclaration>): { host:
   root.append(css, mount);
   // Keep Finn's keyboard shortcuts and click handlers out of our UI.
   for (const type of ['keydown', 'keyup', 'keypress']) root.addEventListener(type, (e) => e.stopPropagation());
+  mounts.set(host, mount);
   return { host, mount };
 }
 
@@ -106,6 +116,12 @@ function SearchApp({ overlay, kind }: { overlay: HTMLElement; kind: ListingKind 
         if (!id) continue;
         let slot = known.get(article);
         let host = article.querySelector<HTMLElement>(`:scope > [${ATTR}="card"]`);
+        // A host left behind by an earlier copy of this script (extension
+        // update or reload) has a closed root we can't reach: replace it.
+        if (host && !mounts.has(host)) {
+          host.remove();
+          host = null;
+        }
         if (!slot || slot.id !== id || !host) {
           if (!host) {
             const made = shadowHost('card');
@@ -114,8 +130,7 @@ function SearchApp({ overlay, kind }: { overlay: HTMLElement; kind: ListingKind 
             slot = undefined;
             known.set(article, (slot = makeSlot(article, id, made.mount)));
           } else {
-            const mount = host.shadowRoot!.querySelector<HTMLElement>('.bb-root')!;
-            known.set(article, (slot = makeSlot(article, id, mount)));
+            known.set(article, (slot = makeSlot(article, id, mounts.get(host)!)));
           }
         }
         next.push(slot!);

@@ -22,6 +22,14 @@ async function openDashboard(hash = '') {
 }
 
 let running: Promise<unknown> | undefined;
+let lastForced = 0;
+const FORCE_GAP_MS = 60_000;
+
+/** A message from one of our own pages (the book), not a content script. */
+function fromExtensionPage(sender: { url?: string }): boolean {
+  const origin = browser.runtime.getURL('/');
+  return typeof sender.url === 'string' && sender.url.startsWith(origin);
+}
 
 /** One round of re-checks; never two at once. */
 function recheck(force = false) {
@@ -57,9 +65,15 @@ export default defineBackground(() => {
   browser.runtime.onMessage.addListener((msg: unknown, sender) => {
     // Only our own pages and content scripts can talk to us.
     if (sender.id !== browser.runtime.id) return undefined;
-    const m = msg as { type?: string; hash?: string };
-    if (m?.type === 'open-dashboard') return openDashboard(String(m.hash ?? '')).then(() => true);
-    if (m?.type === 'recheck-now') return recheck(true).then(() => true);
+    const m = msg && typeof msg === 'object' ? (msg as { type?: unknown; hash?: unknown }) : {};
+    if (m.type === 'open-dashboard') return openDashboard(typeof m.hash === 'string' ? m.hash : '').then(() => true);
+    // Fetching from Finn on demand is for the book only, never a content
+    // script (which runs inside a web page), and at most once a minute.
+    if (m.type === 'recheck-now' && fromExtensionPage(sender)) {
+      if (Date.now() - lastForced < FORCE_GAP_MS) return (running ?? Promise.resolve()).then(() => true);
+      lastForced = Date.now();
+      return recheck(true).then(() => true);
+    }
     return undefined;
   });
   browser.runtime.onInstalled.addListener((details) => {

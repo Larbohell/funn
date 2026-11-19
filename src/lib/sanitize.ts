@@ -1,0 +1,285 @@
+/**
+ * Shape checks for data we didn't write ourselves: backup files the user
+ * imports, and facts read from Finn pages. Everything is rebuilt field by
+ * field from known keys and types, so a hand-edited or hostile file can't
+ * smuggle in odd types, huge strings, unknown keys, foreign image hosts or
+ * links. Anything that doesn't fit is dropped rather than rejected, so a
+ * slightly older or newer backup still imports what it can.
+ */
+import { DEFAULT_OFFERS, DEFAULT_SETTINGS } from './defaults';
+import { listingUrl } from './finn/url';
+import { MAX_CHANGES } from './tracking';
+import {
+  TRACKED_FIELDS,
+  type ChangeEvent,
+  type CostOverrides,
+  type ListingFacts,
+  type ListingStatus,
+  type LoanOffer,
+  type OffersState,
+  type Settings,
+  type TagColor,
+  type TagDef,
+  type TrackedListing,
+  type Viewing,
+} from './types';
+
+type Obj = Record<string, unknown>;
+
+const MAX_TEXT = 500;
+export const MAX_NOTE = 20_000;
+const MAX_TAGS = 50;
+const MAX_VIEWINGS = 20;
+const MAX_OFFERS = 50;
+
+const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v);
+const obj = (v: unknown): Obj => (isObj(v) ? v : {});
+
+/** A finite number within bounds, else undefined. */
+function num(v: unknown, min = -1e12, max = 1e12): number | undefined {
+  return typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : undefined;
+}
+
+/** A trimmed, length-capped string without control characters, else undefined. */
+function text(v: unknown, max = MAX_TEXT): string | undefined {
+  if (typeof v !== 'string') return undefined;
+  // eslint-disable-next-line no-control-regex
+  const s = v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim();
+  return s ? s.slice(0, max) : undefined;
+}
+
+function oneOf<T extends string>(v: unknown, allowed: readonly T[]): T | undefined {
+  return typeof v === 'string' && (allowed as readonly string[]).includes(v) ? (v as T) : undefined;
+}
+
+/** An ISO-ish date string that Date can read. */
+function isoDate(v: unknown): string | undefined {
+  const s = text(v, 40);
+  return s && /^\d{4}-\d{2}-\d{2}/.test(s) && !Number.isNaN(new Date(s).getTime()) ? s : undefined;
+}
+
+/** A finn.no listing id. */
+export const isFinnkode = (v: unknown): v is string => typeof v === 'string' && /^\d{5,12}$/.test(v);
+
+/**
+ * Only Finn's own image CDN, over https. Anything else could be a tracking
+ * pixel that tells a third party when the user opens their book.
+ */
+export function safeImageUrl(v: unknown): string | undefined {
+  if (typeof v !== 'string' || v.length > 1000) return undefined;
+  try {
+    const u = new URL(v);
+    if (u.protocol !== 'https:' || u.username || u.password || u.port) return undefined;
+    if (u.hostname !== 'images.finncdn.no') return undefined;
+    return u.href;
+  } catch {
+    return undefined;
+  }
+}
+
+const STATUSES: readonly ListingStatus[] = ['active', 'sold', 'rented', 'inactive'];
+const TEXT_FACTS = [
+  'title',
+  'address',
+  'postalCode',
+  'city',
+  'localArea',
+  'propertyType',
+  'ownershipType',
+  'energyLabel',
+  'broker',
+  'rentIncludes',
+  'availableFrom',
+  'availableTo',
+  'furnishing',
+] as const satisfies readonly (keyof ListingFacts)[];
+const NUMBER_FACTS = [
+  'rooms',
+  'bedrooms',
+  'area',
+  'plotArea',
+  'floor',
+  'constructionYear',
+  'askingPrice',
+  'totalPrice',
+  'salesCosts',
+  'sharedDebt',
+  'sharedCostMonthly',
+  'sharedAssets',
+  'municipalFeesYearly',
+  'estateTaxYearly',
+  'rentMonthly',
+  'deposit',
+] as const satisfies readonly (keyof ListingFacts)[];
+
+function viewings(v: unknown): Viewing[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const out: Viewing[] = [];
+  for (const x of v.slice(0, MAX_VIEWINGS)) {
+    const start = isoDate(obj(x).start);
+    if (!start) continue;
+    const end = isoDate(obj(x).end);
+    out.push(end ? { start, end } : { start });
+  }
+  return out.length ? out : undefined;
+}
+
+export function sanitizeFacts(raw: unknown): ListingFacts {
+  const f = obj(raw);
+  const out: Record<string, unknown> = {};
+  for (const k of TEXT_FACTS) {
+    const v = text(f[k]);
+    if (v !== undefined) out[k] = v;
+  }
+  for (const k of NUMBER_FACTS) {
+    const v = num(f[k]);
+    if (v !== undefined) out[k] = v;
+  }
+  const lat = num(f.lat, -90, 90);
+  const lng = num(f.lng, -180, 180);
+  if (lat !== undefined && lng !== undefined) Object.assign(out, { lat, lng });
+  const image = safeImageUrl(f.imageUrl);
+  if (image) out.imageUrl = image;
+  const vs = viewings(f.viewings);
+  if (vs) out.viewings = vs;
+  if (typeof f.petsAllowed === 'boolean') out.petsAllowed = f.petsAllowed;
+  const status = oneOf(f.status, STATUSES);
+  if (status) out.status = status;
+  return out as ListingFacts;
+}
+
+function changeValue(v: unknown): number | string | null | undefined {
+  if (v === null) return null;
+  return num(v) ?? text(v, 40);
+}
+
+function changes(v: unknown): ChangeEvent[] {
+  if (!Array.isArray(v)) return [];
+  const out: ChangeEvent[] = [];
+  for (const x of v.slice(-MAX_CHANGES)) {
+    const c = obj(x);
+    const at = num(c.at, 0);
+    const field = oneOf(c.field, TRACKED_FIELDS);
+    const from = changeValue(c.from);
+    const to = changeValue(c.to);
+    if (at === undefined || !field || from === undefined || to === undefined) continue;
+    out.push({ at, field, from, to });
+  }
+  return out;
+}
+
+const OVERRIDE_KEYS = [
+  'price',
+  'sharedCostMonthly',
+  'salesCosts',
+  'municipalMonthly',
+  'rentMonthly',
+  'deposit',
+  'extrasMonthly',
+] as const satisfies readonly (keyof CostOverrides)[];
+
+function overrides(v: unknown): CostOverrides {
+  const o = obj(v);
+  const out: CostOverrides = {};
+  for (const k of OVERRIDE_KEYS) {
+    const n = num(o[k], 0);
+    if (n !== undefined) out[k] = n;
+  }
+  return out;
+}
+
+const tagId = (v: unknown) => (typeof v === 'string' && /^[\w-]{1,64}$/.test(v) ? v : undefined);
+
+/** A listing from a backup file, or undefined if it isn't one. */
+export function sanitizeListing(raw: unknown, now = Date.now()): TrackedListing | undefined {
+  const l = obj(raw);
+  if (!isFinnkode(l.id)) return undefined;
+  const kind = l.kind === 'rent' ? 'rent' : 'buy';
+  const rejected = isObj(l.rejected)
+    ? { at: num(l.rejected.at, 0) ?? now, ...(text(l.rejected.reason) ? { reason: text(l.rejected.reason) } : {}) }
+    : undefined;
+  const tags = Array.isArray(l.tags) ? [...new Set(l.tags.map(tagId).filter((x): x is string => !!x))].slice(0, MAX_TAGS) : [];
+  const checkedAt = num(l.checkedAt, 0);
+  return {
+    id: l.id,
+    kind,
+    // Never trust a URL from a file: rebuild it from the id.
+    url: listingUrl(l.id, typeof l.url === 'string' ? l.url : undefined),
+    facts: sanitizeFacts(l.facts),
+    note: typeof l.note === 'string' ? l.note.slice(0, MAX_NOTE) : '',
+    tags,
+    ...(rejected ? { rejected } : {}),
+    overrides: overrides(l.overrides),
+    addedAt: num(l.addedAt, 0) ?? now,
+    updatedAt: num(l.updatedAt, 0) ?? now,
+    ...(checkedAt !== undefined ? { checkedAt } : {}),
+    changes: changes(l.changes),
+  };
+}
+
+const TAG_COLORS: readonly TagColor[] = ['green', 'yellow', 'blue', 'pink', 'orange', 'grey'];
+
+function tagDefs(v: unknown): TagDef[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const out: TagDef[] = [];
+  const seen = new Set<string>();
+  for (const x of v.slice(0, MAX_TAGS)) {
+    const t = obj(x);
+    const id = tagId(t.id);
+    const color = oneOf(t.color, TAG_COLORS);
+    if (!id || !color || seen.has(id)) continue;
+    seen.add(id);
+    const label = text(t.label, 40);
+    const builtIn = oneOf(t.builtIn, ['strong', 'maybe'] as const);
+    out.push({ id, color, ...(label ? { label } : {}), ...(builtIn ? { builtIn } : {}) });
+  }
+  return out.length ? out : undefined;
+}
+
+/** Settings from a backup file, every field checked and defaulted. */
+export function sanitizeSettings(raw: unknown): Settings {
+  const s = obj(raw);
+  const d = DEFAULT_SETTINGS;
+  const bool = (v: unknown, def: boolean) => (typeof v === 'boolean' ? v : def);
+  return {
+    locale: oneOf(s.locale, ['auto', 'nb', 'en'] as const) ?? d.locale,
+    equity: num(s.equity, 0) ?? d.equity,
+    ratePct: num(s.ratePct, 0, 100) ?? d.ratePct,
+    years: num(s.years, 1, 100) ?? d.years,
+    loanFeeMonthly: num(s.loanFeeMonthly, 0) ?? d.loanFeeMonthly,
+    buyExtrasMonthly: num(s.buyExtrasMonthly, 0) ?? d.buyExtrasMonthly,
+    rentExtrasMonthly: num(s.rentExtrasMonthly, 0) ?? d.rentExtrasMonthly,
+    incomeMonthly: num(s.incomeMonthly, 0) ?? d.incomeMonthly,
+    rejectedInResults: oneOf(s.rejectedInResults, ['collapse', 'hide'] as const) ?? d.rejectedInResults,
+    showCardCost: bool(s.showCardCost, d.showCardCost),
+    autoCheck: bool(s.autoCheck, d.autoCheck),
+    panelOpen: bool(s.panelOpen, d.panelOpen),
+    tags: tagDefs(s.tags) ?? d.tags,
+  };
+}
+
+/** Loan offers from a backup file. */
+export function sanitizeOffers(raw: unknown): OffersState {
+  const o = obj(raw);
+  const offers: LoanOffer[] = [];
+  const seen = new Set<string>();
+  for (const x of Array.isArray(o.offers) ? o.offers.slice(0, MAX_OFFERS) : []) {
+    const f = obj(x);
+    const id = tagId(f.id);
+    const bank = text(f.bank, 80);
+    const ratePct = num(f.ratePct, 0, 100);
+    if (!id || !bank || ratePct === undefined || seen.has(id)) continue;
+    seen.add(id);
+    const note = text(f.note);
+    offers.push({
+      id,
+      bank,
+      ratePct,
+      feeMonthly: num(f.feeMonthly, 0) ?? 0,
+      setupFee: num(f.setupFee, 0) ?? 0,
+      years: num(f.years, 1, 100) ?? DEFAULT_SETTINGS.years,
+      ...(note ? { note } : {}),
+    });
+  }
+  return { amount: num(o.amount, 0) ?? DEFAULT_OFFERS.amount, offers };
+}

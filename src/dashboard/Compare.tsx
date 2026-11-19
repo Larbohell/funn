@@ -1,4 +1,5 @@
 import { listingUrl } from '../lib/finn/url';
+import { safeImageUrl } from '../lib/sanitize';
 import { ExternalLink, X } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
 import { monthlyCost, pricePerSqm, type MonthlyCost } from '../lib/cost';
@@ -99,7 +100,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
               <th scope="col" class="bb-cmp-label" />
               {cols.map((c) => (
                 <th scope="col" key={c.l.id} class="bb-cmp-head">
-                  {c.l.facts.imageUrl && <img src={c.l.facts.imageUrl.replace('/dynamic/default/', '/dynamic/480w/')} alt="" class="bb-cmp-img" />}
+                  {safeImageUrl(c.l.facts.imageUrl) && <img src={safeImageUrl(c.l.facts.imageUrl)!.replace('/dynamic/default/', '/dynamic/480w/')} alt="" class="bb-cmp-img" />}
                   <a href={listingUrl(c.l.id, c.l.url)} target="_blank" rel="noopener" class="bb-cmp-addr bb-serif">
                     {c.l.facts.address || c.l.facts.title || c.l.id}
                     <ExternalLink aria-hidden="true" />

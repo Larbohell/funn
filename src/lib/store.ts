@@ -12,7 +12,7 @@
 import { browser } from 'wxt/browser';
 import { DEFAULT_OFFERS, DEFAULT_SETTINGS } from './defaults';
 import { mergeFacts } from './tracking';
-import { listingUrl } from './finn/url';
+import { sanitizeFacts, sanitizeListing, sanitizeOffers, sanitizeSettings } from './sanitize';
 import type { ListingFacts, ListingKind, OffersState, Settings, TrackedListing } from './types';
 
 export const SCHEMA_VERSION = 1;
@@ -106,7 +106,7 @@ export function newListing(ctx: ListingContext, now = Date.now()): TrackedListin
     id: ctx.id,
     kind: ctx.kind,
     url: ctx.url,
-    facts: { ...ctx.facts },
+    facts: sanitizeFacts(ctx.facts),
     note: '',
     tags: [],
     overrides: {},
@@ -141,7 +141,7 @@ export async function recordFacts(
 ): Promise<TrackedListing | undefined> {
   const current = await getListing(id);
   if (!current) return undefined;
-  const next = mergeFacts(current, facts, Date.now(), complete);
+  const next = mergeFacts(current, sanitizeFacts(facts), Date.now(), complete);
   if (JSON.stringify(next) !== JSON.stringify(current)) await putListing(next);
   return next;
 }
@@ -193,21 +193,27 @@ export async function exportAll(appName: string): Promise<ExportFile> {
   };
 }
 
-/** Imports a backup. Listings in the file replace those with the same id. */
-export async function importAll(file: ExportFile): Promise<number> {
-  if (!file || !Array.isArray(file.listings)) throw new Error('invalid');
+/**
+ * Imports a backup. Listings in the file replace those with the same id.
+ * Every value is re-checked (see sanitize.ts): a backup is just a file, and
+ * anyone could have written it.
+ */
+export async function importAll(file: unknown): Promise<number> {
+  const f = file as Partial<ExportFile> | null;
+  if (!f || typeof f !== 'object' || !Array.isArray(f.listings)) throw new Error('invalid');
   const batch: Record<string, unknown> = {};
-  for (const l of file.listings) {
-    if (!l?.id || !/^\d+$/.test(l.id)) continue;
-    const kind = l.kind === 'rent' ? 'rent' : 'buy';
-    // Never trust a URL from a file: rebuild it from the id.
-    batch[listingKey(l.id)] = { ...l, kind, url: listingUrl(l.id, typeof l.url === 'string' ? l.url : undefined), changes: l.changes ?? [], tags: l.tags ?? [], overrides: l.overrides ?? {} };
+  let n = 0;
+  for (const raw of f.listings) {
+    const l = sanitizeListing(raw);
+    if (!l) continue;
+    batch[listingKey(l.id)] = l;
+    n++;
   }
-  if (file.settings) batch.settings = withSettingsDefaults(file.settings);
-  if (file.offers) batch.offers = file.offers;
+  if (f.settings) batch.settings = sanitizeSettings(f.settings);
+  if (f.offers) batch.offers = sanitizeOffers(f.offers);
   batch.schemaVersion = SCHEMA_VERSION;
   await area().set(batch);
-  return file.listings.length;
+  return n;
 }
 
 export async function clearAll(): Promise<void> {
