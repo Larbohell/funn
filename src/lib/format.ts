@@ -39,10 +39,12 @@ export function date(ts: number | string | undefined, withTime = false): string 
   }).format(d);
 }
 
+/** Viewing times, always in Norwegian time (as Finn shows them), wherever the
+ *  computer's clock is set. */
 export function weekdayTime(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return new Intl.DateTimeFormat(tag(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(d);
+  return new Intl.DateTimeFormat(tag(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Oslo' }).format(d);
 }
 
 /** Parses what a person types into a money/number field: "4 990 000", "4,5", "4.5". */

@@ -12,7 +12,7 @@ const locale = process.argv[2] ?? 'nb';
 const scheme = process.argv[3] ?? 'light';
 const only = process.env.ONLY?.split(',');
 const ext = resolve(process.env.EXT ?? '.output/chrome-mv3-e2e');
-const out = resolve(`e2e/out/review/${locale}-${scheme}`);
+const out = resolve(process.env.OUT ?? `e2e/out/review/${locale}-${scheme}`);
 mkdirSync(out, { recursive: true });
 const L = (nb, en) => (locale === 'nb' ? nb : en);
 
@@ -20,7 +20,7 @@ const ctx = await chromium.launchPersistentContext('', {
   headless: true,
   channel: 'chromium',
   args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, `--lang=${locale === 'nb' ? 'nb-NO' : 'en-GB'}`],
-  viewport: { width: 1440, height: 900 },
+  viewport: { width: Number(process.env.W ?? 1440), height: Number(process.env.H ?? 900) },
   deviceScaleFactor: Number(process.env.SCALE ?? 2),
   locale: locale === 'nb' ? 'nb-NO' : 'en-GB',
   colorScheme: scheme,

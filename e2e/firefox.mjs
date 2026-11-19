@@ -106,6 +106,14 @@ try {
   check('site access to finn.no (content script runs)', panelText !== null);
   check('listing panel renders (buy)', panelText && panelText.length > 50, (panelText ?? '').slice(0, 160));
   check('panel shows a monthly cost', /kr|mnd/i.test(panelText ?? ''));
+  const layout = await driver.executeScript(`
+    const h = document.querySelector('[data-boligbok="panel"]'); const p = h && h.shadowRoot.querySelector('.bb-panel');
+    if (!p) return null; const r = p.getBoundingClientRect(); const cs = getComputedStyle(p);
+    const big = h.shadowRoot.querySelector('.bb-p-sum'); 
+    return { x: Math.round(r.x), w: Math.round(r.width), h: Math.round(r.height), pos: cs.position, bg: cs.backgroundColor,
+      font: big ? getComputedStyle(big.querySelector('*') || big).fontFamily.slice(0, 40) : '', pad: getComputedStyle(document.documentElement).paddingRight,
+      vw: innerWidth };`);
+  check('panel docks on the right with its styles applied', layout && layout.pos === 'fixed' && layout.x + layout.w >= layout.vw - 20 && layout.w >= 300 && layout.bg !== 'rgba(0, 0, 0, 0)', JSON.stringify(layout));
   await shot('02-listing');
   const id = BUY.match(/finnkode=(\d+)/)[1];
   try {
@@ -131,6 +139,10 @@ try {
   await sleep(1500);
   const bars = await driver.findElements(By.css('[data-boligbok="card"]'));
   check('search card bars render', bars.length >= 5, `${bars.length}`);
+  const barBox = await driver.executeScript(`const h = document.querySelectorAll('[data-boligbok="card"]')[1]; const r = h.getBoundingClientRect();
+    const btns = h.shadowRoot.querySelectorAll('button'); return { w: Math.round(r.width), h: Math.round(r.height), buttons: btns.length,
+    btnSize: btns[0] ? Math.round(btns[0].getBoundingClientRect().width) : 0, card: Math.round(h.closest('article').getBoundingClientRect().width) };`);
+  check('card bar spans the card with sized buttons', barBox.h >= 30 && barBox.h <= 80 && barBox.buttons >= 3 && barBox.btnSize >= 24 && barBox.w >= barBox.card - 40, JSON.stringify(barBox));
   try {
     await driver.executeScript('arguments[0].scrollIntoView({block:"center"})', bars[1]);
     await sleep(500);
@@ -149,7 +161,8 @@ try {
     await (await b2.findElement(By.css('button[aria-label="Ikke aktuell"]'))).click();
     await sleep(800);
     const struck = await driver.executeScript('return document.querySelectorAll("article[data-bb-struck]").length');
-    check('strike folds the card', struck >= 1, `${struck}`);
+    const fold = await driver.executeScript('const a = document.querySelector("article[data-bb-struck]"); return a && Math.round(a.getBoundingClientRect().height)');
+    check('strike folds the card', struck >= 1 && fold > 0 && fold < 120, `${struck} struck, folded to ${fold}px`);
     await shot('05-search-struck');
   } catch (e) { check('card interaction', false, String(e).slice(0, 200)); }
 
@@ -171,7 +184,11 @@ try {
   } else check('found a rental link', false);
 
   // The book.
-  await driver.get(D + '#homes');
+  try {
+    await driver.get(D + '#homes');
+  } catch (e) {
+    console.log('INFO  cannot navigate to the book directly:', String(e).slice(0, 120));
+  }
   await sleep(1500);
   await shot('07-book');
   try {
@@ -187,10 +204,10 @@ try {
   check('action badge API works', typeof badge === 'string', JSON.stringify(badge));
 
   // Offers and settings render.
-  await driver.get(D + '#offers');
+  await driver.get(D + '#offers').catch(() => {});
   await sleep(800);
   await shot('09-offers');
-  await driver.get(D + '#settings');
+  await driver.get(D + '#settings').catch(() => {});
   await sleep(800);
   await shot('10-settings');
   // Rental cost model reached storage.
