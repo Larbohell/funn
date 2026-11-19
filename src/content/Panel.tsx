@@ -77,8 +77,8 @@ export function Panel({ ctx, settings }: { ctx: ListingContext; settings: Settin
 
   const doStrike = async (reason?: string) => {
     setStriking(false);
-    await act.strike(ctx, reason);
-    setToast({ message: t('struckToast'), action: { label: t('undo'), run: () => act.restore(ctx) } });
+    const undo = await act.strikeUndoable(ctx, reason);
+    setToast({ message: t('struckToast'), action: { label: t('undo'), run: undo } });
   };
 
   return (

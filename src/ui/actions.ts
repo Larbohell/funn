@@ -1,6 +1,6 @@
 /** User actions on a listing, shared by the panel, the cards and the dashboard. */
 import { browser } from 'wxt/browser';
-import { deleteListing, editListing, putListing, saveSettings, getSettings, type ListingContext } from '../lib/store';
+import { deleteListing, editListing, getListing, putListing, saveSettings, getSettings, type ListingContext } from '../lib/store';
 import type { CostOverrides, TagDef, TrackedListing } from '../lib/types';
 
 export const toggleTag = (ctx: ListingContext, tagId: string) =>
@@ -22,6 +22,17 @@ export const restore = (ctx: ListingContext) =>
     const { rejected: _, ...rest } = l;
     return rest as TrackedListing;
   });
+
+/**
+ * Strikes a listing out and returns its undo. Undo puts things back as they
+ * were: a home that wasn't in the book before leaves it again, instead of
+ * staying behind as an empty entry.
+ */
+export async function strikeUndoable(ctx: ListingContext, reason?: string): Promise<() => Promise<unknown>> {
+  const before = await getListing(ctx.id);
+  await strike(ctx, reason);
+  return () => (before ? restore(ctx) : deleteListing(ctx.id));
+}
 
 /** Merges cost overrides; an undefined value hands the number back to Finn. */
 export const setOverrides = (ctx: ListingContext, patch: Partial<CostOverrides>) =>

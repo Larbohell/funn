@@ -98,13 +98,13 @@ function BuyLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'bu
         </Line>
         <div class="bb-l-total">
           <span class="bb-l-total-label">{t('monthlyShort')}</span>
-          <span class="bb-l-total-value">{kr(c.monthly, { round: 10 })}</span>
+          <span class="bb-l-total-value">{c.incomplete ? '–' : kr(c.monthly, { round: 10 })}</span>
         </div>
         <div class="bb-l-after">
           <span title={t('afterTaxHint')}>{t('afterTax')}</span>
-          <span class="bb-num">{kr(c.monthlyAfterTax, { round: 10 })}</span>
+          <span class="bb-num">{c.incomplete ? '–' : kr(c.monthlyAfterTax, { round: 10 })}</span>
         </div>
-        {c.incomeShare != null && (
+        {c.incomeShare != null && !c.incomplete && (
           <div class="bb-l-after">
             <span>{t('incomeShare', { pct: pct(c.incomeShare * 100, 0) })}</span>
           </div>
@@ -145,9 +145,9 @@ function RentLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'r
         </Line>
         <div class="bb-l-total">
           <span class="bb-l-total-label">{t('monthlyShort')}</span>
-          <span class="bb-l-total-value">{kr(c.monthly, { round: 10 })}</span>
+          <span class="bb-l-total-value">{c.incomplete ? '–' : kr(c.monthly, { round: 10 })}</span>
         </div>
-        {c.incomeShare != null && (
+        {c.incomeShare != null && !c.incomplete && (
           <div class="bb-l-after">
             <span>{t('incomeShare', { pct: pct(c.incomeShare * 100, 0) })}</span>
           </div>

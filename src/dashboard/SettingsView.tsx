@@ -1,7 +1,7 @@
 import { Download, Trash2, Upload } from 'lucide-preact';
 import { useRef, useState } from 'preact/hooks';
 import { BRAND } from '../brand';
-import { amount, pct } from '../lib/format';
+import { kr, pct } from '../lib/format';
 import { t } from '../lib/i18n';
 import { clearAll, exportAll, importAll, putListing, saveSettings } from '../lib/store';
 import type { Settings, TagColor, TrackedListing } from '../lib/types';
@@ -46,7 +46,7 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
         <p class="bb-muted">{t('financingHint')}</p>
         <dl class="bb-set-list">
           <Row label={t('equity')}>
-            <Editable label={t('equity')} value={settings.equity} format={(n) => `${amount(n)} kr`} onSave={(n) => n != null && set({ equity: n })} />
+            <Editable label={t('equity')} value={settings.equity} format={(n) => kr(n)} onSave={(n) => n != null && set({ equity: n })} />
           </Row>
           <Row label={t('rate')}>
             <Editable label={t('rate')} value={settings.ratePct} digits={2} format={(n) => pct(n, 2)} onSave={(n) => n != null && set({ ratePct: n })} />
@@ -55,7 +55,7 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
             <Editable label={t('term')} value={settings.years} format={(n) => `${n} ${t('years')}`} onSave={(n) => n && set({ years: n })} />
           </Row>
           <Row label={t('loanFee')}>
-            <Editable label={t('loanFee')} value={settings.loanFeeMonthly} format={(n) => `${amount(n)} kr`} onSave={(n) => n != null && set({ loanFeeMonthly: n })} />
+            <Editable label={t('loanFee')} value={settings.loanFeeMonthly} format={(n) => kr(n)} onSave={(n) => n != null && set({ loanFeeMonthly: n })} />
           </Row>
         </dl>
       </div>
@@ -64,13 +64,13 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
         <h2 class="bb-serif">{t('livingCosts')}</h2>
         <dl class="bb-set-list">
           <Row label={t('buyExtras')} hint={t('extrasHintBuy')}>
-            <Editable label={t('buyExtras')} value={settings.buyExtrasMonthly} format={(n) => `${amount(n)} kr`} onSave={(n) => n != null && set({ buyExtrasMonthly: n })} />
+            <Editable label={t('buyExtras')} value={settings.buyExtrasMonthly} format={(n) => kr(n)} onSave={(n) => n != null && set({ buyExtrasMonthly: n })} />
           </Row>
           <Row label={t('rentExtras')} hint={t('extrasHintRent')}>
-            <Editable label={t('rentExtras')} value={settings.rentExtrasMonthly} format={(n) => `${amount(n)} kr`} onSave={(n) => n != null && set({ rentExtrasMonthly: n })} />
+            <Editable label={t('rentExtras')} value={settings.rentExtrasMonthly} format={(n) => kr(n)} onSave={(n) => n != null && set({ rentExtrasMonthly: n })} />
           </Row>
           <Row label={t('income')} hint={t('incomeHint')}>
-            <Editable label={t('income')} value={settings.incomeMonthly} format={(n) => (n ? `${amount(n)} kr` : t('none'))} onSave={(n) => set({ incomeMonthly: n ?? 0 })} />
+            <Editable label={t('income')} value={settings.incomeMonthly} format={(n) => (n ? kr(n) : t('none'))} onSave={(n) => set({ incomeMonthly: n ?? 0 })} />
           </Row>
         </dl>
       </div>

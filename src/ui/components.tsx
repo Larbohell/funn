@@ -147,6 +147,9 @@ export function Editable(props: {
 }) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState('');
+  // What the field showed when editing began. Leaving it untouched must not
+  // turn Finn's number into "your number" (it would stop following Finn).
+  const initial = useRef('');
   const input = useRef<HTMLInputElement>(null);
   const fmt = props.format ?? ((n: number) => amount(n));
   useEffect(() => {
@@ -159,6 +162,7 @@ export function Editable(props: {
   if (editing) {
     const commit = () => {
       setEditing(false);
+      if (text === initial.current) return;
       const n = parseInput(text);
       if (text.trim() === '') props.onSave(undefined);
       else if (n != null && n >= 0) props.onSave(n);
@@ -187,7 +191,9 @@ export function Editable(props: {
       data-source={props.source}
       title={missing ? t('clickToSet') : `${props.label}: ${t('edit').toLowerCase()}`}
       onClick={() => {
-        setText(missing ? '' : amount(props.value, props.digits ?? 0));
+        const start = missing ? '' : amount(props.value, props.digits ?? 0);
+        initial.current = start;
+        setText(start);
         setEditing(true);
       }}
     >

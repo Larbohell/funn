@@ -94,10 +94,10 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
             onOpen={(kind, el) => open(kind, slot, el)}
             onStrike={async () => {
               setPop(undefined);
-              await act.strike(slot.ctx);
+              const undo = await act.strikeUndoable(slot.ctx);
               setToast({
                 message: t('struckToast'),
-                action: { label: t('undo'), run: () => act.restore(slot.ctx) },
+                action: { label: t('undo'), run: undo },
               });
             }}
           />,

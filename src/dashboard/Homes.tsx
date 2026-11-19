@@ -61,7 +61,8 @@ const SORTERS: Record<SortKey, (a: Row, b: Row) => number> = {
   price: (a, b) => a.price - b.price,
   area: (a, b) => (a.l.facts.area ?? 0) - (b.l.facts.area ?? 0),
   ppsqm: (a, b) => (a.ppsqm ?? Infinity) - (b.ppsqm ?? Infinity),
-  monthly: (a, b) => a.cost.monthly - b.cost.monthly,
+  // Homes without a price have no real monthly cost; keep them at the end.
+  monthly: (a, b) => (a.cost.incomplete ? Infinity : a.cost.monthly) - (b.cost.incomplete ? Infinity : b.cost.monthly) || 0,
   viewing: (a, b) => ((a.viewing ?? '9999') < (b.viewing ?? '9999') ? -1 : (a.viewing ?? '9999') > (b.viewing ?? '9999') ? 1 : 0),
 };
 
@@ -73,9 +74,9 @@ export function Homes(props: {
   setSelected: (ids: string[]) => void;
 }) {
   const { settings, kind, selected, setSelected } = props;
-  const [group, setGroup] = useState<Group>('current');
+  const [pickedGroup, setGroup] = useState<Group>('current');
   const [query, setQuery] = useState('');
-  const [tagFilter, setTagFilter] = useState<string | null>(null);
+  const [pickedTag, setTagFilter] = useState<string | null>(null);
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'added', dir: -1 });
   const [toast, setToast] = useState<ToastState>();
   const [notice, setNotice] = useState('');
@@ -83,6 +84,12 @@ export function Homes(props: {
   const all = useMemo(() => buildRows(props.book, kind, settings), [props.book, kind, settings]);
   const counts = { current: 0, struck: 0, gone: 0 };
   for (const r of all) counts[r.group]++;
+  // A tab that has emptied (the last struck home restored, or a switch from
+  // buying to renting) falls back to the current homes instead of a blank table.
+  const group: Group = counts[pickedGroup] === 0 ? 'current' : pickedGroup;
+  const usedTags = useMemo(() => settings.tags.filter((tg) => all.some((r) => r.l.tags.includes(tg.id))), [settings.tags, all]);
+  // Same for a tag filter whose tag is no longer on any home here.
+  const tagFilter = pickedTag && !usedTags.some((tg) => tg.id === pickedTag) ? null : pickedTag;
 
   const q = query.trim().toLowerCase();
   const rows = useMemo(
@@ -99,7 +106,6 @@ export function Homes(props: {
     [all, group, tagFilter, q, sort],
   );
 
-  const usedTags = settings.tags.filter((tg) => all.some((r) => r.l.tags.includes(tg.id)));
 
   // A long book renders in batches: the first screenful at once, the rest as
   // the end of the table scrolls into view. Start over when the list changes.
@@ -276,7 +282,16 @@ function HomeRowImpl(props: RowProps) {
   return (
     <tr class={props.selected ? 'is-selected' : undefined} data-group={row.group}>
       <td class="bb-sel-col">
-        <input type="checkbox" checked={props.selected} onChange={() => props.onSelect(l.id)} aria-label={`${t('compare')}: ${f.address ?? l.id}`} />
+        <input
+          type="checkbox"
+          checked={props.selected}
+          onChange={(e) => {
+            // The box follows the selection, not the click: a sixth pick is
+            // refused, and this row won't re-render to undo the tick itself.
+            (e.currentTarget as HTMLInputElement).checked = props.selected;
+            props.onSelect(l.id);
+          }}
+          aria-label={`${t('compare')}: ${f.address ?? l.id}`} />
       </td>
       <td class="bb-home-cell">
         <div class="bb-home">

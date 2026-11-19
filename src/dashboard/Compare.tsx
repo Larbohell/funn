@@ -48,14 +48,16 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
   const isRent = cols[0].l.kind === 'rent';
   const n = (v: number | undefined, fmt: (x: number) => string = (x) => amount(x)) => (v == null || !Number.isFinite(v) ? '–' : fmt(v));
   const buy = (c: Col) => (c.cost.kind === 'buy' ? c.cost : undefined);
+  /** Monthly figures mean nothing without a price or rent. */
+  const known = (c: Col, v: number | undefined) => (c.cost.incomplete ? undefined : v);
   const rent = (c: Col) => (c.cost.kind === 'rent' ? c.cost : undefined);
 
   const rows: RowDef[] = isRent
     ? [
-        { label: t('rentLine'), value: (c) => rent(c)?.rent, better: 'low' },
-        { label: t('deposit'), value: (c) => rent(c)?.deposit, better: 'low' },
-        { label: t('colMonthly'), value: (c) => c.cost.monthly, better: 'low', show: (c) => <strong>{n(c.cost.monthly, (x) => kr(x, { round: 10 }))}</strong> },
-        { label: t('upfront'), value: (c) => rent(c)?.upfront, better: 'low' },
+        { label: t('rentLine'), value: (c) => known(c, rent(c)?.rent), better: 'low' },
+        { label: t('deposit'), value: (c) => (rent(c)?.depositSource === 'missing' ? undefined : rent(c)?.deposit), better: 'low' },
+        { label: t('colMonthly'), value: (c) => known(c, c.cost.monthly), better: 'low', show: (c) => <strong>{n(known(c, c.cost.monthly), (x) => kr(x, { round: 10 }))}</strong> },
+        { label: t('upfront'), value: (c) => known(c, rent(c)?.upfront), better: 'low' },
         { label: t('area'), value: (c) => c.l.facts.area, better: 'high', show: (c) => n(c.l.facts.area, sqm) },
         { label: t('rentPerSqm'), value: (c) => pricePerSqm(c.cost, c.l.facts), better: 'low' },
         { label: t('bedrooms'), value: (c) => c.l.facts.bedrooms, better: 'high' },
@@ -64,14 +66,14 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
         { label: t('pets'), value: () => undefined, show: (c) => (c.l.facts.petsAllowed == null ? '–' : t(c.l.facts.petsAllowed ? 'yes' : 'no')) },
       ]
     : [
-        { label: t('expectedPrice'), value: (c) => buy(c)?.price, better: 'low' },
+        { label: t('expectedPrice'), value: (c) => known(c, buy(c)?.price), better: 'low' },
         { label: t('totalPrice'), value: (c) => c.l.facts.totalPrice, better: 'low' },
-        { label: t('sharedDebt'), value: (c) => c.l.facts.sharedDebt ?? 0, better: 'low' },
-        { label: t('colMonthly'), value: (c) => c.cost.monthly, better: 'low', show: (c) => <strong>{n(c.cost.monthly, (x) => kr(x, { round: 10 }))}</strong> },
-        { label: t('afterTax'), value: (c) => buy(c)?.monthlyAfterTax, better: 'low' },
-        { label: t('sharedCost'), value: (c) => buy(c)?.shared.amount, better: 'low' },
+        { label: t('sharedDebt'), value: (c) => known(c, c.l.facts.sharedDebt ?? 0), better: 'low' },
+        { label: t('colMonthly'), value: (c) => known(c, c.cost.monthly), better: 'low', show: (c) => <strong>{n(known(c, c.cost.monthly), (x) => kr(x, { round: 10 }))}</strong> },
+        { label: t('afterTax'), value: (c) => known(c, buy(c)?.monthlyAfterTax), better: 'low' },
+        { label: t('sharedCost'), value: (c) => (buy(c)?.shared.source === 'missing' ? undefined : buy(c)?.shared.amount), better: 'low' },
         { label: t('municipal'), value: (c) => (buy(c)?.municipal.source === 'missing' ? undefined : buy(c)?.municipal.amount), better: 'low' },
-        { label: t('equityNeeded'), value: (c) => buy(c)?.equityNeeded, better: 'low' },
+        { label: t('equityNeeded'), value: (c) => known(c, buy(c)?.equityNeeded), better: 'low' },
         { label: t('area'), value: (c) => c.l.facts.area, better: 'high', show: (c) => n(c.l.facts.area, sqm) },
         { label: t('pricePerSqm'), value: (c) => pricePerSqm(c.cost, c.l.facts), better: 'low' },
         { label: t('bedrooms'), value: (c) => c.l.facts.bedrooms, better: 'high' },
@@ -84,7 +86,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
 
   const best = (r: RowDef): number | undefined => {
     if (!r.better) return undefined;
-    const vals = cols.map(r.value).filter((v): v is number => v != null && Number.isFinite(v) && v > 0);
+    const vals = cols.map(r.value).filter((v): v is number => v != null && Number.isFinite(v) && v >= 0);
     if (vals.length < 2 || new Set(vals).size === 1) return undefined;
     return r.better === 'low' ? Math.min(...vals) : Math.max(...vals);
   };

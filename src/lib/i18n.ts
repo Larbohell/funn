@@ -283,6 +283,7 @@ const STRINGS = {
   plotArea: ['Tomt', 'Plot'],
   bestExplained: ['Markert med grønt: beste verdi i raden.', 'Marked in green: the best value in the row.'],
   amountFromBook: ['typisk lån blant boligene dine', 'typical loan among your homes'],
+  amountExample: ['et eksempel, klikk for å endre', 'an example, click to change'],
   useOffer: ['Bruk', 'Use'],
   useOfferHint: ['Bruk renten og gebyret i alle månedskostnader', 'Use this rate and fee in every monthly cost'],
   inUse: ['I bruk', 'In use'],

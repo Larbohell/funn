@@ -11,6 +11,9 @@ import { useOffers } from '../ui/state';
 import { groupOf } from './Homes';
 
 /** A sensible loan amount to compare with: the median loan among current homes for sale. */
+/** Used until the book has a home for sale with a price. */
+export const DEFAULT_LOAN = 3_000_000;
+
 export function suggestedLoan(book: Map<string, TrackedListing>, settings: Settings): number {
   const loans = [...book.values()]
     .filter((l) => l.kind === 'buy' && groupOf(l) === 'current')
@@ -18,8 +21,12 @@ export function suggestedLoan(book: Map<string, TrackedListing>, settings: Setti
     .filter((c) => c.kind === 'buy' && !c.incomplete)
     .map((c) => (c.kind === 'buy' ? c.loan : 0))
     .sort((a, b) => a - b);
-  if (!loans.length) return 3_000_000;
+  if (!loans.length) return DEFAULT_LOAN;
   return Math.round(loans[Math.floor(loans.length / 2)] / 10_000) * 10_000;
+}
+
+function hasPricedHome(book: Map<string, TrackedListing>): boolean {
+  return [...book.values()].some((l) => l.kind === 'buy' && groupOf(l) === 'current' && (l.facts.askingPrice || l.overrides.price));
 }
 
 export function Offers(props: { book: Map<string, TrackedListing>; settings: Settings }) {
@@ -70,7 +77,7 @@ export function Offers(props: { book: Map<string, TrackedListing>; settings: Set
         <span class="bb-serif bb-big">
           <Editable label={t('loanAmount')} value={loan} source={state.amount ? 'you' : undefined} onSave={(n) => saveOffers({ ...state, amount: n ?? 0 })} />
         </span>{' '}
-        <span class="bb-small bb-muted">{state.amount ? t('sourceYou') : t('amountFromBook')}</span>
+        <span class="bb-small bb-muted">{state.amount ? t('sourceYou') : !hasPricedHome(props.book) ? t('amountExample') : t('amountFromBook')}</span>
       </p>
 
       <div class="bb-table-wrap">
@@ -153,8 +160,8 @@ export function Offers(props: { book: Map<string, TrackedListing>; settings: Set
       <form class="bb-offer-form" onSubmit={add}>
         <h3 class="bb-h">{t('addOffer')}</h3>
         <div class="bb-fields">
-          <Field label={t('bank')} value={draft.bank} placeholder={t('bankPlaceholder')} onInput={(v) => setDraft({ ...draft, bank: v })} wide />
-          <Field label={`${t('nominalRate')} (%)`} value={draft.rate} placeholder="4,89" onInput={(v) => setDraft({ ...draft, rate: v })} numeric />
+          <Field label={t('bank')} value={draft.bank} placeholder={t('bankPlaceholder')} onInput={(v) => setDraft({ ...draft, bank: v })} wide required />
+          <Field label={`${t('nominalRate')} (%)`} value={draft.rate} placeholder="4,89" onInput={(v) => setDraft({ ...draft, rate: v })} numeric required pattern="\s*\d+([.,]\d+)?\s*" />
           <Field label={`${t('loanFee')} (kr)`} value={draft.fee} placeholder="50" onInput={(v) => setDraft({ ...draft, fee: v })} numeric />
           <Field label={`${t('setupFee')} (kr)`} value={draft.setup} placeholder="0" onInput={(v) => setDraft({ ...draft, setup: v })} numeric />
           <Field label={`${t('term')} (${t('years')})`} value={draft.years} placeholder={String(props.settings.years)} onInput={(v) => setDraft({ ...draft, years: v })} numeric />
@@ -169,7 +176,7 @@ export function Offers(props: { book: Map<string, TrackedListing>; settings: Set
   );
 }
 
-function Field(props: { label: string; value: string; placeholder?: string; onInput: (v: string) => void; numeric?: boolean; wide?: boolean }) {
+function Field(props: { label: string; value: string; placeholder?: string; onInput: (v: string) => void; numeric?: boolean; wide?: boolean; required?: boolean; pattern?: string }) {
   return (
     <label class={`bb-field${props.wide ? ' bb-field--wide' : ''}`}>
       <span>{props.label}</span>
@@ -178,6 +185,8 @@ function Field(props: { label: string; value: string; placeholder?: string; onIn
         value={props.value}
         placeholder={props.placeholder}
         inputMode={props.numeric ? 'decimal' : undefined}
+        required={props.required}
+        pattern={props.pattern}
         onInput={(e) => props.onInput((e.target as HTMLInputElement).value)}
       />
     </label>

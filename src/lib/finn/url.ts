@@ -12,6 +12,8 @@ const SECTIONS: Record<string, ListingKind> = {
   newbuildings: 'buy',
   project: 'buy',
   projectsingle: 'buy',
+  projectleisure: 'buy',
+  planned: 'buy',
   lettings: 'rent',
   lettingsexternal: 'rent',
 };

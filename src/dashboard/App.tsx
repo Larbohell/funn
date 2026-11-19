@@ -111,7 +111,7 @@ export function App() {
           </div>
         )}
         {route.view === 'homes' && <Changes book={book} settings={settings} />}
-        {(route.view === 'homes' || route.view === 'compare') && (
+        {route.view === 'homes' && (
           <div class="bb-kind" role="tablist" aria-label={`${t('buy')} / ${t('rent')}`}>
             {(['buy', 'rent'] as const).map((k) => (
               <button
