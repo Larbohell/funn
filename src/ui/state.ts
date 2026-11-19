@@ -3,7 +3,8 @@
  * controls, dashboard) reads through these, so an edit in one tab shows up
  * everywhere at once.
  */
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { withLoan } from '../lib/finance';
 import { getLastRecheck, getListing, getListings, getOffers, getSeenAt, getSettings, subscribe, type LastRecheck } from '../lib/store';
 import { resolveLocale, setLocale } from '../lib/i18n';
 import type { OffersState, Settings, TrackedListing } from '../lib/types';
@@ -12,19 +13,24 @@ export function applyLocale(s: Settings) {
   setLocale(resolveLocale(s.locale));
 }
 
+/**
+ * Settings, kept live, with `loan` filled in from the selected loan offer so
+ * every cost shown uses the same terms.
+ */
 export function useSettings(): Settings | undefined {
-  const [settings, set] = useState<Settings>();
+  const [raw, setRaw] = useState<Settings>();
+  const offers = useOffers();
   useEffect(() => {
     let alive = true;
     getSettings().then((s) => {
       if (!alive) return;
       applyLocale(s);
-      set(s);
+      setRaw(s);
     });
     const off = subscribe((c) => {
       if (c.settings) {
         applyLocale(c.settings);
-        set(c.settings);
+        setRaw(c.settings);
       }
     });
     return () => {
@@ -32,7 +38,7 @@ export function useSettings(): Settings | undefined {
       off();
     };
   }, []);
-  return settings;
+  return useMemo(() => (raw && offers ? withLoan(raw, offers) : undefined), [raw, offers]);
 }
 
 export function useOffers(): OffersState | undefined {

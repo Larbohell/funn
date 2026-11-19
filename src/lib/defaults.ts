@@ -8,9 +8,6 @@ export const DEFAULT_TAGS: TagDef[] = [
 export const DEFAULT_SETTINGS: Settings = {
   locale: 'auto',
   equity: 500_000,
-  ratePct: 5.0,
-  years: 30,
-  loanFeeMonthly: 50,
   buyExtrasMonthly: 2_000,
   rentExtrasMonthly: 1_200,
   incomeMonthly: 0,
@@ -21,5 +18,8 @@ export const DEFAULT_SETTINGS: Settings = {
   ledgerOpen: false,
   tags: DEFAULT_TAGS,
 };
+
+/** Repayment period for a new offer when the user leaves it blank. */
+export const DEFAULT_YEARS = 30;
 
 export const DEFAULT_OFFERS: OffersState = { amount: 0, offers: [] };

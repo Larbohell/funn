@@ -4,7 +4,9 @@ import { monthlyCost } from '../lib/cost';
 import { amount, kr, pct } from '../lib/format';
 import { t } from '../lib/i18n';
 import { annuityPayment, effectiveRate, totalCostOfCredit } from '../lib/loan';
-import { saveOffers, saveSettings } from '../lib/store';
+import { DEFAULT_YEARS } from '../lib/defaults';
+import { activeOffer, newOfferId } from '../lib/finance';
+import { saveOffers } from '../lib/store';
 import type { LoanOffer, Settings, TrackedListing } from '../lib/types';
 import { Editable } from '../ui/components';
 import { useOffers } from '../ui/state';
@@ -18,7 +20,7 @@ export function suggestedLoan(book: Map<string, TrackedListing>, settings: Setti
   const loans = [...book.values()]
     .filter((l) => l.kind === 'buy' && groupOf(l) === 'current')
     .map((l) => monthlyCost('buy', l.facts, l.overrides, settings))
-    .filter((c) => c.kind === 'buy' && !c.incomplete)
+    .filter((c) => c.kind === 'buy' && c.price > 0)
     .map((c) => (c.kind === 'buy' ? c.loan : 0))
     .sort((a, b) => a - b);
   if (!loans.length) return DEFAULT_LOAN;
@@ -48,6 +50,7 @@ export function Offers(props: { book: Map<string, TrackedListing>; settings: Set
     };
   });
   const cheapest = rows.length ? Math.min(...rows.map((r) => r.total)) : 0;
+  const inUse = activeOffer(state);
 
   const update = (id: string, patch: Partial<LoanOffer>) =>
     saveOffers({ ...state, offers: offers.map((o) => (o.id === id ? { ...o, ...patch } : o)) });
@@ -58,14 +61,15 @@ export function Offers(props: { book: Map<string, TrackedListing>; settings: Set
     const rate = num(draft.rate);
     if (!draft.bank.trim() || !Number.isFinite(rate) || rate <= 0) return;
     const offer: LoanOffer = {
-      id: Math.random().toString(36).slice(2, 10),
+      id: newOfferId(),
       bank: draft.bank.trim(),
       ratePct: rate,
       feeMonthly: num(draft.fee) || 0,
       setupFee: num(draft.setup) || 0,
-      years: num(draft.years) || props.settings.years,
+      years: num(draft.years) || DEFAULT_YEARS,
     };
-    saveOffers({ ...state, offers: [...offers, offer] });
+    // The first offer is the one in use until the user picks another.
+    saveOffers({ ...state, offers: [...offers, offer], selected: inUse?.id ?? offer.id });
     setDraft({ bank: '', rate: '', fee: '', setup: '', years: '' });
   };
 
@@ -138,16 +142,25 @@ export function Offers(props: { book: Map<string, TrackedListing>; settings: Set
                     </td>
                     <td class="bb-act-col">
                       <div class="bb-row-acts">
+                        {inUse?.id === o.id ? (
+                          <span class="bb-in-use" title={offers.length === 1 ? t('onlyOfferInUse') : undefined}>
+                            {t('inUse')}
+                          </span>
+                        ) : (
+                          <button type="button" class="bb-btn bb-btn--quiet bb-btn--small" title={t('useOfferHint')} onClick={() => saveOffers({ ...state, selected: o.id })}>
+                            {t('useOffer')}
+                          </button>
+                        )}
                         <button
                           type="button"
-                          class="bb-btn bb-btn--quiet bb-btn--small"
-                          title={t('useOfferHint')}
-                          onClick={() => saveSettings({ ratePct: o.ratePct, loanFeeMonthly: o.feeMonthly, years: o.years })}
-                          disabled={props.settings.ratePct === o.ratePct && props.settings.loanFeeMonthly === o.feeMonthly && props.settings.years === o.years}
+                          class="bb-icon-btn"
+                          aria-label={t('remove')}
+                          title={t('remove')}
+                          onClick={() => {
+                            const rest = offers.filter((x) => x.id !== o.id);
+                            saveOffers({ ...state, offers: rest, selected: inUse?.id === o.id ? rest[0]?.id : state.selected });
+                          }}
                         >
-                          {props.settings.ratePct === o.ratePct && props.settings.loanFeeMonthly === o.feeMonthly && props.settings.years === o.years ? t('inUse') : t('useOffer')}
-                        </button>
-                        <button type="button" class="bb-icon-btn" aria-label={t('remove')} title={t('remove')} onClick={() => saveOffers({ ...state, offers: offers.filter((x) => x.id !== o.id) })}>
                           <Trash2 />
                         </button>
                       </div>
@@ -166,7 +179,7 @@ export function Offers(props: { book: Map<string, TrackedListing>; settings: Set
           <Field label={`${t('nominalRate')} (%)`} value={draft.rate} placeholder="4,89" onInput={(v) => setDraft({ ...draft, rate: v })} numeric required pattern="\s*\d+([.,]\d+)?\s*" />
           <Field label={`${t('loanFee')} (kr)`} value={draft.fee} placeholder="50" onInput={(v) => setDraft({ ...draft, fee: v })} numeric />
           <Field label={`${t('setupFee')} (kr)`} value={draft.setup} placeholder="0" onInput={(v) => setDraft({ ...draft, setup: v })} numeric />
-          <Field label={`${t('term')} (${t('years')})`} value={draft.years} placeholder={String(props.settings.years)} onInput={(v) => setDraft({ ...draft, years: v })} numeric />
+          <Field label={`${t('term')} (${t('years')})`} value={draft.years} placeholder={String(DEFAULT_YEARS)} onInput={(v) => setDraft({ ...draft, years: v })} numeric />
           <button type="submit" class="bb-btn bb-btn--primary">
             <Plus aria-hidden="true" />
             {t('add')}

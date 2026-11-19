@@ -1,4 +1,4 @@
-import { kr, pct } from '../lib/format';
+import { kr } from '../lib/format';
 import { t } from '../lib/i18n';
 import { saveSettings } from '../lib/store';
 import type { Settings, TrackedListing } from '../lib/types';
@@ -22,15 +22,6 @@ export function Money({ book, settings }: { book: Map<string, TrackedListing>; s
           <dl class="bb-set-list">
             <Row label={t('equity')}>
               <Editable label={t('equity')} value={settings.equity} format={(n) => kr(n)} onSave={(n) => n != null && set({ equity: n })} />
-            </Row>
-            <Row label={t('rate')}>
-              <Editable label={t('rate')} value={settings.ratePct} digits={2} format={(n) => pct(n, 2)} onSave={(n) => n != null && set({ ratePct: n })} />
-            </Row>
-            <Row label={t('term')}>
-              <Editable label={t('term')} value={settings.years} format={(n) => `${n} ${t('years')}`} onSave={(n) => n && set({ years: n })} />
-            </Row>
-            <Row label={t('loanFee')}>
-              <Editable label={t('loanFee')} value={settings.loanFeeMonthly} format={(n) => kr(n)} onSave={(n) => n != null && set({ loanFeeMonthly: n })} />
             </Row>
           </dl>
         </div>

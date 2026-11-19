@@ -3,7 +3,7 @@ import { buyCost, estimateSalesCosts, rentCost } from '../src/lib/cost';
 import { DEFAULT_SETTINGS } from '../src/lib/defaults';
 import { annuityPayment, effectiveRate, totalCostOfCredit } from '../src/lib/loan';
 
-const s = { ...DEFAULT_SETTINGS, equity: 500_000, ratePct: 5, years: 30, loanFeeMonthly: 50, buyExtrasMonthly: 2_000, rentExtrasMonthly: 1_000, incomeMonthly: 0 };
+const s = { ...DEFAULT_SETTINGS, equity: 500_000, loan: { offerId: 'a', bank: 'DNB', ratePct: 5, years: 30, feeMonthly: 50 }, buyExtrasMonthly: 2_000, rentExtrasMonthly: 1_000, incomeMonthly: 0 };
 
 describe('loan math', () => {
   it('matches a known annuity payment', () => {

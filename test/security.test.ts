@@ -100,7 +100,7 @@ describe('facts read from Finn', () => {
 describe('imported settings and offers', () => {
   it('falls back to defaults for every bad value', () => {
     const s = sanitizeSettings({ locale: 'xx', equity: '1e9', ratePct: 500, years: 25, autoCheck: 'no', tags: [{ id: 'a b', color: 'red' }], __proto__: { polluted: true } });
-    expect(s).toEqual({ ...DEFAULT_SETTINGS, years: 25 });
+    expect(s).toEqual(DEFAULT_SETTINGS);
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   });
 

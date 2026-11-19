@@ -147,12 +147,6 @@ export interface Settings {
   locale: 'auto' | Locale;
   /** Egenkapital available, kr. */
   equity: number;
-  /** Nominal annual interest rate, percent. */
-  ratePct: number;
-  /** Repayment period in years. */
-  years: number;
-  /** Termingebyr per month, kr. */
-  loanFeeMonthly: number;
   /** Estimated other monthly costs when owning (power, insurance). */
   buyExtrasMonthly: number;
   /** Estimated other monthly costs when renting (power, internet). */
@@ -170,6 +164,20 @@ export interface Settings {
   /** Cost breakdown in the listing panel expanded. */
   ledgerOpen: boolean;
   tags: TagDef[];
+  /**
+   * The loan the costs use: the selected offer's terms. Filled in when read
+   * (see ui/state.ts useSettings and lib/finance.ts), never stored.
+   */
+  loan?: LoanTerms;
+}
+
+/** Rate, term and fee of the offer the monthly costs use. */
+export interface LoanTerms {
+  offerId: string;
+  bank: string;
+  ratePct: number;
+  years: number;
+  feeMonthly: number;
 }
 
 export interface LoanOffer {
@@ -186,4 +194,6 @@ export interface OffersState {
   /** Loan amount the offers are compared for. 0 = derive from settings. */
   amount: number;
   offers: LoanOffer[];
+  /** The offer the monthly costs use. Missing or stale = the first offer. */
+  selected?: string;
 }

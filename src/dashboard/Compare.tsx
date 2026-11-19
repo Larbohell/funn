@@ -9,6 +9,7 @@ import type { ListingKind, Settings, TrackedListing } from '../lib/types';
 import { nextViewing } from '../ui/calendar';
 import { TagMarks } from '../ui/components';
 import { go } from './App';
+import { OfferNudge } from './OfferNudge';
 
 interface Col {
   l: TrackedListing;
@@ -125,6 +126,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
 
   return (
     <section class="bb-compare">
+      {cols.some((c) => c.cost.kind === 'buy' && c.cost.missing === 'offer') && <OfferNudge />}
       <div class="bb-table-wrap">
         <table class="bb-cmp" style={{ '--cols': cols.length } as any}>
           <thead>

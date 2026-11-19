@@ -12,6 +12,7 @@ import * as act from '../ui/actions';
 import { nextViewing } from '../ui/calendar';
 import { Editable, NoteField, TagMarks, TagPicker, Toast, tagLabel, type ToastState } from '../ui/components';
 import { go } from './App';
+import { OfferNudge } from './OfferNudge';
 
 type Group = 'current' | 'struck' | 'gone';
 type SortKey = 'added' | 'address' | 'price' | 'area' | 'ppsqm' | 'monthly' | 'viewing';
@@ -152,6 +153,7 @@ export function Homes(props: {
 
   return (
     <section class="bb-homes">
+      {kind === 'buy' && !settings.loan && <OfferNudge />}
       <div class="bb-toolbar">
         <div class="bb-groups" role="tablist">
           {(['current', 'struck', 'gone'] as const).map((g) => (

@@ -1,5 +1,5 @@
 import { annuityPayment, firstMonthSplit } from './loan';
-import type { CostOverrides, ListingFacts, Settings } from './types';
+import type { CostOverrides, ListingFacts, LoanTerms, Settings } from './types';
 
 /** Norwegian lending rules (utlånsforskriften, from 2025): at least 10 % equity. */
 export const MIN_EQUITY_SHARE = 0.1;
@@ -38,8 +38,12 @@ export interface BuyCost {
   /** Monthly total after the 22 % interest deduction (first month). */
   monthlyAfterTax: number;
   incomeShare?: number;
-  /** True when we lack a price, so the numbers mean nothing. */
+  /** True when we lack a price or a loan offer, so the numbers mean nothing. */
   incomplete: boolean;
+  /** What is missing: the home's price, or a loan offer to take rate and fee from. */
+  missing?: 'price' | 'offer';
+  /** The offer whose terms are used. */
+  loanTerms?: LoanTerms;
 }
 
 export interface RentCost {
@@ -61,7 +65,7 @@ export type MonthlyCost = BuyCost | RentCost;
 
 type CostSettings = Pick<
   Settings,
-  'equity' | 'ratePct' | 'years' | 'loanFeeMonthly' | 'buyExtrasMonthly' | 'rentExtrasMonthly' | 'incomeMonthly'
+  'equity' | 'loan' | 'buyExtrasMonthly' | 'rentExtrasMonthly' | 'incomeMonthly'
 >;
 
 function pick(
@@ -108,8 +112,11 @@ export function buyCost(facts: ListingFacts, o: CostOverrides, s: CostSettings):
   const extras = pick(o.extrasMonthly, undefined, { amount: s.buyExtrasMonthly, source: 'default' });
 
   const loan = Math.max(0, price.amount + salesCosts.amount - s.equity);
-  const split = firstMonthSplit(loan, s.ratePct, s.years);
-  const loanFee = loan > 0 ? s.loanFeeMonthly : 0;
+  // Without an offer there is no rate to use: leave the loan out and say so.
+  const terms = s.loan;
+  const split = terms ? firstMonthSplit(loan, terms.ratePct, terms.years) : { payment: 0, interest: 0, principal: 0 };
+  const loanFee = loan > 0 && terms ? terms.feeMonthly : 0;
+  const missing = price.amount <= 0 ? 'price' : loan > 0 && !terms ? 'offer' : undefined;
   const monthly = split.payment + loanFee + shared.amount + municipal.amount + extras.amount;
   const monthlyAfterTax = monthly - split.interest * INTEREST_DEDUCTION_RATE;
 
@@ -136,7 +143,9 @@ export function buyCost(facts: ListingFacts, o: CostOverrides, s: CostSettings):
     monthly,
     monthlyAfterTax,
     incomeShare: s.incomeMonthly > 0 ? monthly / s.incomeMonthly : undefined,
-    incomplete: price.amount <= 0,
+    incomplete: !!missing,
+    missing,
+    loanTerms: terms,
   };
 }
 

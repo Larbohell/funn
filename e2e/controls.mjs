@@ -189,6 +189,47 @@ await page.keyboard.press('Control+A');
 await page.keyboard.type('3500000');
 await page.keyboard.press('Enter');
 check('panel: ledger edit saves', await until(async () => Object.values((await listing(LID))?.overrides ?? {}).includes(3500000)), JSON.stringify((await listing(LID))?.overrides));
+// Loan: rate, term and fee come only from loan offers.
+const offers = async () => (await store()).offers ?? { offers: [] };
+check('panel: no offer yet, asks for one', (await P('.bb-nudge').count()) === 1 && (await P('.bb-sum-amount').count()) === 0);
+const dashOpened = ctx.waitForEvent('page', { timeout: 8000 }).catch(() => null);
+await P('.bb-nudge button').click();
+let dash = await dashOpened;
+dash ??= ctx.pages().find((p) => p.url().includes('dashboard.html'));
+await dash.waitForLoadState('domcontentloaded');
+await dash.waitForTimeout(800);
+check('panel: nudge opens Finances', dash.url().includes('#money'), dash.url());
+check('book: no standalone rate field', (await dash.locator('.bb-set-list', { hasText: 'Nedbetaling' }).count()) === 0);
+const addOffer = async (bank, rate, years = '') => {
+  const f = dash.locator('.bb-offer-form input');
+  await f.nth(0).fill(bank);
+  await f.nth(1).fill(rate);
+  await f.nth(4).fill(years);
+  await dash.locator('.bb-offer-form button[type=submit]').click();
+  await dash.waitForTimeout(300);
+};
+await addOffer('Anslag', '4,9');
+const first = (await offers()).offers[0];
+check('book: a lone offer is the one in use', first?.bank === 'Anslag' && (await offers()).selected === first.id, JSON.stringify(await offers()));
+check('book: lone offer shows as in use', (await dash.locator('.bb-offer-table .bb-in-use').count()) === 1);
+await page.bringToFront();
+check('panel: cost shows once there is an offer', await until(async () => (await P('.bb-sum-amount').count()) === 1, 3000));
+check('panel: ledger names the offer', await until(async () => (await P('.bb-ledger').innerText()).includes('Anslag · 4,90'), 3000));
+await dash.bringToFront();
+await addOffer('Sbanken', '4,5', '25');
+check('book: adding a second keeps the first in use', (await offers()).selected === first.id);
+await dash.locator('.bb-offer-table tr', { hasText: 'Sbanken' }).locator('button', { hasText: 'Bruk' }).click();
+await dash.waitForTimeout(300);
+const second = (await offers()).offers.find((o) => o.bank === 'Sbanken');
+check('book: Bruk switches the offer in use', (await offers()).selected === second?.id);
+await page.bringToFront();
+check('panel: follows the offer in use', await until(async () => (await P('.bb-ledger').innerText()).includes('Sbanken · 4,50 % · 25'), 3000), await P('.bb-ledger').innerText().catch(() => ''));
+await dash.bringToFront();
+await dash.locator('.bb-offer-table tr', { hasText: 'Sbanken' }).locator('button[aria-label="Fjern"]').click();
+await dash.waitForTimeout(300);
+check('book: removing the offer in use falls back to the other', (await offers()).selected === first.id && (await offers()).offers.length === 1);
+await page.bringToFront();
+
 await P('.bb-p-foot .bb-btn--pen').click();
 await P('.bb-reason', { hasText: 'Beliggenhet' }).click();
 await P('.bb-strike-form button[type=submit]').click();
@@ -202,6 +243,19 @@ check('panel: ribbon reopens panel', await until(async () => (await ui.loc('.bb-
 const pages = ctx.pages().length;
 await P('.bb-p-tools button[aria-label]').nth(0).click();
 check('panel: book button opens dashboard', await until(async () => ctx.pages().some((p) => p.url().includes('dashboard.html'))), `${pages} → ${ctx.pages().length} tabs`);
+
+// Older versions stored rate, term and fee as settings: importing such a
+// backup turns them into the offer in use. (The background does the same for
+// stored settings on start; unit-tested in test/finance.test.ts.)
+await dash.bringToFront();
+await dash.goto(dash.url().replace(/#.*$/, '#settings'));
+await dash.waitForTimeout(500);
+const backup = { app: 'Boligbok', schemaVersion: 1, exportedAt: new Date().toISOString(), settings: { locale: 'nb', equity: 600000, ratePct: 4.4, years: 20, loanFeeMonthly: 75 }, offers: { amount: 0, offers: [] }, listings: [] };
+await dash.locator('input[type=file]').setInputFiles({ name: 'old-backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+const after = await until(async () => { const st = await store(); return st.offers?.offers?.some((o) => o.ratePct === 4.4) && st; }, 4000);
+const migrated = after?.offers?.offers?.find((o) => o.ratePct === 4.4);
+check('upgrade: old rate settings become the offer in use', migrated?.years === 20 && migrated.feeMonthly === 75 && migrated.bank === 'Mitt anslag' && after.offers.selected === migrated.id, JSON.stringify(after?.offers));
+check('upgrade: old rate settings are not kept', !('ratePct' in (after?.settings ?? {})));
 
 check('no page errors', errors.length === 0, errors.join(' | '));
 console.log(failed ? `${failed} FAILED` : 'all controls work');

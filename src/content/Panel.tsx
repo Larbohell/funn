@@ -1,4 +1,4 @@
-import { BookOpen, CalendarPlus, ChevronRight, PanelRightClose, TriangleAlert, TrendingDown, TrendingUp, Undo2, X } from 'lucide-preact';
+import { BookOpen, CalendarPlus, Landmark, ChevronRight, PanelRightClose, TriangleAlert, TrendingDown, TrendingUp, Undo2, X } from 'lucide-preact';
 import { useEffect, useState } from 'preact/hooks';
 import { finnTopInset, watchTopInset } from './finnChrome';
 import { BRAND } from '../brand';
@@ -68,7 +68,8 @@ export function Panel({ ctx, settings }: { ctx: ListingContext; settings: Settin
   const viewing = nextViewing(facts.viewings);
   const trend = listing ? priceTrend(listing) : undefined;
   const place = placeLine(facts.localArea, facts.city);
-  const ledgerOpen = settings.ledgerOpen || cost.incomplete;
+  const needsOffer = cost.kind === 'buy' && cost.missing === 'offer';
+  const ledgerOpen = settings.ledgerOpen || (cost.incomplete && !needsOffer);
 
   const doStrike = async (reason?: string) => {
     setStriking(false);
@@ -121,7 +122,15 @@ export function Panel({ ctx, settings }: { ctx: ListingContext; settings: Settin
         )}
 
         <section class="bb-p-sec bb-p-sum" aria-label={t('monthlyCost')}>
-          {cost.incomplete ? (
+          {needsOffer ? (
+            <div class="bb-nudge">
+              <p>{t('needsOffer')}</p>
+              <button type="button" class="bb-btn bb-btn--primary bb-btn--small" onClick={() => act.openDashboard('money')}>
+                <Landmark aria-hidden="true" />
+                {t('addOfferCta')}
+              </button>
+            </div>
+          ) : cost.incomplete ? (
             <p class="bb-callout bb-callout--warn">{t(ctx.kind === 'rent' ? 'missingRent' : 'missingPrice')}</p>
           ) : (
             <>
@@ -208,7 +217,7 @@ export function Panel({ ctx, settings }: { ctx: ListingContext; settings: Settin
               aria-expanded={ledgerOpen}
               aria-controls="bb-ledger"
               onClick={() => saveSettings({ ledgerOpen: !settings.ledgerOpen })}
-              disabled={cost.incomplete}
+              disabled={cost.incomplete && !needsOffer}
             >
               <ChevronRight aria-hidden="true" />
               {t('howItAddsUp')}

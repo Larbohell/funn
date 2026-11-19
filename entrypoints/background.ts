@@ -1,7 +1,7 @@
 import { browser } from 'wxt/browser';
 import { ALARM, ALARM_PERIOD_MIN, recheckRound, unseenChanges } from '../src/lib/recheck';
 import type { TrackedListing } from '../src/lib/types';
-import { getListings, getSeenAt, getSettings, recordFacts, setLastRecheck, subscribe } from '../src/lib/store';
+import { getListings, getSeenAt, getSettings, migrateStoredLoan, recordFacts, setLastRecheck, subscribe } from '../src/lib/store';
 
 /** Opens the book (dashboard), reusing a tab that already shows it. */
 async function openDashboard(hash = '') {
@@ -114,6 +114,7 @@ export default defineBackground(() => {
   subscribe((c) => {
     if (c.seenAt !== undefined || [...c.listings].some(([id, l]) => badgeRelevant(id, l))) scheduleBadge();
   });
+  migrateStoredLoan().catch(() => {});
   ensureAlarm();
   updateBadge();
 });

@@ -6,7 +6,7 @@
  * links. Anything that doesn't fit is dropped rather than rejected, so a
  * slightly older or newer backup still imports what it can.
  */
-import { DEFAULT_OFFERS, DEFAULT_SETTINGS } from './defaults';
+import { DEFAULT_OFFERS, DEFAULT_SETTINGS, DEFAULT_YEARS } from './defaults';
 import { listingUrl } from './finn/url';
 import { MAX_CHANGES } from './tracking';
 import {
@@ -254,9 +254,6 @@ export function sanitizeSettings(raw: unknown): Settings {
   return {
     locale: oneOf(s.locale, ['auto', 'nb', 'en'] as const) ?? d.locale,
     equity: num(s.equity, 0) ?? d.equity,
-    ratePct: num(s.ratePct, 0, 100) ?? d.ratePct,
-    years: num(s.years, 1, 100) ?? d.years,
-    loanFeeMonthly: num(s.loanFeeMonthly, 0) ?? d.loanFeeMonthly,
     buyExtrasMonthly: num(s.buyExtrasMonthly, 0) ?? d.buyExtrasMonthly,
     rentExtrasMonthly: num(s.rentExtrasMonthly, 0) ?? d.rentExtrasMonthly,
     incomeMonthly: num(s.incomeMonthly, 0) ?? d.incomeMonthly,
@@ -288,9 +285,10 @@ export function sanitizeOffers(raw: unknown): OffersState {
       ratePct,
       feeMonthly: num(f.feeMonthly, 0) ?? 0,
       setupFee: num(f.setupFee, 0) ?? 0,
-      years: num(f.years, 1, 100) ?? DEFAULT_SETTINGS.years,
+      years: num(f.years, 1, 100) ?? DEFAULT_YEARS,
       ...(note ? { note } : {}),
     });
   }
-  return { amount: num(o.amount, 0) ?? DEFAULT_OFFERS.amount, offers };
+  const selected = tagId(o.selected);
+  return { amount: num(o.amount, 0) ?? DEFAULT_OFFERS.amount, offers, ...(selected && seen.has(selected) ? { selected } : {}) };
 }

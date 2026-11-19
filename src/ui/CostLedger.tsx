@@ -4,6 +4,7 @@ import { monthlyCost, type CostSource, type MonthlyCost } from '../lib/cost';
 import { amount, kr, pct } from '../lib/format';
 import { t, type StringKey } from '../lib/i18n';
 import type { CostOverrides, ListingFacts, ListingKind, Settings } from '../lib/types';
+import { openDashboard } from './actions';
 import { Editable } from './components';
 
 const SOURCE_KEY: Record<CostSource, StringKey> = {
@@ -57,7 +58,7 @@ function BuyLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'bu
   const { cost: c, settings: s, onOverride, onSettings } = props;
   return (
     <div>
-      {c.incomplete && <p class="bb-callout bb-callout--warn">{t('missingPrice')}</p>}
+      {c.missing === 'price' && <p class="bb-callout bb-callout--warn">{t('missingPrice')}</p>}
       <div class="bb-ledger">
         <Sub>{t('thePurchase')}</Sub>
         <Line label={t('expectedPrice')} hint={c.priceSource === 'you' ? t('sourceYou') : t('askingPrice').toLowerCase()}>
@@ -72,21 +73,25 @@ function BuyLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'bu
         <Line label={t('loan')}>{amount(c.loan)}</Line>
 
         <Sub>{t('everyMonth')}</Sub>
-        <Line
-          label={t('loanPayment')}
-          hint={
-            <>
-              <Editable label={t('rate')} value={s.ratePct} digits={2} format={(n) => pct(n, 2)} onSave={(n) => n != null && onSettings({ ratePct: n })} />
-              {' · '}
-              <Editable label={t('term')} value={s.years} format={(n) => `${amount(n)} ${t('years')}`} onSave={(n) => n && onSettings({ years: n })} />
-            </>
-          }
-        >
-          {amount(c.loanPayment)}
-        </Line>
-        <Line label={t('loanFee')}>
-          <Editable label={t('loanFee')} value={s.loanFeeMonthly} onSave={(n) => n != null && onSettings({ loanFeeMonthly: n })} />
-        </Line>
+        {c.loanTerms ? (
+          <>
+            <Line
+              label={t('loanPayment')}
+              hint={
+                <button type="button" class="bb-link" title={t('changeOffer')} onClick={() => openDashboard('money')}>
+                  {`${c.loanTerms.bank} · ${pct(c.loanTerms.ratePct, 2)} · ${amount(c.loanTerms.years)} ${t('years')}`}
+                </button>
+              }
+            >
+              {amount(c.loanPayment)}
+            </Line>
+            <Line label={t('loanFee')}>{amount(c.loanFee)}</Line>
+          </>
+        ) : (
+          <Line label={t('loanPayment')} hint={t('sourceMissing')}>
+            –
+          </Line>
+        )}
         <Line label={t('sharedCost')} hint={hint(c.shared.source)}>
           <Editable label={t('sharedCost')} value={c.shared.amount} source={c.shared.source} onSave={(n) => onOverride({ sharedCostMonthly: n })} />
         </Line>

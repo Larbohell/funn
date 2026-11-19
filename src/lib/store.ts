@@ -11,6 +11,8 @@
  */
 import { browser } from 'wxt/browser';
 import { DEFAULT_OFFERS, DEFAULT_SETTINGS } from './defaults';
+import { migrateLegacyLoan } from './finance';
+import { ALL_STRINGS, resolveLocale } from './i18n';
 import { mergeFacts } from './tracking';
 import { sanitizeFacts, sanitizeListing, sanitizeOffers, sanitizeSettings } from './sanitize';
 import type { ListingFacts, ListingKind, OffersState, Settings, TrackedListing } from './types';
@@ -33,9 +35,26 @@ export async function getSettings(): Promise<Settings> {
 }
 
 export async function saveSettings(patch: Partial<Settings>): Promise<Settings> {
-  const next = { ...(await getSettings()), ...patch };
+  // `loan` is derived from the offers on every read; never store it.
+  const { loan: _derived, ...next } = { ...(await getSettings()), ...patch };
   await area().set({ settings: next });
   return next;
+}
+
+const estimateLabel = (s: Record<string, unknown> | undefined) => {
+  const locale = resolveLocale((s?.locale as Settings['locale']) ?? 'auto');
+  return ALL_STRINGS.myEstimate[locale === 'nb' ? 0 : 1];
+};
+
+/**
+ * Moves rate, term and fee from old standalone settings into a selected loan
+ * offer (see finance.ts). Safe to call on every start.
+ */
+export async function migrateStoredLoan(): Promise<void> {
+  const r = await area().get(['settings', 'offers']);
+  const raw = r.settings as Record<string, unknown> | undefined;
+  const m = migrateLegacyLoan(raw, sanitizeOffers(r.offers ?? DEFAULT_OFFERS), estimateLabel(raw));
+  if (m) await area().set({ settings: m.settings, offers: m.offers });
 }
 
 export async function getOffers(): Promise<OffersState> {
@@ -209,8 +228,12 @@ export async function importAll(file: unknown): Promise<number> {
     batch[listingKey(l.id)] = l;
     n++;
   }
+  // Backups from older versions carry rate, term and fee in the settings.
+  const raw = f.settings && typeof f.settings === 'object' ? (f.settings as unknown as Record<string, unknown>) : undefined;
+  const offers = sanitizeOffers(f.offers ?? (await getOffers()));
+  const m = migrateLegacyLoan(raw, offers, estimateLabel(raw));
   if (f.settings) batch.settings = sanitizeSettings(f.settings);
-  if (f.offers) batch.offers = sanitizeOffers(f.offers);
+  if (f.offers || m) batch.offers = sanitizeOffers(m?.offers ?? offers);
   batch.schemaVersion = SCHEMA_VERSION;
   await area().set(batch);
   return n;

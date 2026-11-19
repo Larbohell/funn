@@ -571,6 +571,14 @@
   color: var(--good);
 }
 
+/* A missing piece the user can fill in: says what and offers the way there. */
+.bb-nudge p {
+  margin: 0 0 10px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
 /* ---------- Fact list ---------- */
 
 .bb-facts {
