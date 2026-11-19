@@ -4,6 +4,7 @@ import { BRAND } from '../brand';
 import { t, getLocale } from '../lib/i18n';
 import type { ListingKind } from '../lib/types';
 import { useAllListings, useSettings } from '../ui/state';
+import { Changes } from './Changes';
 import { Compare } from './Compare';
 import { Homes } from './Homes';
 import { Offers } from './Offers';
@@ -109,6 +110,7 @@ export function App() {
             </button>
           </div>
         )}
+        {route.view === 'homes' && <Changes book={book} settings={settings} />}
         {(route.view === 'homes' || route.view === 'compare') && (
           <div class="bb-kind" role="tablist" aria-label={`${t('buy')} / ${t('rent')}`}>
             {(['buy', 'rent'] as const).map((k) => (

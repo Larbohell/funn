@@ -60,7 +60,26 @@ export function kindFromUrl(href: string): ListingKind | undefined {
   }
 }
 
-export function listingUrl(id: string, kind: ListingKind): string {
-  const section = kind === 'rent' ? 'lettings' : 'homes';
-  return `https://www.finn.no/realestate/${section}/ad.html?finnkode=${id}`;
+/**
+ * Finn's URL for a listing. The section matters: a project or Qasa listing
+ * under the wrong section is a 404. Pass the URL the listing was seen at
+ * (page or card link) and we keep its section; otherwise we use Finn's
+ * short form, which redirects to the right place.
+ */
+export function listingUrl(id: string, seenAt?: string): string {
+  return (seenAt && canonicalListingUrl(seenAt, id)) || `https://www.finn.no/${id}`;
+}
+
+/** A clean https://www.finn.no/realestate/<section>/ad.html?finnkode=<id>, or undefined. */
+export function canonicalListingUrl(href: string, id: string): string | undefined {
+  let url: URL;
+  try {
+    url = new URL(href, 'https://www.finn.no');
+  } catch {
+    return undefined;
+  }
+  if (url.protocol !== 'https:' || url.hostname !== 'www.finn.no') return undefined;
+  const m = url.pathname.match(/^\/realestate\/([a-z]+)\//i);
+  if (!m || !SECTIONS[m[1].toLowerCase()] || finnkodeFromUrl(href) !== id) return undefined;
+  return `https://www.finn.no/realestate/${m[1].toLowerCase()}/ad.html?finnkode=${id}`;
 }

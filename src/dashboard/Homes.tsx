@@ -1,3 +1,4 @@
+import { listingUrl } from '../lib/finn/url';
 import { ArrowDown, ArrowUp, ExternalLink, House, KeyRound, Search, Trash2, Undo2, X } from 'lucide-preact';
 import { useMemo, useRef, useState, useEffect } from 'preact/hooks';
 import { monthlyCost, pricePerSqm, type MonthlyCost } from '../lib/cost';
@@ -236,7 +237,7 @@ function HomeRow(props: { row: Row; settings: Settings; selected: boolean; onSel
         <div class="bb-home">
           {f.imageUrl ? <img class="bb-thumb" src={f.imageUrl.replace('/dynamic/default/', '/dynamic/240w/')} alt="" loading="lazy" /> : <span class="bb-thumb bb-thumb--none">{l.kind === 'rent' ? <KeyRound /> : <House />}</span>}
           <div class="bb-home-text">
-            <a class={`bb-home-addr${l.rejected ? ' bb-struck' : ''}`} href={l.url} target="_blank" rel="noopener">
+            <a class={`bb-home-addr${l.rejected ? ' bb-struck' : ''}`} href={listingUrl(l.id, l.url)} target="_blank" rel="noopener">
               {f.address || f.title || l.id}
             </a>
             <span class="bb-home-place">
@@ -301,7 +302,7 @@ function HomeRow(props: { row: Row; settings: Settings; selected: boolean; onSel
       <td class="bb-viewing-col">{row.viewing ? weekdayTime(row.viewing) : <span class="bb-muted">–</span>}</td>
       <td class="bb-act-col">
         <div class="bb-row-acts">
-          <a class="bb-icon-btn" href={l.url} target="_blank" rel="noopener" title={t('openOnFinn')} aria-label={t('openOnFinn')}>
+          <a class="bb-icon-btn" href={listingUrl(l.id, l.url)} target="_blank" rel="noopener" title={t('openOnFinn')} aria-label={t('openOnFinn')}>
             <ExternalLink />
           </a>
           {l.rejected ? (

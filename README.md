@@ -7,7 +7,7 @@ A private notebook for house hunting on finn.no. Works for homes for sale and ho
 - **Monthly cost**: for buying, the annuity loan from your equity, rate, term and fees, plus shared costs, municipal fees and property tax, and other running costs, with the interest deduction and the 10 % equity rule. For renting, rent plus running costs, and the deposit and first month when you move in. Click any number to replace it with your own.
 - **The book** (click the toolbar icon): every home you follow in a sortable, searchable table with inline editing, side-by-side comparison of 2 to 5 homes, and a loan offer comparison with effective rate and total cost of credit.
 
-Everything is stored in `browser.storage.local`. Nothing is sent anywhere; the extension only reads finn.no pages, one at a time.
+Everything is stored in `browser.storage.local`. Nothing is sent anywhere; the extension only reads finn.no pages for homes you follow, one at a time. Permissions: `storage`, `alarms`, and access to `https://www.finn.no/*`.
 
 The product name lives in `src/brand.ts` (plus `public/_locales/*/messages.json` for store text).
 
@@ -44,9 +44,13 @@ src/ui/             shared components and hooks
 src/styles/         design tokens (ui.css), injected UI, dashboard
 ```
 
-## Next: background tracking
+## Background tracking
 
-The data model is ready for it. Each `TrackedListing` keeps the latest `facts`, a `changes` log of price, fee and status moves, and `checkedAt`. `fetchListingFacts` (in `src/lib/finn/fetch.ts`) already reads a listing page into facts without a DOM, and `recordFacts` merges and diffs them. The remaining work is an alarm in the background worker that re-checks the stalest listings about every 12 hours, a few at a time, and surfaces changes in the book.
+An hourly alarm in the background worker (`entrypoints/background.ts`, logic in `src/lib/recheck.ts`) re-reads the followed homes that haven't been checked for 12 hours, at most 6 per round, one at a time with a 2 to 5 second pause. Sold or gone homes are re-checked weekly; struck-out homes are skipped. Pages are read with `fetchListingFacts`, which decodes Finn's embedded data without a DOM, so it works in the service worker. Price, fee and status moves go into each listing's `changes` log. The book shows them under "Nytt siden sist", the toolbar badge counts the unseen ones, and "Sjekk nå" runs a round on demand. It can be turned off in settings.
+
+Listing URLs keep the section they were seen in (`project`, `lettingsexternal` and so on, since the wrong section is a 404) and fall back to Finn's short form `https://www.finn.no/<finnkode>`, which redirects. Stored or imported URLs are never fetched or linked as-is; they're rebuilt from the id (`canonicalListingUrl`).
+
+`node e2e/tracking.mjs` checks this live: it seeds two homes with an outdated price, runs "Sjekk nå" and prints what changed.
 
 ## Browsers
 

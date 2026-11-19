@@ -899,3 +899,98 @@ tr:hover .bb-row-acts,
   margin: 0;
   max-width: 60ch;
 }
+
+/* ---------- New since last time ---------- */
+
+.bb-news {
+  margin: 0 0 28px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.bb-news-head,
+.bb-changes-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.bb-changes-bar {
+  justify-content: flex-end;
+  margin: -12px 0 8px;
+}
+
+.bb-news-head h2 {
+  font-size: 19px;
+  margin: 0 0 10px;
+}
+
+.bb-check-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.bb-news-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 7px;
+}
+
+.bb-news-list li {
+  display: grid;
+  grid-template-columns: 18px minmax(160px, auto) 1fr auto;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 13.5px;
+}
+
+.bb-news-list svg {
+  width: 16px;
+  height: 16px;
+  align-self: center;
+}
+
+.is-down svg {
+  color: var(--good);
+}
+
+.is-up svg {
+  color: var(--pen);
+}
+
+.bb-news-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pen);
+  justify-self: center;
+  align-self: center;
+}
+
+.bb-news-addr {
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.bb-news-addr:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.bb-spin {
+  animation: bb-spin 1s linear infinite;
+}
+
+@keyframes bb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

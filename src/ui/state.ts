@@ -4,7 +4,7 @@
  * everywhere at once.
  */
 import { useEffect, useState } from 'preact/hooks';
-import { getListing, getListings, getOffers, getSettings, subscribe } from '../lib/store';
+import { getLastRecheck, getListing, getListings, getOffers, getSeenAt, getSettings, subscribe, type LastRecheck } from '../lib/store';
 import { resolveLocale, setLocale } from '../lib/i18n';
 import type { OffersState, Settings, TrackedListing } from '../lib/types';
 
@@ -86,4 +86,22 @@ export function useAllListings(): Map<string, TrackedListing> | undefined {
     };
   }, []);
   return map;
+}
+
+export function useSeenAt(): number | undefined {
+  const [v, set] = useState<number>();
+  useEffect(() => {
+    getSeenAt().then(set);
+    return subscribe((c) => c.seenAt !== undefined && set(c.seenAt));
+  }, []);
+  return v;
+}
+
+export function useLastRecheck(): LastRecheck | undefined {
+  const [v, set] = useState<LastRecheck>();
+  useEffect(() => {
+    getLastRecheck().then(set);
+    return subscribe((c) => c.lastRecheck && set(c.lastRecheck));
+  }, []);
+  return v;
 }

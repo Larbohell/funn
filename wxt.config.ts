@@ -14,7 +14,7 @@ export default defineConfig({
     name: BRAND.name,
     description: '__MSG_extDescription__',
     default_locale: 'en',
-    permissions: ['storage'],
+    permissions: ['storage', 'alarms'],
     host_permissions: ['https://www.finn.no/*'],
     action: {
       default_title: BRAND.name,

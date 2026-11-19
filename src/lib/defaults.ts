@@ -16,6 +16,7 @@ export const DEFAULT_SETTINGS: Settings = {
   incomeMonthly: 0,
   rejectedInResults: 'collapse',
   showCardCost: true,
+  autoCheck: true,
   panelOpen: true,
   tags: DEFAULT_TAGS,
 };

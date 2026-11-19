@@ -297,6 +297,20 @@ const STRINGS = {
     '{app} needs permission to read finn.no to show your notes and monthly cost on listing pages.',
   ],
   grantAccess: ['Gi tilgang til finn.no', 'Allow access to finn.no'],
+  newSinceLast: ['Nytt siden sist', 'New since last time'],
+  markSeen: ['Merk som sett', 'Mark as seen'],
+  andMore: ['og {n} til', 'and {n} more'],
+  lastChecked: ['Sjekket mot Finn {date}', 'Checked against Finn {date}'],
+  checkSoon: ['Boligene sjekkes mot Finn i bakgrunnen', 'Your homes are checked against Finn in the background'],
+  autoCheckOff: ['Automatisk sjekk er slått av', 'Automatic checks are off'],
+  checkNow: ['Sjekk nå', 'Check now'],
+  checking: ['Sjekker …', 'Checking…'],
+  autoCheck: ['Sjekk boligene mot Finn hver 12. time', 'Check your homes against Finn every 12 hours'],
+  autoCheckHint: [
+    'Ser etter prisendringer og om boligen er solgt eller utleid. Henter én annonse om gangen, bare for boligene i boken.',
+    'Looks for price changes and whether a home is sold or rented. Reads one listing at a time, only for homes in your book.',
+  ],
+  tracking: ['Følg med', 'Tracking'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type StringKey = keyof typeof STRINGS;

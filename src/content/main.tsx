@@ -72,7 +72,7 @@ function ListingApp({ page }: { page: Extract<FinnPage, { type: 'listing' }> }) 
     let alive = true;
     listingFacts(page.id, page.kind).then((facts) => {
       if (!alive) return;
-      setCtx({ id: page.id, kind: page.kind, url: listingUrl(page.id, page.kind), facts });
+      setCtx({ id: page.id, kind: page.kind, url: listingUrl(page.id, location.href), facts });
       recordFacts(page.id, facts, true);
     });
     return () => {
@@ -127,7 +127,7 @@ function SearchApp({ overlay, kind }: { overlay: HTMLElement; kind: ListingKind 
       const href = cardUrl(article);
       const k = (href && kindFromUrl(href)) || kind;
       const facts = { ...embedded.get(id), ...stripEmpty(factsFromCard(article, k)) };
-      return { id, article, mount, ctx: { id, kind: k, url: listingUrl(id, k), facts } };
+      return { id, article, mount, ctx: { id, kind: k, url: listingUrl(id, href), facts } };
     };
 
     let pending = 0;

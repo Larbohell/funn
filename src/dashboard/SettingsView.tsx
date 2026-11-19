@@ -74,6 +74,15 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
       </div>
 
       <div class="bb-set-group">
+        <h2 class="bb-serif">{t('tracking')}</h2>
+        <label class="bb-check">
+          <input type="checkbox" checked={settings.autoCheck} onChange={(e) => set({ autoCheck: (e.target as HTMLInputElement).checked })} />
+          {t('autoCheck')}
+        </label>
+        <p class="bb-small bb-muted">{t('autoCheckHint')}</p>
+      </div>
+
+      <div class="bb-set-group">
         <h2 class="bb-serif">{t('searchResults')}</h2>
         <fieldset class="bb-choice">
           <legend>{t('struckInResults')}</legend>

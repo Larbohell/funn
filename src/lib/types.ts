@@ -163,6 +163,8 @@ export interface Settings {
   rejectedInResults: 'collapse' | 'hide';
   /** Show the estimated monthly cost on search result cards. */
   showCardCost: boolean;
+  /** Re-check followed listings on Finn in the background. */
+  autoCheck: boolean;
   /** Listing page panel open or tucked away. */
   panelOpen: boolean;
   tags: TagDef[];

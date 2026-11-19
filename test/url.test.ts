@@ -18,3 +18,18 @@ describe('classifyUrl', () => {
     expect(finnkodeFromUrl('/realestate/homes/ad/481331672')).toBe('481331672');
   });
 });
+
+import { canonicalListingUrl, listingUrl } from '../src/lib/finn/url';
+describe('listing URLs', () => {
+  it('keeps the section a listing was seen in', () => {
+    expect(listingUrl('456200378', 'https://www.finn.no/realestate/project/ad.html?finnkode=456200378&ref=x')).toBe(
+      'https://www.finn.no/realestate/project/ad.html?finnkode=456200378',
+    );
+  });
+  it('falls back to the short form for anything odd', () => {
+    expect(listingUrl('1234567')).toBe('https://www.finn.no/1234567');
+    expect(canonicalListingUrl('javascript:alert(1)', '1234567')).toBeUndefined();
+    expect(canonicalListingUrl('https://evil.example/realestate/homes/ad.html?finnkode=1234567', '1234567')).toBeUndefined();
+    expect(canonicalListingUrl('https://www.finn.no/realestate/homes/ad.html?finnkode=7654321', '1234567')).toBeUndefined();
+  });
+});
