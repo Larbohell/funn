@@ -10,7 +10,10 @@ const SECTIONS: Record<string, ListingKind> = {
   homes: 'buy',
   leisuresale: 'buy',
   newbuildings: 'buy',
+  project: 'buy',
+  projectsingle: 'buy',
   lettings: 'rent',
+  lettingsexternal: 'rent',
 };
 
 function sectionOf(pathname: string): ListingKind | undefined {
