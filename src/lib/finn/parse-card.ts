@@ -29,8 +29,6 @@ export function cardUrl(card: Element): string | undefined {
   return a?.href;
 }
 
-const MONEY = /(\d[\d   ]*)\s*kr/i;
-
 export function factsFromCard(card: Element, kind: ListingKind): ListingFacts {
   const facts: ListingFacts = {};
   const title = card.querySelector('h2')?.textContent?.trim();
@@ -41,7 +39,7 @@ export function factsFromCard(card: Element, kind: ListingKind): ListingFacts {
     facts.address = parts.length > 1 ? parts.slice(0, -1).join(', ') : location;
     if (parts.length > 1) facts.city = parts[parts.length - 1];
   }
-  const img = card.querySelector<HTMLImageElement>('img[src*="finncdn"], img[src]');
+  const img = card.querySelector<HTMLImageElement>('img[src*="finncdn"]:not([alt*="logo" i])');
   if (img?.src) facts.imageUrl = img.src.replace(/\/dynamic\/\d+w\//, '/dynamic/default/');
 
   // Bold "152 m²   3 590 000 kr" row, then small print lines.
@@ -49,28 +47,38 @@ export function factsFromCard(card: Element, kind: ListingKind): ListingFacts {
     .filter((s) => s.childElementCount === 0)
     .map((s) => (s.textContent ?? '').trim())
     .filter(Boolean);
+  // Small print sits in an extra-small text block under the price row; the
+  // broker name and the address are elsewhere and must not be read as facts.
+  const smallPrint = new Set(
+    Array.from(card.querySelectorAll('div.text-xs > span, div.text-xs span'))
+      .filter((s) => s.childElementCount === 0)
+      .map((s) => (s.textContent ?? '').trim()),
+  );
   for (const text of spans) {
-    const lower = text.toLowerCase();
-    if (facts.area == null && /^\d[\d\s ]*(-\s*\d[\d\s ]*)?\s*m²$/.test(text)) {
+    if (facts.area == null && /^\d[\d\s\u00a0]*(-\s*\d[\d\s\u00a0]*)?\s*m²$/.test(text)) {
       facts.area = parseNumber(text);
-    } else if (lower.startsWith('totalpris')) {
-      facts.totalPrice = parseNumber(text.split(':')[1]);
-    } else if (/^(felleskost|fellesutg)/.test(lower)) {
-      facts.sharedCostMonthly = parseNumber(text.split(':')[1]);
-    } else if (lower.startsWith('depositum')) {
-      facts.deposit = parseNumber(text.split(':')[1]);
-    } else if (MONEY.test(text) && /^\d/.test(text)) {
+      continue;
+    }
+    if (/^\d[\d\s\u00a0-]*kr$/i.test(text)) {
       const value = parseNumber(text);
       if (kind === 'rent') facts.rentMonthly ??= value;
       else facts.askingPrice ??= value;
-    } else if (/∙/.test(text)) {
-      // "Eier (Selveier) ∙ Enebolig ∙ 3 soverom"
-      for (const part of text.split('∙').map((p) => p.trim())) {
-        const bed = part.match(/^(\d+)\s*soverom/i);
-        if (bed) facts.bedrooms = Number(bed[1]);
-        else if (/eier|andel|aksje|obligasjon/i.test(part)) facts.ownershipType = part;
-        else if (part && !facts.propertyType) facts.propertyType = part;
-      }
+      continue;
+    }
+    // Small print: "Totalpris: 3 988 340 kr ∙ Fellesutg.: 450 kr" and
+    // "Selveier ∙ Rekkehus ∙ 2 soverom". Viewing pills start with "Visning".
+    if (/^visning/i.test(text) || !smallPrint.has(text)) continue;
+    for (const part of text.split('∙').map((p) => p.trim()).filter(Boolean)) {
+      const lower = part.toLowerCase();
+      const value = () => parseNumber(part.split(':')[1]);
+      if (lower.startsWith('totalpris')) facts.totalPrice ??= value();
+      else if (/^(felleskost|fellesutg)/.test(lower)) facts.sharedCostMonthly ??= value();
+      else if (lower.startsWith('fellesgjeld')) facts.sharedDebt ??= value();
+      else if (lower.startsWith('depositum')) facts.deposit ??= value();
+      else if (/^\d+\s*soverom/.test(lower)) facts.bedrooms ??= parseNumber(part);
+      else if (part.includes(':') || /\d/.test(part)) continue;
+      else if (/^(selveier|eier|andel|aksje|obligasjon|eier \()/.test(lower)) facts.ownershipType ??= part;
+      else if (part.length < 40) facts.propertyType ??= part;
     }
   }
   return facts;

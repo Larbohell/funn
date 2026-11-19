@@ -57,6 +57,10 @@ export interface ListingFacts {
   sharedDebt?: number;
   sharedCostMonthly?: number;
   sharedAssets?: number;
+  /** Kommunale avgifter, kr per year. */
+  municipalFeesYearly?: number;
+  /** Eiendomsskatt, kr per year. */
+  estateTaxYearly?: number;
 
   // Renting
   rentMonthly?: number;
@@ -64,6 +68,9 @@ export interface ListingFacts {
   /** Free text: what the rent includes ("strøm, internett"). */
   rentIncludes?: string;
   availableFrom?: string;
+  availableTo?: string;
+  furnishing?: string;
+  petsAllowed?: boolean;
 }
 
 /** Facts whose changes are worth telling the user about. */
@@ -92,6 +99,8 @@ export interface CostOverrides {
   price?: number;
   sharedCostMonthly?: number;
   salesCosts?: number;
+  /** Municipal fees and property tax, per month. */
+  municipalMonthly?: number;
   rentMonthly?: number;
   deposit?: number;
   /** Other monthly costs (power, insurance, internet). */
@@ -144,7 +153,7 @@ export interface Settings {
   years: number;
   /** Termingebyr per month, kr. */
   loanFeeMonthly: number;
-  /** Estimated other monthly costs when owning (power, insurance, municipal fees). */
+  /** Estimated other monthly costs when owning (power, insurance). */
   buyExtrasMonthly: number;
   /** Estimated other monthly costs when renting (power, internet). */
   rentExtrasMonthly: number;

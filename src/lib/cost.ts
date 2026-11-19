@@ -30,6 +30,8 @@ export interface BuyCost {
   principalPaid: number;
   loanFee: number;
   shared: CostLine<'shared'>;
+  /** Kommunale avgifter and eiendomsskatt, per month. */
+  municipal: CostLine<'municipal'>;
   extras: CostLine<'extras'>;
   /** Monthly total before tax effects. */
   monthly: number;
@@ -98,12 +100,17 @@ export function buyCost(facts: ListingFacts, o: CostOverrides, s: CostSettings):
     source: price.amount ? 'estimate' : 'missing',
   });
   const shared = pick(o.sharedCostMonthly, facts.sharedCostMonthly, { amount: 0, source: 'missing' });
+  const yearly =
+    facts.municipalFeesYearly != null || facts.estateTaxYearly != null
+      ? ((facts.municipalFeesYearly ?? 0) + (facts.estateTaxYearly ?? 0)) / 12
+      : undefined;
+  const municipal = pick(o.municipalMonthly, yearly, { amount: 0, source: 'missing' });
   const extras = pick(o.extrasMonthly, undefined, { amount: s.buyExtrasMonthly, source: 'default' });
 
   const loan = Math.max(0, price.amount + salesCosts.amount - s.equity);
   const split = firstMonthSplit(loan, s.ratePct, s.years);
   const loanFee = loan > 0 ? s.loanFeeMonthly : 0;
-  const monthly = split.payment + loanFee + shared.amount + extras.amount;
+  const monthly = split.payment + loanFee + shared.amount + municipal.amount + extras.amount;
   const monthlyAfterTax = monthly - split.interest * INTEREST_DEDUCTION_RATE;
 
   // Banks count the share of joint debt (fellesgjeld) as part of the price.
@@ -124,6 +131,7 @@ export function buyCost(facts: ListingFacts, o: CostOverrides, s: CostSettings):
     principalPaid: split.principal,
     loanFee,
     shared: { key: 'shared', ...shared },
+    municipal: { key: 'municipal', ...municipal },
     extras: { key: 'extras', ...extras },
     monthly,
     monthlyAfterTax,

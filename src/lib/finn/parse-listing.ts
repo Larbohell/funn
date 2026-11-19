@@ -9,6 +9,7 @@
  * DOMParser exists.
  */
 import type { ListingFacts, ListingKind, ListingStatus, Viewing } from '../types';
+import { extractLoaderData, findKey } from './stream';
 
 type Json = Record<string, any>;
 
@@ -35,45 +36,28 @@ const num = (v: unknown): number | undefined => {
 const str = (v: unknown): string | undefined =>
   typeof v === 'string' && v.trim() ? v.trim() : undefined;
 
-/** Pulls the JSON assigned to a window global in an inline script. */
+export { findKey };
+
+/** Older Finn pages assigned plain JSON to a window global. */
 function extractAssignedJson(html: string, globalName: string): Json | undefined {
   const marker = `window.${globalName} = `;
   const start = html.indexOf(marker);
   if (start < 0) return undefined;
   const end = html.indexOf('</script>', start);
   if (end < 0) return undefined;
-  const body = html.slice(start + marker.length, end).trim();
-  const attempts = [body.replace(/;\s*$/, '')];
-  // The assignment may be followed by other statements.
-  const semi = body.indexOf('};');
-  if (semi >= 0) attempts.push(body.slice(0, semi + 1));
-  for (const candidate of attempts) {
-    try {
-      return JSON.parse(candidate);
-    } catch {
-      /* try the next shape */
-    }
+  const body = html.slice(start + marker.length, end).trim().replace(/;\s*$/, '');
+  try {
+    return JSON.parse(body);
+  } catch {
+    return undefined;
   }
-  return undefined;
 }
 
-/** Depth-first search for the first object having `key`. */
-export function findKey(root: unknown, key: string, depth = 0): any {
-  if (!root || typeof root !== 'object' || depth > 12) return undefined;
-  if (!Array.isArray(root) && key in (root as Json)) return (root as Json)[key];
-  for (const v of Object.values(root as Json)) {
-    const hit = findKey(v, key, depth + 1);
-    if (hit !== undefined) return hit;
-  }
-  return undefined;
-}
-
+/** The data the page was rendered from, whichever way Finn embedded it. */
 export function extractPageData(html: string): Json | undefined {
-  for (const name of ['__remixContext', '__reactRouterContext', '__staticRouterHydrationData']) {
-    const data = extractAssignedJson(html, name);
-    if (data) return data;
-  }
-  return undefined;
+  const loaderData = extractLoaderData(html);
+  if (loaderData) return { loaderData };
+  return extractAssignedJson(html, '__remixContext');
 }
 
 function statusFrom(ad: Json, meta: Json | undefined, kind: ListingKind): ListingStatus {
@@ -133,22 +117,24 @@ export function factsFromAdJson(ad: Json, meta: Json | undefined, kind: ListingK
   };
   if (kind === 'buy') {
     Object.assign(facts, {
-      askingPrice: num(price.suggestion),
-      totalPrice: num(price.total),
+      askingPrice: num(price.suggestion) ?? num(price.suggestionFrom) ?? num(price.suggestion?.from),
+      totalPrice: num(price.total) ?? num(price.totalFrom),
       salesCosts: num(price.salesCostSum),
-      sharedDebt: num(price.collectiveDebt),
+      sharedDebt: num(price.collectiveDebt) ?? num(price.jointDebt) ?? num(price.sharedDebt),
       sharedAssets: num(price.collectiveAssets),
       sharedCostMonthly: num(ad.sharedCost?.amount) ?? num(price.sharedCost),
+      municipalFeesYearly: num(price.municipalFees),
+      estateTaxYearly: num(price.estateTax),
     });
   } else {
-    // Rental listings name these differently between versions; accept the
-    // shapes we know of and fall back to a key search.
     Object.assign(facts, {
-      rentMonthly:
-        num(price.rent) ?? num(price.monthlyRent) ?? num(price.monthly) ?? num(findKey(ad, 'rent')) ?? num(price.suggestion),
-      deposit: num(price.deposit) ?? num(findKey(ad, 'deposit')),
-      rentIncludes: str(price.includes) ?? str(price.rentIncludes) ?? str(findKey(ad, 'rentIncludes')),
-      availableFrom: str(ad.period?.from) ?? str(findKey(ad, 'availableFrom')),
+      rentMonthly: num(price.monthly) ?? num(price.monthlyRent) ?? num(price.rent) ?? num(price.suggestion),
+      deposit: num(price.deposit),
+      rentIncludes: str(price.includes) ?? str(price.rentIncludes),
+      availableFrom: str(ad.timespan?.from) ?? str(ad.period?.from),
+      availableTo: str(ad.timespan?.to),
+      furnishing: str(ad.furnishing),
+      petsAllowed: typeof ad.animalsAllowed === 'boolean' ? ad.animalsAllowed : undefined,
     });
   }
   return prune(facts);
@@ -185,6 +171,9 @@ const LABELS: Record<string, keyof ListingFacts> = {
   'leie inkluderer': 'rentIncludes',
   inkluderer: 'rentIncludes',
   'ledig fra': 'availableFrom',
+  leieperiode: 'availableFrom',
+  'kommunale avg.': 'municipalFeesYearly',
+  eiendomsskatt: 'estateTaxYearly',
 };
 
 const TEXT_FIELDS = new Set<keyof ListingFacts>([
@@ -193,6 +182,7 @@ const TEXT_FIELDS = new Set<keyof ListingFacts>([
   'energyLabel',
   'rentIncludes',
   'availableFrom',
+  'furnishing',
 ]);
 
 /** Reads visible label/value pairs (dt/dd) from a document. */
@@ -212,6 +202,9 @@ export function factsFromDom(doc: Document): ListingFacts {
         : text
       : parseNumber(text);
   });
+  // The headline price is a pair of spans, not a dt/dd.
+  const headline = doc.querySelector('[data-testid="pricing-incicative-price"], [data-testid="pricing-indicative-price"]');
+  if (headline && facts.askingPrice === undefined) facts.askingPrice = parseNumber(headline.lastElementChild?.textContent);
   const address = doc.querySelector('[data-testid="object-address"]')?.textContent?.trim();
   if (address) {
     const m = address.match(/^(.*?),\s*(\d{4})\s+(.+)$/);
@@ -233,10 +226,12 @@ export function factsFromDom(doc: Document): ListingFacts {
 }
 
 /** Combines both sources; embedded JSON wins, the DOM fills gaps. */
-export function parseListing(html: string, kind: ListingKind, doc?: Document): ListingFacts {
+export function parseListing(html: string, kind: ListingKind, doc?: Document, expectedId?: string): ListingFacts {
   const data = extractPageData(html);
-  const objectData = data ? findKey(data, 'objectData') : undefined;
-  const ad = objectData?.ad ?? (data ? findKey(data, 'ad') : undefined);
+  let objectData = data ? findKey(data, 'objectData') : undefined;
+  // After in-app navigation the embedded data still describes the first page.
+  if (expectedId && objectData?.meta?.adId != null && String(objectData.meta.adId) !== expectedId) objectData = undefined;
+  const ad = objectData?.ad;
   const fromJson = ad && typeof ad === 'object' ? factsFromAdJson(ad, objectData?.meta, kind) : {};
   let dom: Document | undefined = doc;
   if (!dom && typeof DOMParser !== 'undefined') {
@@ -249,10 +244,17 @@ export function parseListing(html: string, kind: ListingKind, doc?: Document): L
 }
 
 /** Serialises the live document so the same parser can read it. */
-export function parseCurrentDocument(kind: ListingKind): ListingFacts {
+export function parseCurrentDocument(kind: ListingKind, id: string): ListingFacts {
   const scripts = Array.from(document.scripts)
-    .filter((s) => !s.src && /window\.__(remix|reactRouter|staticRouter)/.test(s.textContent ?? ''))
-    .map((s) => `<script>${s.textContent}</script>`)
+    .filter((s) => !s.src && /streamController\.enqueue|window\.__remixContext/.test(s.textContent ?? ''))
+    .map((s) => s.textContent)
     .join('\n');
-  return parseListing(scripts, kind, document);
+  return parseListing(scripts, kind, document, id);
+}
+
+/** True when the embedded data on this document describes listing `id`. */
+export function hasEmbeddedData(html: string, id: string): boolean {
+  const data = extractPageData(html);
+  const meta = data ? findKey(data, 'objectData')?.meta : undefined;
+  return meta?.adId != null && String(meta.adId) === id;
 }

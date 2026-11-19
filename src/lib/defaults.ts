@@ -11,7 +11,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ratePct: 5.0,
   years: 30,
   loanFeeMonthly: 50,
-  buyExtrasMonthly: 2_500,
+  buyExtrasMonthly: 2_000,
   rentExtrasMonthly: 1_200,
   incomeMonthly: 0,
   rejectedInResults: 'collapse',
