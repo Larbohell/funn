@@ -1,0 +1,286 @@
+import { BRAND } from '../brand';
+import type { Locale, Settings } from './types';
+
+/** Each entry: [Norwegian bokmål, English]. Use {name} for variables. */
+const STRINGS = {
+  // General
+  appName: [BRAND.name, BRAND.name],
+  openBook: ['Åpne boken', 'Open the book'],
+  tuckAway: ['Legg bort', 'Tuck away'],
+  openPanel: ['Åpne {app}', 'Open {app}'],
+  save: ['Lagre', 'Save'],
+  saved: ['Lagret', 'Saved'],
+  cancel: ['Avbryt', 'Cancel'],
+  undo: ['Angre', 'Undo'],
+  edit: ['Endre', 'Edit'],
+  remove: ['Fjern', 'Remove'],
+  close: ['Lukk', 'Close'],
+  add: ['Legg til', 'Add'],
+  reset: ['Tilbakestill', 'Reset'],
+  perMonth: ['/mnd.', '/mo'],
+  months: ['mnd.', 'months'],
+  years: ['år', 'years'],
+  none: ['Ingen', 'None'],
+  yes: ['Ja', 'Yes'],
+  no: ['Nei', 'No'],
+  buy: ['Kjøp', 'Buy'],
+  rent: ['Leie', 'Rent'],
+
+  // Book membership
+  inBook: ['I boken', 'In your book'],
+  addToBook: ['Legg i boken', 'Add to book'],
+  removeFromBook: ['Fjern fra boken', 'Remove from book'],
+  removedFromBook: ['Fjernet fra boken', 'Removed from your book'],
+  notInBookYet: [
+    'Ikke i boken ennå. Merk, skriv eller stryk, så husker {app} den. Alt lagres bare i denne nettleseren.',
+    'Not in your book yet. Tag it, write a note or strike it and {app} remembers it. Everything stays in this browser.',
+  ],
+
+  // Tags
+  tags: ['Merkelapper', 'Tags'],
+  tagStrong: ['Sterk kandidat', 'Strong candidate'],
+  tagMaybe: ['Kanskje', 'Maybe'],
+  newTag: ['Ny merkelapp', 'New tag'],
+  newTagPlaceholder: ['F.eks. «Nær skolen»', 'E.g. “Near the school”'],
+  tagColor: ['Farge', 'Colour'],
+  deleteTag: ['Slett merkelapp', 'Delete tag'],
+  deleteTagConfirm: ['Slette «{tag}»? Den fjernes fra {n} boliger.', 'Delete “{tag}”? It will be removed from {n} homes.'],
+
+  // Notes
+  note: ['Notat', 'Note'],
+  notePlaceholder: [
+    'Hva la du merke til? Lys, lyd, naboer, spørsmål til megleren …',
+    'What did you notice? Light, noise, neighbours, questions for the agent…',
+  ],
+  noteShort: ['Skriv et notat', 'Write a note'],
+
+  // Rejection
+  notInterested: ['Ikke aktuell', 'Not for me'],
+  strikeHint: ['Stryk boligen. Den skjules fra søkene dine, og du kan angre.', 'Strike it out. It is hidden from your searches, and you can undo.'],
+  struck: ['Strøket', 'Struck out'],
+  struckOn: ['Strøket {date}', 'Struck out {date}'],
+  why: ['Hvorfor? (valgfritt)', 'Why? (optional)'],
+  reasonPlaceholder: ['Skriv en grunn', 'Write a reason'],
+  reasonLocation: ['Beliggenhet', 'Location'],
+  reasonPrice: ['Pris', 'Price'],
+  reasonLayout: ['Planløsning', 'Layout'],
+  reasonLight: ['Lite lys', 'Too dark'],
+  reasonNoise: ['Støy', 'Noise'],
+  reasonCondition: ['Standard', 'Condition'],
+  strikeIt: ['Stryk', 'Strike out'],
+  restore: ['Ta tilbake', 'Bring back'],
+  hiddenCount: ['{n} strøket på denne siden', '{n} struck out on this page'],
+  hiddenCountOne: ['1 strøket på denne siden', '1 struck out on this page'],
+  showStruck: ['Vis', 'Show'],
+  hideStruck: ['Skjul', 'Hide'],
+
+  // Cost
+  monthlyCost: ['Hva det koster i måneden', 'What it costs per month'],
+  monthlyShort: ['Per måned', 'Per month'],
+  approxPerMonth: ['≈ {amount}/mnd.', '≈ {amount}/mo'],
+  expectedPrice: ['Pris du regner med', 'Price you expect'],
+  askingPrice: ['Prisantydning', 'Asking price'],
+  totalPrice: ['Totalpris', 'Total price'],
+  salesCosts: ['Omkostninger', 'Purchase costs'],
+  loan: ['Lån', 'Loan'],
+  loanPayment: ['Renter og avdrag', 'Interest and repayment'],
+  loanFee: ['Termingebyr', 'Loan fee'],
+  sharedCost: ['Felleskostnader', 'Shared costs'],
+  sharedDebt: ['Fellesgjeld', 'Shared debt'],
+  extras: ['Andre utgifter', 'Other costs'],
+  extrasHintBuy: ['strøm, forsikring, kommunale avgifter', 'power, insurance, municipal fees'],
+  extrasHintRent: ['strøm, internett', 'power, internet'],
+  afterTax: ['Etter rentefradrag', 'After interest deduction'],
+  afterTaxHint: ['22 % av rentene første måned', '22 % of the first month’s interest'],
+  incomeShare: ['{pct} av inntekten din', '{pct} of your income'],
+  equityRule: ['Egenkapitalkrav (10 %)', 'Equity required (10 %)'],
+  equityShort: ['Du mangler {amount} i egenkapital', 'You are {amount} short on equity'],
+  equityOk: ['Egenkapitalen din holder', 'Your equity covers it'],
+  rentLine: ['Husleie', 'Rent'],
+  deposit: ['Depositum', 'Deposit'],
+  depositMonths: ['{n} mnd. husleie', '{n} months of rent'],
+  upfront: ['Ved innflytting', 'When moving in'],
+  upfrontHint: ['depositum og første måned', 'deposit and first month'],
+  rentIncludes: ['Inkludert i leien', 'Included in rent'],
+  assumptions: ['Forutsetninger', 'Assumptions'],
+  assumptionsHint: ['Gjelder alle boliger. Klikk for å endre.', 'Applies to all homes. Click to change.'],
+  equity: ['Egenkapital', 'Equity'],
+  rate: ['Rente', 'Interest rate'],
+  term: ['Nedbetaling', 'Repayment'],
+  sourceFinn: ['fra annonsen', 'from the listing'],
+  sourceYou: ['ditt tall', 'your number'],
+  sourceEstimate: ['anslag', 'estimate'],
+  sourceDefault: ['standard', 'default'],
+  sourceMissing: ['mangler', 'missing'],
+  clickToSet: ['Klikk for å fylle inn', 'Click to fill in'],
+  useListingValue: ['Bruk annonsens tall', 'Use the listing’s number'],
+  missingPrice: ['Annonsen mangler pris. Fyll inn det du regner med å betale.', 'The listing has no price. Fill in what you expect to pay.'],
+  missingRent: ['Annonsen mangler husleie. Fyll inn beløpet.', 'The listing has no rent. Fill it in.'],
+
+  // Facts
+  facts: ['Fakta', 'Facts'],
+  area: ['Bruksareal', 'Usable area'],
+  rooms: ['Rom', 'Rooms'],
+  bedrooms: ['Soverom', 'Bedrooms'],
+  floor: ['Etasje', 'Floor'],
+  built: ['Byggeår', 'Built'],
+  ownership: ['Eieform', 'Ownership'],
+  propertyType: ['Boligtype', 'Type'],
+  energy: ['Energimerke', 'Energy label'],
+  pricePerSqm: ['Pris per m²', 'Price per m²'],
+  rentPerSqm: ['Leie per m²', 'Rent per m²'],
+  nextViewing: ['Neste visning', 'Next viewing'],
+  availableFrom: ['Ledig fra', 'Available from'],
+  addToCalendar: ['Legg i kalenderen', 'Add to calendar'],
+  map: ['Kart', 'Map'],
+  openOnFinn: ['Åpne annonsen', 'Open listing'],
+
+  // Status and changes
+  statusActive: ['Til salgs', 'For sale'],
+  statusActiveRent: ['Til leie', 'For rent'],
+  statusSold: ['Solgt', 'Sold'],
+  statusRented: ['Utleid', 'Rented out'],
+  statusInactive: ['Inaktiv', 'Inactive'],
+  priceDown: ['{field} satt ned {amount} siden {date}', '{field} down {amount} since {date}'],
+  priceUp: ['{field} satt opp {amount} siden {date}', '{field} up {amount} since {date}'],
+  changes: ['Endringer', 'Changes'],
+  changeLine: ['{field}: {from} → {to}', '{field}: {from} → {to}'],
+  checked: ['Sist sjekket {date}', 'Last checked {date}'],
+
+  // Dashboard
+  homes: ['Boliger', 'Homes'],
+  compare: ['Sammenlign', 'Compare'],
+  offers: ['Lånetilbud', 'Loan offers'],
+  settings: ['Innstillinger', 'Settings'],
+  tagline: ['Din private notatbok for boligjakten', 'Your private notebook for the home hunt'],
+  emptyTitle: ['Boken er tom', 'Your book is empty'],
+  emptyBody: [
+    'Gå til en bolig på finn.no og merk den, skriv et notat eller stryk den. Den havner her, med pris, månedskostnad og notatene dine.',
+    'Open a home on finn.no and tag it, write a note or strike it. It lands here, with price, monthly cost and your notes.',
+  ],
+  goToFinnBuy: ['Boliger til salgs', 'Homes for sale'],
+  goToFinnRent: ['Boliger til leie', 'Homes for rent'],
+  search: ['Søk i adresse, notat …', 'Search address, notes…'],
+  filterAllTags: ['Alle', 'All'],
+  untagged: ['Uten merkelapp', 'Untagged'],
+  showStruckOut: ['Vis strøkne', 'Show struck out'],
+  gone: ['Solgt og borte', 'Sold and gone'],
+  current: ['Aktuelle', 'Current'],
+  colHome: ['Bolig', 'Home'],
+  colPrice: ['Pris', 'Price'],
+  colRent: ['Leie', 'Rent'],
+  colArea: ['Areal', 'Area'],
+  colPerSqm: ['kr/m²', 'NOK/m²'],
+  colMonthly: ['Per mnd.', 'Monthly'],
+  colTags: ['Merkelapper', 'Tags'],
+  colNote: ['Notat', 'Note'],
+  colViewing: ['Visning', 'Viewing'],
+  colAdded: ['Lagt til', 'Added'],
+  selectToCompare: ['Velg 2–5 boliger for å sammenligne', 'Pick 2–5 homes to compare'],
+  compareN: ['Sammenlign {n}', 'Compare {n}'],
+  clearSelection: ['Fjern valg', 'Clear selection'],
+  maxCompare: ['Du kan sammenligne opptil 5', 'You can compare up to 5'],
+  compareEmpty: [
+    'Huk av 2–5 boliger i listen, så stiller vi dem opp side om side her.',
+    'Tick 2–5 homes in the list and they line up side by side here.',
+  ],
+  best: ['best', 'best'],
+  noMatches: ['Ingen boliger passer filteret.', 'No homes match the filter.'],
+  countHomes: ['{n} boliger', '{n} homes'],
+  countHomesOne: ['1 bolig', '1 home'],
+
+  // Offers
+  offersIntro: [
+    'Legg inn tilbudene du har fått fra bankene. Vi regner ut hva hvert lån faktisk koster, med gebyrer.',
+    'Enter the offers you got from banks. We work out what each loan really costs, fees included.',
+  ],
+  loanAmount: ['Lånebeløp', 'Loan amount'],
+  bank: ['Bank', 'Bank'],
+  nominalRate: ['Nominell rente', 'Nominal rate'],
+  effectiveRate: ['Effektiv rente', 'Effective rate'],
+  setupFee: ['Etableringsgebyr', 'Setup fee'],
+  monthlyPayment: ['Per måned', 'Per month'],
+  totalCredit: ['Kostnad over lånetiden', 'Cost over the loan'],
+  vsBest: ['mot billigste', 'vs. cheapest'],
+  cheapest: ['Billigst', 'Cheapest'],
+  addOffer: ['Legg til tilbud', 'Add offer'],
+  noOffers: ['Ingen tilbud ennå. Legg inn det første.', 'No offers yet. Add the first one.'],
+  bankPlaceholder: ['Navn på banken', 'Bank name'],
+  amountFromSettings: ['Beregnet fra egenkapitalen din og en typisk pris', 'Based on your equity and a typical price'],
+
+  // Settings
+  language: ['Språk', 'Language'],
+  languageAuto: ['Som nettleseren', 'Same as browser'],
+  financing: ['Finansiering', 'Financing'],
+  financingHint: [
+    'Brukes til å regne ut månedskostnad for boliger til salgs.',
+    'Used to work out the monthly cost of homes for sale.',
+  ],
+  livingCosts: ['Andre utgifter', 'Other costs'],
+  buyExtras: ['Når du eier, per måned', 'When owning, per month'],
+  rentExtras: ['Når du leier, per måned', 'When renting, per month'],
+  income: ['Netto inntekt per måned', 'Net income per month'],
+  incomeHint: ['Valgfritt. Viser hvor stor del av inntekten boligen tar.', 'Optional. Shows how much of your income the home takes.'],
+  searchResults: ['Søkeresultater', 'Search results'],
+  struckInResults: ['Strøkne boliger i søk', 'Struck-out homes in search'],
+  struckCollapse: ['Vis som en tynn linje', 'Show as a thin line'],
+  struckHide: ['Skjul helt', 'Hide completely'],
+  showCardCost: ['Vis månedskostnad på kortene', 'Show monthly cost on cards'],
+  yourData: ['Dataene dine', 'Your data'],
+  yourDataHint: [
+    'Alt ligger bare i denne nettleseren. Ta en sikkerhetskopi før du bytter maskin.',
+    'Everything lives only in this browser. Make a backup before switching computers.',
+  ],
+  exportData: ['Last ned sikkerhetskopi', 'Download backup'],
+  importData: ['Hent fra sikkerhetskopi', 'Restore from backup'],
+  importDone: ['Hentet {n} boliger.', 'Restored {n} homes.'],
+  importFailed: ['Filen kunne ikke leses.', 'The file could not be read.'],
+  clearData: ['Slett alt', 'Delete everything'],
+  clearConfirm: ['Slette alle boliger, notater og innstillinger? Dette kan ikke angres.', 'Delete all homes, notes and settings? This cannot be undone.'],
+  about: ['Om {app}', 'About {app}'],
+  aboutBody: [
+    '{app} er ikke tilknyttet FINN.no. Utvidelsen leser boligannonsene du ser på, og lagrer notatene dine lokalt. Ingenting sendes til noen server.',
+    '{app} is not affiliated with FINN.no. The extension reads the listings you look at and keeps your notes locally. Nothing is sent to any server.',
+  ],
+} as const satisfies Record<string, readonly [string, string]>;
+
+export type StringKey = keyof typeof STRINGS;
+
+let current: Locale = detectLocale();
+
+export function detectLocale(): Locale {
+  const langs = typeof navigator !== 'undefined' ? navigator.languages ?? [navigator.language] : [];
+  for (const l of langs) {
+    const p = l.toLowerCase().slice(0, 2);
+    if (p === 'nb' || p === 'no' || p === 'nn') return 'nb';
+    if (p === 'en') return 'en';
+  }
+  return 'nb';
+}
+
+export function resolveLocale(pref: Settings['locale']): Locale {
+  return pref === 'auto' ? detectLocale() : pref;
+}
+
+export function setLocale(l: Locale) {
+  current = l;
+}
+
+export function getLocale(): Locale {
+  return current;
+}
+
+export function t(key: StringKey, vars?: Record<string, string | number>): string {
+  const entry = STRINGS[key];
+  let s: string = entry ? entry[current === 'nb' ? 0 : 1] : key;
+  s = s.replaceAll('{app}', BRAND.name);
+  if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
+  return s;
+}
+
+/** Plural helper for the few counted strings. */
+export function tn(one: StringKey, many: StringKey, n: number): string {
+  return n === 1 ? t(one) : t(many, { n });
+}
+
+export const ALL_STRINGS = STRINGS;
