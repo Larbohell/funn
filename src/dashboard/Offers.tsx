@@ -1,0 +1,185 @@
+import { Plus, Trash2 } from 'lucide-preact';
+import { useState } from 'preact/hooks';
+import { monthlyCost } from '../lib/cost';
+import { amount, kr, pct } from '../lib/format';
+import { t } from '../lib/i18n';
+import { annuityPayment, effectiveRate, totalCostOfCredit } from '../lib/loan';
+import { saveOffers, saveSettings } from '../lib/store';
+import type { LoanOffer, Settings, TrackedListing } from '../lib/types';
+import { Editable } from '../ui/components';
+import { useOffers } from '../ui/state';
+import { groupOf } from './Homes';
+
+/** A sensible loan amount to compare with: the median loan among current homes for sale. */
+export function suggestedLoan(book: Map<string, TrackedListing>, settings: Settings): number {
+  const loans = [...book.values()]
+    .filter((l) => l.kind === 'buy' && groupOf(l) === 'current')
+    .map((l) => monthlyCost('buy', l.facts, l.overrides, settings))
+    .filter((c) => c.kind === 'buy' && !c.incomplete)
+    .map((c) => (c.kind === 'buy' ? c.loan : 0))
+    .sort((a, b) => a - b);
+  if (!loans.length) return 3_000_000;
+  return Math.round(loans[Math.floor(loans.length / 2)] / 10_000) * 10_000;
+}
+
+export function Offers(props: { book: Map<string, TrackedListing>; settings: Settings }) {
+  const state = useOffers();
+  const [draft, setDraft] = useState({ bank: '', rate: '', fee: '', setup: '', years: '' });
+  if (!state) return null;
+
+  const suggested = suggestedLoan(props.book, props.settings);
+  const loan = state.amount || suggested;
+  const offers = state.offers;
+
+  const rows = offers.map((o) => {
+    const monthly = annuityPayment(loan, o.ratePct, o.years) + o.feeMonthly;
+    return {
+      o,
+      monthly,
+      eff: effectiveRate(loan, o.ratePct, o.years, o.feeMonthly, o.setupFee),
+      total: totalCostOfCredit(loan, o.ratePct, o.years, o.feeMonthly, o.setupFee),
+    };
+  });
+  const cheapest = rows.length ? Math.min(...rows.map((r) => r.total)) : 0;
+
+  const update = (id: string, patch: Partial<LoanOffer>) =>
+    saveOffers({ ...state, offers: offers.map((o) => (o.id === id ? { ...o, ...patch } : o)) });
+
+  const add = (e: Event) => {
+    e.preventDefault();
+    const num = (s: string) => Number(s.replace(/\s/g, '').replace(',', '.'));
+    const rate = num(draft.rate);
+    if (!draft.bank.trim() || !Number.isFinite(rate) || rate <= 0) return;
+    const offer: LoanOffer = {
+      id: Math.random().toString(36).slice(2, 10),
+      bank: draft.bank.trim(),
+      ratePct: rate,
+      feeMonthly: num(draft.fee) || 0,
+      setupFee: num(draft.setup) || 0,
+      years: num(draft.years) || props.settings.years,
+    };
+    saveOffers({ ...state, offers: [...offers, offer] });
+    setDraft({ bank: '', rate: '', fee: '', setup: '', years: '' });
+  };
+
+  return (
+    <section class="bb-offers">
+      <p class="bb-lede">{t('offersIntro')}</p>
+      <p class="bb-loan-amount">
+        <span>{t('loanAmount')}</span>{' '}
+        <span class="bb-serif bb-big">
+          <Editable label={t('loanAmount')} value={loan} source={state.amount ? 'you' : undefined} onSave={(n) => saveOffers({ ...state, amount: n ?? 0 })} />
+        </span>{' '}
+        <span class="bb-small bb-muted">{state.amount ? t('sourceYou') : t('amountFromBook')}</span>
+      </p>
+
+      <div class="bb-table-wrap">
+        <table class="bb-table bb-offer-table">
+          <thead>
+            <tr>
+              <th scope="col">{t('bank')}</th>
+              <th scope="col" class="bb-num-col">{t('nominalRate')}</th>
+              <th scope="col" class="bb-num-col">{t('loanFee')}</th>
+              <th scope="col" class="bb-num-col">{t('setupFee')}</th>
+              <th scope="col" class="bb-num-col">{t('term')}</th>
+              <th scope="col" class="bb-num-col">{t('monthlyPayment')}</th>
+              <th scope="col" class="bb-num-col">{t('effectiveRate')}</th>
+              <th scope="col" class="bb-num-col">{t('totalCredit')}</th>
+              <th scope="col" class="bb-act-col">
+                <span class="bb-sr">{t('actions')}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={9} class="bb-none">
+                  {t('noOffers')}
+                </td>
+              </tr>
+            )}
+            {rows
+              .slice()
+              .sort((a, b) => a.total - b.total)
+              .map(({ o, monthly, eff, total }) => {
+                const isCheapest = rows.length > 1 && total === cheapest;
+                return (
+                  <tr key={o.id} class={isCheapest ? 'is-best' : undefined}>
+                    <td>
+                      <span class="bb-serif bb-bank">{o.bank}</span>
+                      {isCheapest && <span class="bb-best bb-small"> {t('cheapest')}</span>}
+                    </td>
+                    <td class="bb-num-col">
+                      <Editable label={t('nominalRate')} value={o.ratePct} digits={2} format={(n) => pct(n, 2)} onSave={(n) => n && update(o.id, { ratePct: n })} />
+                    </td>
+                    <td class="bb-num-col">
+                      <Editable label={t('loanFee')} value={o.feeMonthly} onSave={(n) => update(o.id, { feeMonthly: n ?? 0 })} />
+                    </td>
+                    <td class="bb-num-col">
+                      <Editable label={t('setupFee')} value={o.setupFee} onSave={(n) => update(o.id, { setupFee: n ?? 0 })} />
+                    </td>
+                    <td class="bb-num-col">
+                      <Editable label={t('term')} value={o.years} format={(n) => `${n} ${t('years')}`} onSave={(n) => n && update(o.id, { years: n })} />
+                    </td>
+                    <td class="bb-num-col">{amount(Math.round(monthly))}</td>
+                    <td class="bb-num-col">{pct(eff, 2)}</td>
+                    <td class="bb-num-col">
+                      {amount(Math.round(total))}
+                      {!isCheapest && rows.length > 1 && <span class="bb-vs">+{amount(Math.round(total - cheapest))}</span>}
+                    </td>
+                    <td class="bb-act-col">
+                      <div class="bb-row-acts">
+                        <button
+                          type="button"
+                          class="bb-btn bb-btn--quiet bb-btn--small"
+                          title={t('useOfferHint')}
+                          onClick={() => saveSettings({ ratePct: o.ratePct, loanFeeMonthly: o.feeMonthly, years: o.years })}
+                          disabled={props.settings.ratePct === o.ratePct && props.settings.loanFeeMonthly === o.feeMonthly && props.settings.years === o.years}
+                        >
+                          {props.settings.ratePct === o.ratePct && props.settings.loanFeeMonthly === o.feeMonthly && props.settings.years === o.years ? t('inUse') : t('useOffer')}
+                        </button>
+                        <button type="button" class="bb-icon-btn" aria-label={t('remove')} title={t('remove')} onClick={() => saveOffers({ ...state, offers: offers.filter((x) => x.id !== o.id) })}>
+                          <Trash2 />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+          </tbody>
+        </table>
+      </div>
+
+      <form class="bb-offer-form" onSubmit={add}>
+        <h3 class="bb-h">{t('addOffer')}</h3>
+        <div class="bb-fields">
+          <Field label={t('bank')} value={draft.bank} placeholder={t('bankPlaceholder')} onInput={(v) => setDraft({ ...draft, bank: v })} wide />
+          <Field label={`${t('nominalRate')} (%)`} value={draft.rate} placeholder="4,89" onInput={(v) => setDraft({ ...draft, rate: v })} numeric />
+          <Field label={`${t('loanFee')} (kr)`} value={draft.fee} placeholder="50" onInput={(v) => setDraft({ ...draft, fee: v })} numeric />
+          <Field label={`${t('setupFee')} (kr)`} value={draft.setup} placeholder="0" onInput={(v) => setDraft({ ...draft, setup: v })} numeric />
+          <Field label={`${t('term')} (${t('years')})`} value={draft.years} placeholder={String(props.settings.years)} onInput={(v) => setDraft({ ...draft, years: v })} numeric />
+          <button type="submit" class="bb-btn bb-btn--primary">
+            <Plus aria-hidden="true" />
+            {t('add')}
+          </button>
+        </div>
+      </form>
+      {rows.length > 1 && <p class="bb-small bb-muted">{t('offersExplained', { amount: kr(loan) })}</p>}
+    </section>
+  );
+}
+
+function Field(props: { label: string; value: string; placeholder?: string; onInput: (v: string) => void; numeric?: boolean; wide?: boolean }) {
+  return (
+    <label class={`bb-field${props.wide ? ' bb-field--wide' : ''}`}>
+      <span>{props.label}</span>
+      <input
+        class="bb-line-input"
+        value={props.value}
+        placeholder={props.placeholder}
+        inputMode={props.numeric ? 'decimal' : undefined}
+        onInput={(e) => props.onInput((e.target as HTMLInputElement).value)}
+      />
+    </label>
+  );
+}

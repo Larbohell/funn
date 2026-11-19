@@ -52,6 +52,7 @@ await page.screenshot({ path: `${out}/search-tagpop.png` });
 await page.locator('[data-boligbok="overlay"] button.bb-mark').first().click();
 await page.keyboard.press('Escape');
 await bars.nth(1).locator('button[aria-label="Notat"]').click();
+await page.waitForTimeout(150);
 await page.keyboard.type('Fin utsikt, men sjekk støy fra veien');
 await page.waitForTimeout(900);
 await page.screenshot({ path: `${out}/search-note.png` });
@@ -65,4 +66,63 @@ await page.screenshot({ path: `${out}/search.png` });
 await page.goto(listing, { waitUntil: 'domcontentloaded' });
 await page.waitForTimeout(2500);
 await page.screenshot({ path: `${out}/listing2.png` });
+
+// Tag a few more homes so the book has something in it.
+await page.goto(search, { waitUntil: 'domcontentloaded' });
+await page.waitForTimeout(2500);
+for (const i of [3, 4, 5]) {
+  await bars.nth(i).scrollIntoViewIfNeeded();
+  await bars.nth(i).locator('button[aria-label="Merkelapper"]').click();
+  await page.locator('[data-boligbok="overlay"] button.bb-mark').nth(i % 2).click();
+  await page.keyboard.press('Escape');
+}
+
+// A rental: listing panel and a tagged card.
+const rentSearch = 'https://www.finn.no/realestate/lettings/search.html';
+await page.goto(rentSearch, { waitUntil: 'domcontentloaded' });
+await page.waitForTimeout(2500);
+for (const i of [0, 1, 2]) {
+  await bars.nth(i).scrollIntoViewIfNeeded();
+  await bars.nth(i).locator('button[aria-label="Merkelapper"]').click();
+  await page.locator('[data-boligbok="overlay"] button.bb-mark').first().click();
+  await page.keyboard.press('Escape');
+}
+await page.screenshot({ path: `${out}/rent-search.png` });
+const rentHref = await page.locator('article a.sf-search-ad-link').first().getAttribute('href');
+await page.goto(new URL(rentHref, 'https://www.finn.no').href, { waitUntil: 'domcontentloaded' });
+await page.waitForTimeout(2500);
+await page.screenshot({ path: `${out}/rent-listing.png` });
+
+// The book.
+const sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent('serviceworker'));
+const extId = new URL(sw.url()).host;
+await page.goto(`chrome-extension://${extId}/dashboard.html#homes`);
+await page.waitForTimeout(1200);
+await page.locator('.bb-kind button').nth(1).click();
+await page.waitForTimeout(300);
+await page.screenshot({ path: `${out}/dash-rent.png`, fullPage: true });
+await page.locator('.bb-kind button').nth(0).click();
+await page.waitForTimeout(300);
+await page.screenshot({ path: `${out}/dash-homes.png`, fullPage: true });
+const boxes = page.locator('.bb-table tbody input[type=checkbox]');
+await boxes.nth(0).check();
+await boxes.nth(1).check();
+await boxes.nth(2).check();
+await page.waitForTimeout(300);
+await page.screenshot({ path: `${out}/dash-selected.png` });
+await page.locator('.bb-selbar .bb-btn--primary').click();
+await page.waitForTimeout(800);
+await page.screenshot({ path: `${out}/dash-compare.png`, fullPage: true });
+await page.goto(`chrome-extension://${extId}/dashboard.html#offers`);
+await page.waitForTimeout(600);
+for (const [bank, rate, fee, setup] of [['DNB', '5,24', '50', '0'], ['Sbanken', '4,99', '0', '0'], ['Nordea', '5,09', '65', '2500']]) {
+  const f = page.locator('.bb-offer-form input');
+  await f.nth(0).fill(bank); await f.nth(1).fill(rate); await f.nth(2).fill(fee); await f.nth(3).fill(setup);
+  await page.locator('.bb-offer-form button[type=submit]').click();
+}
+await page.waitForTimeout(400);
+await page.screenshot({ path: `${out}/dash-offers.png`, fullPage: true });
+await page.goto(`chrome-extension://${extId}/dashboard.html#settings`);
+await page.waitForTimeout(600);
+await page.screenshot({ path: `${out}/dash-settings.png`, fullPage: true });
 await ctx.close();

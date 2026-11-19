@@ -84,7 +84,8 @@
   box-sizing: border-box;
 }
 
-.bb-root button {
+/* Resets carry no specificity, so every component class wins over them. */
+:where(.bb-root) button {
   font: inherit;
   color: inherit;
   background: none;
@@ -94,9 +95,9 @@
   cursor: pointer;
 }
 
-.bb-root input,
-.bb-root textarea,
-.bb-root select {
+:where(.bb-root) input,
+:where(.bb-root) textarea,
+:where(.bb-root) select {
   font: inherit;
   color: inherit;
 }
@@ -372,6 +373,10 @@
 .bb-note::placeholder {
   color: var(--ink-3);
   font-style: italic;
+}
+
+.bb-note:focus-visible {
+  outline: none;
 }
 
 .bb-note:focus {
