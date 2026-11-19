@@ -246,7 +246,6 @@ export function NoteField(props: { value: string; onSave: (s: string) => void; a
           timer.current = window.setTimeout(flush, 600);
         }}
         onBlur={() => state === 'dirty' && flush()}
-        onKeyDown={(e) => e.stopPropagation()}
       />
       <span class="bb-saved" aria-live="polite" style={{ opacity: state === 'saved' ? 1 : 0 }}>
         {t('saved')}
@@ -294,10 +293,7 @@ export function StrikeForm(props: { onStrike: (reason?: string) => void; onCance
         placeholder={t('why')}
         maxLength={140}
         onInput={(e) => setReason((e.target as HTMLInputElement).value)}
-        onKeyDown={(e) => {
-          e.stopPropagation();
-          if (e.key === 'Escape') props.onCancel();
-        }}
+        onKeyDown={(e) => e.key === 'Escape' && props.onCancel()}
       />
       <div class="bb-row bb-row--end">
         <button type="button" class="bb-btn bb-btn--quiet" onClick={props.onCancel}>

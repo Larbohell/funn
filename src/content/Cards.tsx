@@ -4,7 +4,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { monthlyCost } from '../lib/cost';
 import { kr } from '../lib/format';
 import { t, tn } from '../lib/i18n';
+import { fetchListingFacts } from '../lib/finn/fetch';
 import { recordFacts, type ListingContext } from '../lib/store';
+
+/** One listing page at a time, so we never hammer Finn. */
+let fetchQueue: Promise<void> = Promise.resolve();
 import type { Settings, TrackedListing } from '../lib/types';
 import * as act from '../ui/actions';
 import { NoteField, TagMarks, TagPicker, Toast, type ToastState } from '../ui/components';
@@ -38,13 +42,25 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
   const [reveal, setReveal] = useState(false);
   const recorded = useRef(new Set<string>());
 
-  // Keep followed listings up to date with what the search shows now.
+  // Keep followed listings up to date with what the search shows now, and
+  // fill in the full facts (from the listing's own page) for homes that
+  // entered the book from a card.
+  const fetching = useRef(new Set<string>());
   useEffect(() => {
     if (!book) return;
     for (const s of props.slots) {
-      if (book.has(s.id) && !recorded.current.has(s.id)) {
+      const l = book.get(s.id);
+      if (!l) continue;
+      if (!recorded.current.has(s.id)) {
         recorded.current.add(s.id);
         recordFacts(s.id, s.ctx.facts, false);
+      }
+      if (!l.checkedAt && !fetching.current.has(s.id)) {
+        fetching.current.add(s.id);
+        fetchQueue = fetchQueue.then(async () => {
+          const facts = await fetchListingFacts(s.ctx.url, s.id, s.ctx.kind);
+          if (facts) await recordFacts(s.id, facts, true);
+        });
       }
     }
   }, [props.slots, book]);
@@ -240,7 +256,6 @@ function ReasonForm({ slot, listing, onDone }: { slot: CardSlot; listing?: Track
         placeholder={t('why')}
         maxLength={140}
         onInput={(e) => setText((e.target as HTMLInputElement).value)}
-        onKeyDown={(e) => e.stopPropagation()}
       />
     </form>
   );
@@ -264,6 +279,11 @@ function Popover(props: { pop: Pop; onClose: () => void; children: preact.Compon
     setPos({ top, left });
   };
   useLayoutEffect(place, [props.pop]);
+  // Put the cursor where the user will type, once the sheet is in place.
+  const placed = !!pos;
+  useLayoutEffect(() => {
+    if (placed) ref.current?.querySelector<HTMLElement>('textarea, input')?.focus({ preventScroll: true });
+  }, [placed, props.pop.kind, props.pop.slot.id]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && props.onClose();
@@ -289,6 +309,7 @@ function Popover(props: { pop: Pop; onClose: () => void; children: preact.Compon
     <div
       ref={ref}
       class={`bb-pop bb-pop--${props.pop.kind}`}
+      onKeyDown={(e) => e.key === 'Escape' && props.onClose()}
       role="dialog"
       style={pos ? { top: `${pos.top}px`, left: `${pos.left}px` } : { opacity: 0, top: 0, left: 0 }}
     >

@@ -3,7 +3,8 @@ import { useEffect, useState } from 'preact/hooks';
 import type { ContentScriptContext } from 'wxt/utils/content-script-context';
 import { BRAND } from '../brand';
 import { CARD_SELECTOR, cardId, cardUrl, factsFromCard, factsFromSearchJson } from '../lib/finn/parse-card';
-import { factsFromDom, hasEmbeddedData, parseCurrentDocument, parseListing } from '../lib/finn/parse-listing';
+import { fetchListingFacts } from '../lib/finn/fetch';
+import { factsFromDom, hasEmbeddedData, parseCurrentDocument } from '../lib/finn/parse-listing';
 import { classifyUrl, kindFromUrl, listingUrl, type FinnPage } from '../lib/finn/url';
 import { recordFacts, type ListingContext } from '../lib/store';
 import type { ListingFacts, ListingKind } from '../lib/types';
@@ -59,15 +60,8 @@ async function listingFacts(id: string, kind: ListingKind): Promise<ListingFacts
   if (hasEmbeddedData(inline, id)) return parseCurrentDocument(kind, id);
   // We got here by in-app navigation; the embedded data describes another
   // page. Fetch this listing's own page (same origin, nothing leaves Finn).
-  try {
-    const res = await fetch(location.href, { credentials: 'include' });
-    if (res.ok) {
-      const facts = parseListing(await res.text(), kind, undefined, id);
-      if (facts.askingPrice != null || facts.rentMonthly != null || facts.address) return { ...factsFromDom(document), ...facts };
-    }
-  } catch {
-    /* fall back to the visible page */
-  }
+  const fetched = await fetchListingFacts(location.href, id, kind);
+  if (fetched) return { ...factsFromDom(document), ...fetched };
   return factsFromDom(document);
 }
 
@@ -160,8 +154,18 @@ function stripEmpty(f: ListingFacts): ListingFacts {
 /* ---------------- Wiring ---------------- */
 
 export function start(ctx: ContentScriptContext) {
-  document.head.append(pageStyle());
-  let current: { key: string; teardown: () => void } | undefined;
+  const style = pageStyle();
+  document.head.append(style);
+  let current: { key: string; teardown: () => void; host: HTMLElement } | undefined;
+
+  // If React re-renders the whole document (it does after a hydration
+  // mismatch), our nodes get thrown out. Put them back.
+  const keeper = new MutationObserver(() => {
+    if (!style.isConnected) document.head.append(style);
+    if (current && !current.host.isConnected) document.body.append(current.host);
+  });
+  keeper.observe(document.documentElement, { childList: true, subtree: true });
+  ctx.onInvalidated(() => keeper.disconnect());
 
   const route = () => {
     const page = classifyUrl(location.href);
@@ -173,7 +177,7 @@ export function start(ctx: ContentScriptContext) {
       const { host, mount } = shadowHost('panel');
       document.body.append(host);
       render(<ListingApp page={page} />, mount);
-      current = { key, teardown: () => (render(null, mount), host.remove()) };
+      current = { key, host, teardown: () => (render(null, mount), host.remove()) };
     } else if (page.type === 'search') {
       const { host, mount } = shadowHost('overlay');
       document.body.append(host);
@@ -182,6 +186,7 @@ export function start(ctx: ContentScriptContext) {
       render(<SearchApp overlay={mount} kind={page.kind} />, appRoot);
       current = {
         key,
+        host,
         teardown: () => {
           render(null, appRoot);
           host.remove();

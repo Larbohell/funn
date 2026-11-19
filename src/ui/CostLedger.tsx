@@ -27,6 +27,8 @@ function Line(props: { label: string; hint?: ComponentChildren; children: Compon
   );
 }
 
+const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+
 function Sub({ children }: { children: ComponentChildren }) {
   return <span class="bb-l-sub">{children}</span>;
 }
@@ -138,7 +140,7 @@ function RentLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'r
         <Line label={t('rentLine')} hint={hint(c.rentSource)}>
           <Editable label={t('rentLine')} value={c.rent} source={c.rentSource} onSave={(n) => onOverride({ rentMonthly: n })} />
         </Line>
-        <Line label={t('extras')} hint={facts.rentIncludes ? `${t('rentIncludes')}: ${facts.rentIncludes}` : t('extrasHintRent')}>
+        <Line label={t('extras')} hint={facts.rentIncludes ? `${t('rentIncludes')}: ${clip(facts.rentIncludes, 80)}` : t('extrasHintRent')}>
           <Editable label={t('extras')} value={c.extras.amount} source={c.extras.source === 'default' ? undefined : c.extras.source} onSave={(n) => onOverride({ extrasMonthly: n })} />
         </Line>
         <div class="bb-l-total">

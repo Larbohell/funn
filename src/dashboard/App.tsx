@@ -1,0 +1,157 @@
+import { useEffect, useState } from 'preact/hooks';
+import { browser } from 'wxt/browser';
+import { BRAND } from '../brand';
+import { t, getLocale } from '../lib/i18n';
+import type { ListingKind } from '../lib/types';
+import { useAllListings, useSettings } from '../ui/state';
+import { Compare } from './Compare';
+import { Homes } from './Homes';
+import { Offers } from './Offers';
+import { SettingsView } from './SettingsView';
+
+const FINN_ORIGIN = 'https://www.finn.no/*';
+
+export type View = 'homes' | 'compare' | 'offers' | 'settings';
+
+interface Route {
+  view: View;
+  ids: string[];
+}
+
+function parseHash(): Route {
+  const h = location.hash.replace(/^#/, '');
+  const [view, rest] = h.split('=');
+  if (view === 'compare') return { view, ids: (rest ?? '').split(',').filter((x) => /^\d+$/.test(x)) };
+  if (view === 'offers' || view === 'settings') return { view, ids: [] };
+  return { view: 'homes', ids: [] };
+}
+
+export function go(view: View, ids: string[] = []) {
+  location.hash = view === 'compare' && ids.length ? `compare=${ids.join(',')}` : view;
+}
+
+export function App() {
+  const settings = useSettings();
+  const book = useAllListings();
+  const [route, setRoute] = useState(parseHash);
+  const [kind, setKind] = useState<ListingKind>(() => (sessionStorageGet('bb-kind') as ListingKind) || 'buy');
+  const [selected, setSelected] = useState<string[]>([]);
+
+  useEffect(() => {
+    const on = () => setRoute(parseHash());
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('bb-kind', kind);
+    } catch {
+      /* private mode */
+    }
+  }, [kind]);
+
+  // Open on the side that actually has homes.
+  useEffect(() => {
+    if (!book) return;
+    const counts = countKinds(book);
+    if (counts[kind] === 0 && counts[kind === 'buy' ? 'rent' : 'buy'] > 0) setKind(kind === 'buy' ? 'rent' : 'buy');
+  }, [book === undefined]);
+
+  useEffect(() => {
+    document.documentElement.lang = getLocale() === 'nb' ? 'nb' : 'en';
+    document.title = `${BRAND.name} · ${t(route.view === 'homes' ? 'homes' : route.view)}`;
+  }, [route.view, settings?.locale]);
+
+  // Firefox treats site access as optional; without it nothing shows on Finn.
+  const [access, setAccess] = useState(true);
+  useEffect(() => {
+    browser.permissions.contains({ origins: [FINN_ORIGIN] }).then(setAccess).catch(() => setAccess(true));
+  }, []);
+
+  if (!settings || !book) return null;
+  const counts = countKinds(book);
+
+  const nav: [View, string][] = [
+    ['homes', t('homes')],
+    ['compare', t('compare')],
+    ['offers', t('offers')],
+    ['settings', t('settings')],
+  ];
+
+  return (
+    <div class="bb-root bb-app">
+      <header class="bb-mast">
+        <div class="bb-mast-inner">
+          <a class="bb-wordmark" href="#homes">
+            {BRAND.name}
+            <span class="bb-tagline">{t('tagline')}</span>
+          </a>
+          <nav class="bb-nav" aria-label={BRAND.name}>
+            {nav.map(([v, label]) => (
+              <a key={v} href={`#${v}`} aria-current={route.view === v ? 'page' : undefined} onClick={(e) => (e.preventDefault(), go(v, v === 'compare' ? selected : []))}>
+                {label}
+              </a>
+            ))}
+          </nav>
+        </div>
+      </header>
+      <main class="bb-main">
+        {!access && (
+          <div class="bb-access" role="alert">
+            <p>{t('needsAccess')}</p>
+            <button
+              type="button"
+              class="bb-btn bb-btn--primary"
+              onClick={() => browser.permissions.request({ origins: [FINN_ORIGIN] }).then(setAccess)}
+            >
+              {t('grantAccess')}
+            </button>
+          </div>
+        )}
+        {(route.view === 'homes' || route.view === 'compare') && (
+          <div class="bb-kind" role="tablist" aria-label={`${t('buy')} / ${t('rent')}`}>
+            {(['buy', 'rent'] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={kind === k}
+                onClick={() => {
+                  setKind(k);
+                  setSelected([]);
+                }}
+              >
+                {t(k === 'buy' ? 'kindBuy' : 'kindRent')}
+                <span class="bb-kind-n bb-num">{counts[k]}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {route.view === 'homes' && <Homes book={book} settings={settings} kind={kind} selected={selected} setSelected={setSelected} />}
+        {route.view === 'compare' && (
+          <Compare book={book} settings={settings} ids={route.ids.length ? route.ids : selected} kind={kind} />
+        )}
+        {route.view === 'offers' && <Offers book={book} settings={settings} />}
+        {route.view === 'settings' && <SettingsView book={book} settings={settings} />}
+      </main>
+      <footer class="bb-foot">
+        <p>{t('aboutBody')}</p>
+      </footer>
+    </div>
+  );
+}
+
+function countKinds(book: Map<string, { kind: ListingKind }>) {
+  const c = { buy: 0, rent: 0 };
+  for (const l of book.values()) c[l.kind]++;
+  return c;
+}
+
+function sessionStorageGet(k: string): string | null {
+  try {
+    return sessionStorage.getItem(k);
+  } catch {
+    return null;
+  }
+}
