@@ -106,6 +106,7 @@ await f.nth(1).fill('abc'); await page.locator('.bb-offer-form button[type=submi
 console.log('6 invalid', await f.nth(0).evaluate((e) => e.validationMessage), '|', await f.nth(1).evaluate((e) => e.validity.valid));
 await page.goto(D + '#settings'); await page.waitForTimeout(300);
 await page.locator('input[name=lang]').nth(2).check(); await page.waitForTimeout(300);
+await page.goto(D + '#money'); await page.waitForTimeout(300);
 console.log('7 EN equity', await page.locator('.bb-set-list button.bb-editable').first().innerText());
 console.log('ERRORS', errors);
 await ctx.close();

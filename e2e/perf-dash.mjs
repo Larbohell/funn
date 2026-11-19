@@ -44,7 +44,7 @@ console.log(`storage.get(null) in worker: ${readMs.toFixed(1)} ms`);
 const page = await ctx.newPage();
 const cdp = await ctx.newCDPSession(page);
 await cdp.send('Performance.enable');
-for (const view of ['homes', 'changes', 'offers', 'settings']) {
+for (const view of ['homes', 'changes', 'money', 'settings']) {
   const t0 = Date.now();
   await page.goto(`chrome-extension://${extId}/dashboard.html#${view}`, { waitUntil: 'load' });
   await page.waitForFunction(() => document.querySelector('main, .bb-dash')?.textContent?.length > 50, null, { timeout: 20000 }).catch(() => {});

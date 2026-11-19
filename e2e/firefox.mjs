@@ -204,7 +204,7 @@ try {
   check('action badge API works', typeof badge === 'string', JSON.stringify(badge));
 
   // Offers and settings render.
-  await driver.get(D + '#offers').catch(() => {});
+  await driver.get(D + '#money').catch(() => {});
   await sleep(800);
   await shot('09-offers');
   await driver.get(D + '#settings').catch(() => {});

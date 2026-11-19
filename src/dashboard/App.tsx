@@ -7,12 +7,12 @@ import { useAllListings, useSettings } from '../ui/state';
 import { Changes } from './Changes';
 import { Compare } from './Compare';
 import { Homes } from './Homes';
-import { Offers } from './Offers';
+import { Money } from './Money';
 import { SettingsView } from './SettingsView';
 
 const FINN_ORIGIN = 'https://www.finn.no/*';
 
-export type View = 'homes' | 'compare' | 'offers' | 'settings';
+export type View = 'homes' | 'compare' | 'money' | 'settings';
 
 interface Route {
   view: View;
@@ -23,7 +23,9 @@ function parseHash(): Route {
   const h = location.hash.replace(/^#/, '');
   const [view, rest] = h.split('=');
   if (view === 'compare') return { view, ids: (rest ?? '').split(',').filter((x) => /^\d+$/.test(x)) };
-  if (view === 'offers' || view === 'settings') return { view, ids: [] };
+  if (view === 'money' || view === 'settings') return { view, ids: [] };
+  // Older links and bookmarks: loan offers now live under Money.
+  if (view === 'offers') return { view: 'money', ids: [] };
   return { view: 'homes', ids: [] };
 }
 
@@ -76,7 +78,7 @@ export function App() {
   const nav: [View, string][] = [
     ['homes', t('homes')],
     ['compare', t('compare')],
-    ['offers', t('offers')],
+    ['money', t('money')],
     ['settings', t('settings')],
   ];
 
@@ -136,7 +138,7 @@ export function App() {
         {route.view === 'compare' && (
           <Compare book={book} settings={settings} ids={route.ids.length ? route.ids : selected} kind={kind} />
         )}
-        {route.view === 'offers' && <Offers book={book} settings={settings} />}
+        {route.view === 'money' && <Money book={book} settings={settings} />}
         {route.view === 'settings' && <SettingsView book={book} settings={settings} />}
       </main>
       <footer class="bb-foot">

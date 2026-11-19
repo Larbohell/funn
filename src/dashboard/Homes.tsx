@@ -6,7 +6,6 @@ import { useCallback, useMemo, useRef, useState, useEffect } from 'preact/hooks'
 import { monthlyCost, pricePerSqm, type MonthlyCost } from '../lib/cost';
 import { amount, date, kr, placeLine, sqm, weekdayTime } from '../lib/format';
 import { t, tn } from '../lib/i18n';
-import { saveSettings } from '../lib/store';
 import { priceTrend } from '../lib/tracking';
 import type { ListingKind, Settings, TrackedListing } from '../lib/types';
 import * as act from '../ui/actions';
@@ -434,7 +433,7 @@ function Empty({ kind }: { kind: ListingKind }) {
         </a>
       </p>
       <p class="bb-small bb-muted">
-        <button type="button" class="bb-link" onClick={() => saveSettings({}).then(() => go('settings'))}>
+        <button type="button" class="bb-link" onClick={() => go('money')}>
           {t('setUpFinancing')}
         </button>
       </p>
