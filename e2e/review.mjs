@@ -11,7 +11,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const locale = process.argv[2] ?? 'nb';
 const scheme = process.argv[3] ?? 'light';
 const only = process.env.ONLY?.split(',');
-const ext = resolve('.output/chrome-mv3');
+const ext = resolve(process.env.EXT ?? '.output/chrome-mv3-e2e');
 const out = resolve(`e2e/out/review/${locale}-${scheme}`);
 mkdirSync(out, { recursive: true });
 const L = (nb, en) => (locale === 'nb' ? nb : en);
