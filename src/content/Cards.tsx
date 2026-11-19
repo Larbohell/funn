@@ -1,0 +1,319 @@
+import { Eye, EyeOff, NotebookPen, Tag, Undo2, X } from 'lucide-preact';
+import { createPortal } from 'preact/compat';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { monthlyCost } from '../lib/cost';
+import { kr } from '../lib/format';
+import { t, tn } from '../lib/i18n';
+import { fetchListingFacts } from '../lib/finn/fetch';
+import { recordFacts, type ListingContext } from '../lib/store';
+
+/** One listing page at a time, so we never hammer Finn. */
+let fetchQueue: Promise<void> = Promise.resolve();
+import type { Settings, TrackedListing } from '../lib/types';
+import * as act from '../ui/actions';
+import { NoteField, TagMarks, TagPicker, Toast, type ToastState } from '../ui/components';
+import { useAllListings } from '../ui/state';
+
+export interface CardSlot {
+  /** finnkode */
+  id: string;
+  ctx: ListingContext;
+  article: HTMLElement;
+  mount: HTMLElement;
+}
+
+type PopKind = 'tags' | 'note' | 'reason';
+
+interface Pop {
+  kind: PopKind;
+  slot: CardSlot;
+  anchor: Element;
+}
+
+/**
+ * One Preact tree drives the controls on every search result card. Each
+ * card gets its own shadow root (so Finn's CSS can't reach in); popovers
+ * live in a page-level overlay so card corners can't clip them.
+ */
+export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: HTMLElement }) {
+  const book = useAllListings();
+  const [pop, setPop] = useState<Pop>();
+  const [toast, setToast] = useState<ToastState>();
+  const [reveal, setReveal] = useState(false);
+  const recorded = useRef(new Set<string>());
+
+  // Keep followed listings up to date with what the search shows now, and
+  // fill in the full facts (from the listing's own page) for homes that
+  // entered the book from a card.
+  const fetching = useRef(new Set<string>());
+  useEffect(() => {
+    if (!book) return;
+    for (const s of props.slots) {
+      const l = book.get(s.id);
+      if (!l) continue;
+      if (!recorded.current.has(s.id)) {
+        recorded.current.add(s.id);
+        recordFacts(s.id, s.ctx.facts, false);
+      }
+      if (!l.checkedAt && !fetching.current.has(s.id)) {
+        fetching.current.add(s.id);
+        fetchQueue = fetchQueue.then(async () => {
+          const facts = await fetchListingFacts(s.ctx.url, s.id, s.ctx.kind);
+          if (facts) await recordFacts(s.id, facts, true);
+        });
+      }
+    }
+  }, [props.slots, book]);
+
+  // Mark struck cards so the page stylesheet can fold or hide them.
+  const mode = reveal ? 'collapse' : props.settings.rejectedInResults;
+  useLayoutEffect(() => {
+    for (const s of props.slots) {
+      const struck = book?.get(s.id)?.rejected;
+      if (struck) s.article.setAttribute('data-bb-struck', mode);
+      else s.article.removeAttribute('data-bb-struck');
+    }
+  }, [props.slots, book, mode]);
+
+  if (!book) return null;
+  const struckHere = props.slots.filter((s) => book.get(s.id)?.rejected).length;
+
+  const open = (kind: PopKind, slot: CardSlot, el: Element) => {
+    setPop((p) => (p && p.kind === kind && p.slot.id === slot.id ? undefined : { kind, slot, anchor: el }));
+  };
+
+  return (
+    <>
+      {props.slots.map((slot) =>
+        createPortal(
+          <CardBar
+            slot={slot}
+            listing={book.get(slot.id)}
+            settings={props.settings}
+            active={pop?.slot.id === slot.id ? pop.kind : undefined}
+            onOpen={(kind, el) => open(kind, slot, el)}
+            onStrike={async () => {
+              setPop(undefined);
+              await act.strike(slot.ctx);
+              setToast({
+                message: t('struckToast'),
+                action: { label: t('undo'), run: () => act.restore(slot.ctx) },
+              });
+            }}
+          />,
+          slot.mount,
+        ),
+      )}
+      {createPortal(
+        <>
+          {pop && (
+            <Popover pop={pop} onClose={() => setPop(undefined)}>
+              {pop.kind === 'tags' && (
+                <TagPicker
+                  tags={props.settings.tags}
+                  selected={book.get(pop.slot.id)?.tags ?? []}
+                  onToggle={(id) => act.toggleTag(pop.slot.ctx, id)}
+                  onCreate={async (tag) => {
+                    await act.createTag(tag);
+                    await act.toggleTag(pop.slot.ctx, tag.id);
+                  }}
+                />
+              )}
+              {pop.kind === 'note' && (
+                <NoteField
+                  autoFocus
+                  rows={5}
+                  value={book.get(pop.slot.id)?.note ?? ''}
+                  onSave={(note) => (book.has(pop.slot.id) || note) && act.setNote(pop.slot.ctx, note)}
+                />
+              )}
+              {pop.kind === 'reason' && <ReasonForm slot={pop.slot} listing={book.get(pop.slot.id)} onDone={() => setPop(undefined)} />}
+            </Popover>
+          )}
+          {struckHere > 0 && props.settings.rejectedInResults === 'hide' && (
+            <button type="button" class="bb-hidden-count" onClick={() => setReveal((r) => !r)}>
+              {reveal ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+              {tn('hiddenCountOne', 'hiddenCount', struckHere)}
+              <span class="bb-link">{reveal ? t('hideStruck') : t('showStruck')}</span>
+            </button>
+          )}
+          <Toast toast={toast} onDone={() => setToast(undefined)} />
+        </>,
+        props.overlay,
+      )}
+    </>
+  );
+}
+
+function CardBar(props: {
+  slot: CardSlot;
+  listing: TrackedListing | undefined;
+  settings: Settings;
+  active?: PopKind;
+  onOpen: (kind: PopKind, el: Element) => void;
+  onStrike: () => void;
+}) {
+  const { slot, listing, settings } = props;
+  const stop = (e: Event) => e.stopPropagation();
+
+  if (listing?.rejected) {
+    return (
+      <div class="bb-card bb-card--struck" onClick={stop}>
+        <span class="bb-card-struck-title bb-struck">{listing.facts.title ?? slot.ctx.facts.title}</span>
+        <span class="bb-card-struck-meta">
+          {listing.rejected.reason ? (
+            <button type="button" class="bb-pen-reason bb-reason-btn" onClick={(e) => props.onOpen('reason', e.currentTarget)}>
+              {listing.rejected.reason}
+            </button>
+          ) : (
+            <button type="button" class="bb-link bb-small" onClick={(e) => props.onOpen('reason', e.currentTarget)}>
+              {t('addReason')}
+            </button>
+          )}
+          <button type="button" class="bb-btn bb-btn--quiet bb-btn--small" onClick={() => act.restore(slot.ctx)}>
+            <Undo2 aria-hidden="true" />
+            {t('restore')}
+          </button>
+        </span>
+      </div>
+    );
+  }
+
+  const facts = listing ? { ...listing.facts, ...slot.ctx.facts } : slot.ctx.facts;
+  const cost = settings.showCardCost ? monthlyCost(slot.ctx.kind, facts, listing?.overrides ?? {}, settings) : undefined;
+  const firstLine = listing?.note.trim().split('\n')[0];
+
+  return (
+    <div class="bb-card" onClick={stop}>
+      <div class="bb-card-info">
+        {listing && listing.tags.length > 0 && <TagMarks ids={listing.tags} tags={settings.tags} />}
+        {cost && !cost.incomplete && (
+          <span class="bb-card-cost" title={t('monthlyCost')}>
+            ≈ <span class="bb-num">{kr(cost.monthly, { round: 100 })}</span>
+            <span class="bb-muted">{t('perMonth')}</span>
+          </span>
+        )}
+        {firstLine && (
+          <button type="button" class="bb-card-note" onClick={(e) => props.onOpen('note', e.currentTarget)} title={listing?.note}>
+            {firstLine}
+          </button>
+        )}
+      </div>
+      <div class="bb-card-tools">
+        <button
+          type="button"
+          class="bb-icon-btn"
+          aria-pressed={props.active === 'tags' || (listing?.tags.length ?? 0) > 0}
+          aria-label={t('tags')}
+          title={t('tags')}
+          onClick={(e) => props.onOpen('tags', e.currentTarget)}
+        >
+          <Tag />
+        </button>
+        <button
+          type="button"
+          class="bb-icon-btn"
+          aria-pressed={props.active === 'note' || !!listing?.note}
+          aria-label={t('note')}
+          title={t('note')}
+          onClick={(e) => props.onOpen('note', e.currentTarget)}
+        >
+          <NotebookPen />
+        </button>
+        <button type="button" class="bb-icon-btn bb-icon-btn--pen" aria-label={t('notInterested')} title={t('notInterested')} onClick={props.onStrike}>
+          <X />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ReasonForm({ slot, listing, onDone }: { slot: CardSlot; listing?: TrackedListing; onDone: () => void }) {
+  const [text, setText] = useState(listing?.rejected?.reason ?? '');
+  const reasons = ['reasonLocation', 'reasonPrice', 'reasonLayout', 'reasonLight', 'reasonNoise', 'reasonCondition'] as const;
+  const save = (r: string) => {
+    act.setStrikeReason(slot.ctx, r.trim());
+    onDone();
+  };
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        save(text);
+      }}
+    >
+      <div class="bb-reasons">
+        {reasons.map((k) => (
+          <button key={k} type="button" class="bb-reason" aria-pressed={text === t(k)} onClick={() => save(t(k))}>
+            {t(k)}
+          </button>
+        ))}
+      </div>
+      <input
+        class="bb-line-input"
+        autoFocus
+        value={text}
+        placeholder={t('why')}
+        maxLength={140}
+        onInput={(e) => setText((e.target as HTMLInputElement).value)}
+      />
+    </form>
+  );
+}
+
+/** A small sheet of paper pinned next to the button that opened it. */
+function Popover(props: { pop: Pop; onClose: () => void; children: preact.ComponentChildren }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ top: number; left: number }>();
+
+  const place = () => {
+    const el = ref.current;
+    if (!el) return;
+    const a = props.pop.anchor.getBoundingClientRect();
+    if (!a.width || a.bottom < 0 || a.top > window.innerHeight) return props.onClose();
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const left = Math.max(8, Math.min(window.innerWidth - w - 8, a.right - w));
+    const below = a.bottom + 6;
+    const top = below + h > window.innerHeight - 8 ? Math.max(8, a.top - h - 6) : below;
+    setPos({ top, left });
+  };
+  useLayoutEffect(place, [props.pop]);
+  // Put the cursor where the user will type, once the sheet is in place.
+  const placed = !!pos;
+  useLayoutEffect(() => {
+    if (placed) ref.current?.querySelector<HTMLElement>('textarea, input')?.focus({ preventScroll: true });
+  }, [placed, props.pop.kind, props.pop.slot.id]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && props.onClose();
+    const onDown = (e: MouseEvent) => {
+      const path = e.composedPath();
+      if (ref.current && !path.includes(ref.current) && !path.some((n) => (n as HTMLElement).dataset?.boligbok === 'card')) props.onClose();
+    };
+    // Follow the card when the page scrolls instead of floating away from it.
+    const onScroll = () => place();
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('mousedown', onDown, true);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('mousedown', onDown, true);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [props.onClose, props.pop]);
+
+  return (
+    <div
+      ref={ref}
+      class={`bb-pop bb-pop--${props.pop.kind}`}
+      onKeyDown={(e) => e.key === 'Escape' && props.onClose()}
+      role="dialog"
+      style={pos ? { top: `${pos.top}px`, left: `${pos.left}px` } : { opacity: 0, top: 0, left: 0 }}
+    >
+      {props.children}
+    </div>
+  );
+}

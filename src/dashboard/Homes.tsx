@@ -1,0 +1,370 @@
+import { ArrowDown, ArrowUp, ExternalLink, House, KeyRound, Search, Trash2, Undo2, X } from 'lucide-preact';
+import { useMemo, useRef, useState, useEffect } from 'preact/hooks';
+import { monthlyCost, pricePerSqm, type MonthlyCost } from '../lib/cost';
+import { amount, date, kr, sqm, weekdayTime } from '../lib/format';
+import { t, tn } from '../lib/i18n';
+import { saveSettings } from '../lib/store';
+import { priceTrend } from '../lib/tracking';
+import type { ListingKind, Settings, TrackedListing } from '../lib/types';
+import * as act from '../ui/actions';
+import { nextViewing } from '../ui/calendar';
+import { Editable, NoteField, TagMarks, TagPicker, Toast, tagLabel, type ToastState } from '../ui/components';
+import { go } from './App';
+
+type Group = 'current' | 'struck' | 'gone';
+type SortKey = 'added' | 'address' | 'price' | 'area' | 'ppsqm' | 'monthly' | 'viewing';
+
+interface Row {
+  l: TrackedListing;
+  cost: MonthlyCost;
+  price: number;
+  ppsqm?: number;
+  viewing?: string;
+  group: Group;
+}
+
+export function groupOf(l: TrackedListing): Group {
+  if (l.rejected) return 'struck';
+  if (l.facts.status && l.facts.status !== 'active') return 'gone';
+  return 'current';
+}
+
+export function buildRows(book: Map<string, TrackedListing>, kind: ListingKind, settings: Settings): Row[] {
+  const rows: Row[] = [];
+  for (const l of book.values()) {
+    if (l.kind !== kind) continue;
+    const cost = monthlyCost(kind, l.facts, l.overrides, settings);
+    rows.push({
+      l,
+      cost,
+      price: cost.kind === 'buy' ? cost.price : cost.rent,
+      ppsqm: pricePerSqm(cost, l.facts),
+      viewing: nextViewing(l.facts.viewings)?.start,
+      group: groupOf(l),
+    });
+  }
+  return rows;
+}
+
+const SORTERS: Record<SortKey, (a: Row, b: Row) => number> = {
+  added: (a, b) => a.l.addedAt - b.l.addedAt,
+  address: (a, b) => (a.l.facts.address ?? a.l.facts.title ?? '').localeCompare(b.l.facts.address ?? b.l.facts.title ?? '', 'nb'),
+  price: (a, b) => a.price - b.price,
+  area: (a, b) => (a.l.facts.area ?? 0) - (b.l.facts.area ?? 0),
+  ppsqm: (a, b) => (a.ppsqm ?? Infinity) - (b.ppsqm ?? Infinity),
+  monthly: (a, b) => a.cost.monthly - b.cost.monthly,
+  viewing: (a, b) => (a.viewing ?? '9999').localeCompare(b.viewing ?? '9999'),
+};
+
+export function Homes(props: {
+  book: Map<string, TrackedListing>;
+  settings: Settings;
+  kind: ListingKind;
+  selected: string[];
+  setSelected: (ids: string[]) => void;
+}) {
+  const { settings, kind, selected, setSelected } = props;
+  const [group, setGroup] = useState<Group>('current');
+  const [query, setQuery] = useState('');
+  const [tagFilter, setTagFilter] = useState<string | null>(null);
+  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'added', dir: -1 });
+  const [toast, setToast] = useState<ToastState>();
+  const [notice, setNotice] = useState('');
+
+  const all = useMemo(() => buildRows(props.book, kind, settings), [props.book, kind, settings]);
+  const counts = { current: 0, struck: 0, gone: 0 };
+  for (const r of all) counts[r.group]++;
+
+  const q = query.trim().toLowerCase();
+  const rows = all
+    .filter((r) => r.group === group)
+    .filter((r) => (tagFilter === null ? true : tagFilter === '' ? r.l.tags.length === 0 : r.l.tags.includes(tagFilter)))
+    .filter((r) => {
+      if (!q) return true;
+      const f = r.l.facts;
+      return [f.address, f.title, f.city, f.localArea, r.l.note, r.l.rejected?.reason, r.l.id].some((s) => s?.toLowerCase().includes(q));
+    })
+    .sort((a, b) => SORTERS[sort.key](a, b) * sort.dir);
+
+  const usedTags = settings.tags.filter((tg) => all.some((r) => r.l.tags.includes(tg.id)));
+
+  const toggleSel = (id: string) => {
+    if (selected.includes(id)) setSelected(selected.filter((x) => x !== id));
+    else if (selected.length >= 5) setNotice(t('maxCompare'));
+    else setSelected([...selected, id]);
+  };
+
+  useEffect(() => {
+    if (!notice) return;
+    const id = setTimeout(() => setNotice(''), 2500);
+    return () => clearTimeout(id);
+  }, [notice]);
+
+  if (all.length === 0) return <Empty kind={kind} />;
+
+  const header = (key: SortKey, label: string, numeric = false) => (
+    <th scope="col" class={numeric ? 'bb-num-col' : undefined} aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}>
+      <button
+        type="button"
+        class="bb-sort"
+        onClick={() => setSort((s) => (s.key === key ? { key, dir: (s.dir * -1) as 1 | -1 } : { key, dir: key === 'added' ? -1 : 1 }))}
+      >
+        {label}
+        {sort.key === key && (sort.dir === 1 ? <ArrowUp aria-hidden="true" /> : <ArrowDown aria-hidden="true" />)}
+      </button>
+    </th>
+  );
+
+  return (
+    <section class="bb-homes">
+      <div class="bb-toolbar">
+        <div class="bb-groups" role="tablist">
+          {(['current', 'struck', 'gone'] as const).map((g) => (
+            <button key={g} type="button" role="tab" aria-selected={group === g} onClick={() => setGroup(g)} disabled={g !== 'current' && counts[g] === 0}>
+              {t(g === 'current' ? 'current' : g === 'struck' ? 'struckOut' : 'gone')}
+              <span class="bb-num">{counts[g]}</span>
+            </button>
+          ))}
+        </div>
+        <label class="bb-search">
+          <Search aria-hidden="true" />
+          <input type="search" value={query} placeholder={t('search')} onInput={(e) => setQuery((e.target as HTMLInputElement).value)} />
+        </label>
+      </div>
+
+      {usedTags.length > 0 && (
+        <div class="bb-tagfilter" role="group" aria-label={t('tags')}>
+          <button type="button" class="bb-tf" aria-pressed={tagFilter === null} onClick={() => setTagFilter(null)}>
+            {t('filterAllTags')}
+          </button>
+          {usedTags.map((tg) => (
+            <button key={tg.id} type="button" class="bb-tf bb-mark" data-color={tg.color} aria-pressed={tagFilter === tg.id} onClick={() => setTagFilter(tagFilter === tg.id ? null : tg.id)}>
+              {tagLabel(tg)}
+            </button>
+          ))}
+          <button type="button" class="bb-tf" aria-pressed={tagFilter === ''} onClick={() => setTagFilter(tagFilter === '' ? null : '')}>
+            {t('untagged')}
+          </button>
+        </div>
+      )}
+
+      {rows.length === 0 ? (
+        <p class="bb-none">{t('noMatches')}</p>
+      ) : (
+        <div class="bb-table-wrap">
+          <table class="bb-table">
+            <thead>
+              <tr>
+                <th scope="col" class="bb-sel-col">
+                  <span class="bb-sr">{t('compare')}</span>
+                </th>
+                {header('address', t('colHome'))}
+                {header('price', t(kind === 'rent' ? 'colRent' : 'colPrice'), true)}
+                {header('area', t('colArea'), true)}
+                {header('ppsqm', t('colPerSqm'), true)}
+                {header('monthly', t('colMonthly'), true)}
+                <th scope="col">{t('colTags')}</th>
+                <th scope="col" class="bb-note-col">{t('colNote')}</th>
+                {header('viewing', t('colViewing'))}
+                <th scope="col" class="bb-act-col">
+                  <span class="bb-sr">{t('actions')}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <HomeRow
+                  key={r.l.id}
+                  row={r}
+                  settings={settings}
+                  selected={selected.includes(r.l.id)}
+                  onSelect={() => toggleSel(r.l.id)}
+                  onToast={setToast}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {(selected.length > 0 || notice) && (
+        <div class="bb-selbar" role="region" aria-live="polite">
+          {notice ? (
+            <span>{notice}</span>
+          ) : (
+            <>
+              <span>{selected.length === 1 ? t('pickOneMore') : t('selectedN', { n: selected.length })}</span>
+              <button type="button" class="bb-btn bb-btn--primary" disabled={selected.length < 2} onClick={() => go('compare', selected)}>
+                {t('compareN', { n: selected.length })}
+              </button>
+              <button type="button" class="bb-btn bb-btn--quiet bb-on-ink" onClick={() => setSelected([])}>
+                {t('clearSelection')}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+      <p class="bb-count bb-muted bb-small">{tn('countHomesOne', 'countHomes', rows.length)}</p>
+      <Toast toast={toast} onDone={() => setToast(undefined)} />
+    </section>
+  );
+}
+
+function HomeRow(props: { row: Row; settings: Settings; selected: boolean; onSelect: () => void; onToast: (t: ToastState) => void }) {
+  const { row, settings } = props;
+  const { l, cost } = row;
+  const ctx = act.ctxOf(l);
+  const f = l.facts;
+  const [editing, setEditing] = useState<'note' | 'tags' | null>(null);
+  const trend = priceTrend(l);
+  const place = [f.localArea, f.city].filter((x, i, a) => x && a.indexOf(x) === i).join(', ');
+  const tagCell = useRef<HTMLTableCellElement>(null);
+
+  useEffect(() => {
+    if (editing !== 'tags') return;
+    const close = (e: MouseEvent) => !tagCell.current?.contains(e.target as Node) && setEditing(null);
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [editing]);
+
+  return (
+    <tr class={props.selected ? 'is-selected' : undefined} data-group={row.group}>
+      <td class="bb-sel-col">
+        <input type="checkbox" checked={props.selected} onChange={props.onSelect} aria-label={`${t('compare')}: ${f.address ?? l.id}`} />
+      </td>
+      <td class="bb-home-cell">
+        <div class="bb-home">
+          {f.imageUrl ? <img class="bb-thumb" src={f.imageUrl.replace('/dynamic/default/', '/dynamic/240w/')} alt="" loading="lazy" /> : <span class="bb-thumb bb-thumb--none">{l.kind === 'rent' ? <KeyRound /> : <House />}</span>}
+          <div class="bb-home-text">
+            <a class={`bb-home-addr${l.rejected ? ' bb-struck' : ''}`} href={l.url} target="_blank" rel="noopener">
+              {f.address || f.title || l.id}
+            </a>
+            <span class="bb-home-place">
+              {[place, f.propertyType, f.bedrooms != null ? `${f.bedrooms} ${t('bedroomsShort')}` : null].filter(Boolean).join(' · ')}
+            </span>
+            {row.group === 'gone' && <span class="bb-gone-stamp">{t(f.status === 'rented' ? 'statusRented' : f.status === 'sold' ? 'statusSold' : 'statusInactive')}</span>}
+            {l.rejected && (
+              <span class="bb-pen-reason bb-small">
+                {t('struckOn', { date: date(l.rejected.at) })}
+                {l.rejected.reason ? ` · ${l.rejected.reason}` : ''}
+              </span>
+            )}
+          </div>
+        </div>
+      </td>
+      <td class="bb-num-col">
+        <Editable
+          label={t(l.kind === 'rent' ? 'colRent' : 'expectedPrice')}
+          value={row.price}
+          source={cost.kind === 'buy' ? cost.priceSource : cost.rentSource}
+          onSave={(n) => act.setOverrides(ctx, l.kind === 'rent' ? { rentMonthly: n } : { price: n })}
+        />
+        {trend && (
+          <span class={`bb-trend bb-trend--${trend.to < trend.from ? 'down' : 'up'}`} title={t(trend.to < trend.from ? 'priceDown' : 'priceUp', { field: '', amount: kr(Math.abs(trend.to - trend.from)), date: date(trend.since) })}>
+            {trend.to < trend.from ? '−' : '+'}
+            {amount(Math.abs(trend.to - trend.from))}
+          </span>
+        )}
+      </td>
+      <td class="bb-num-col">{f.area != null ? sqm(f.area) : '–'}</td>
+      <td class="bb-num-col">{row.ppsqm != null ? amount(row.ppsqm, 0) : '–'}</td>
+      <td class="bb-num-col bb-monthly">{cost.incomplete ? '–' : amount(Math.round(cost.monthly / 10) * 10)}</td>
+      <td ref={tagCell} class="bb-tags-col">
+        <button type="button" class="bb-cell-btn" onClick={() => setEditing(editing === 'tags' ? null : 'tags')} aria-expanded={editing === 'tags'}>
+          {l.tags.length ? <TagMarks ids={l.tags} tags={settings.tags} /> : <span class="bb-placeholder">{t('addTag')}</span>}
+        </button>
+        {editing === 'tags' && (
+          <div class="bb-cell-pop">
+            <TagPicker
+              tags={settings.tags}
+              selected={l.tags}
+              onToggle={(id) => act.toggleTag(ctx, id)}
+              onCreate={async (tag) => {
+                await act.createTag(tag);
+                await act.toggleTag(ctx, tag.id);
+              }}
+            />
+          </div>
+        )}
+      </td>
+      <td class="bb-note-col">
+        {editing === 'note' ? (
+          <div class="bb-note-edit" onFocusOut={(e) => !(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node) && setEditing(null)}>
+            <NoteField autoFocus value={l.note} rows={3} onSave={(note) => act.setNote(ctx, note)} />
+          </div>
+        ) : (
+          <button type="button" class="bb-cell-btn bb-note-cell" onClick={() => setEditing('note')}>
+            {l.note ? l.note : <span class="bb-placeholder">{t('noteShort')}</span>}
+          </button>
+        )}
+      </td>
+      <td class="bb-viewing-col">{row.viewing ? weekdayTime(row.viewing) : <span class="bb-muted">–</span>}</td>
+      <td class="bb-act-col">
+        <div class="bb-row-acts">
+          <a class="bb-icon-btn" href={l.url} target="_blank" rel="noopener" title={t('openOnFinn')} aria-label={t('openOnFinn')}>
+            <ExternalLink />
+          </a>
+          {l.rejected ? (
+            <button type="button" class="bb-icon-btn" title={t('restore')} aria-label={t('restore')} onClick={() => act.restore(ctx)}>
+              <Undo2 />
+            </button>
+          ) : (
+            <button
+              type="button"
+              class="bb-icon-btn bb-icon-btn--pen"
+              title={t('notInterested')}
+              aria-label={t('notInterested')}
+              onClick={async () => {
+                await act.strike(ctx);
+                props.onToast({ message: t('struckToast'), action: { label: t('undo'), run: () => act.restore(ctx) } });
+              }}
+            >
+              <X />
+            </button>
+          )}
+          <button
+            type="button"
+            class="bb-icon-btn"
+            title={t('removeFromBook')}
+            aria-label={t('removeFromBook')}
+            onClick={async () => {
+              await act.removeFromBook(l.id);
+              props.onToast({ message: t('removedFromBook'), action: { label: t('undo'), run: () => act.putBack(l) } });
+            }}
+          >
+            <Trash2 />
+          </button>
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+function Empty({ kind }: { kind: ListingKind }) {
+  return (
+    <section class="bb-empty">
+      <h2 class="bb-serif">{t('emptyTitle')}</h2>
+      <p>{t('emptyBody')}</p>
+      <ol class="bb-steps">
+        <li>{t('emptyStep1')}</li>
+        <li>{t('emptyStep2')}</li>
+        <li>{t('emptyStep3')}</li>
+      </ol>
+      <p class="bb-row">
+        <a class={`bb-btn ${kind === 'buy' ? 'bb-btn--primary' : 'bb-btn--quiet'}`} href="https://www.finn.no/realestate/homes/search.html" target="_blank" rel="noopener">
+          <House aria-hidden="true" />
+          {t('goToFinnBuy')}
+        </a>
+        <a class={`bb-btn ${kind === 'rent' ? 'bb-btn--primary' : 'bb-btn--quiet'}`} href="https://www.finn.no/realestate/lettings/search.html" target="_blank" rel="noopener">
+          <KeyRound aria-hidden="true" />
+          {t('goToFinnRent')}
+        </a>
+      </p>
+      <p class="bb-small bb-muted">
+        <button type="button" class="bb-link" onClick={() => saveSettings({}).then(() => go('settings'))}>
+          {t('setUpFinancing')}
+        </button>
+      </p>
+    </section>
+  );
+}

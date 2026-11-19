@@ -1,0 +1,185 @@
+/**
+ * Data model.
+ *
+ * A TrackedListing is created the first time the user does something with a
+ * listing (tags it, writes a note, saves or rejects it). Everything is kept in
+ * browser.storage.local, one key per listing (`listing:<finnkode>`), so a
+ * change in one tab only touches that listing.
+ *
+ * Tracking: `facts` is always the latest known state from Finn. Whenever new
+ * facts arrive (a visit to the listing, a search result card, or the
+ * background checker planned for the next phase) we diff the tracked fields
+ * and append a ChangeEvent to `changes`. `checkedAt` records when Finn was
+ * last consulted, so a background scheduler can pick the stalest listings.
+ */
+
+export type ListingKind = 'buy' | 'rent';
+
+export type ListingStatus = 'active' | 'sold' | 'rented' | 'inactive';
+
+export interface Viewing {
+  /** ISO timestamp, start of the viewing. */
+  start: string;
+  /** ISO timestamp, end of the viewing, if known. */
+  end?: string;
+}
+
+/** What Finn tells us about a listing. Every field is optional because
+ *  Finn's pages vary by listing type and change over time. */
+export interface ListingFacts {
+  title?: string;
+  address?: string;
+  postalCode?: string;
+  city?: string;
+  /** Finn's neighbourhood label, e.g. "Tøyen". */
+  localArea?: string;
+  propertyType?: string;
+  ownershipType?: string;
+  rooms?: number;
+  bedrooms?: number;
+  /** Internal usable area (BRA-i) when available, else usable area. m². */
+  area?: number;
+  plotArea?: number;
+  floor?: number;
+  constructionYear?: number;
+  energyLabel?: string;
+  imageUrl?: string;
+  lat?: number;
+  lng?: number;
+  viewings?: Viewing[];
+  broker?: string;
+  status?: ListingStatus;
+
+  // Buying
+  askingPrice?: number;
+  totalPrice?: number;
+  salesCosts?: number;
+  sharedDebt?: number;
+  sharedCostMonthly?: number;
+  sharedAssets?: number;
+  /** Kommunale avgifter, kr per year. */
+  municipalFeesYearly?: number;
+  /** Eiendomsskatt, kr per year. */
+  estateTaxYearly?: number;
+
+  // Renting
+  rentMonthly?: number;
+  deposit?: number;
+  /** Free text: what the rent includes ("strøm, internett"). */
+  rentIncludes?: string;
+  availableFrom?: string;
+  availableTo?: string;
+  furnishing?: string;
+  petsAllowed?: boolean;
+}
+
+/** Facts whose changes are worth telling the user about. */
+export const TRACKED_FIELDS = [
+  'askingPrice',
+  'totalPrice',
+  'sharedCostMonthly',
+  'sharedDebt',
+  'rentMonthly',
+  'deposit',
+  'status',
+] as const satisfies readonly (keyof ListingFacts)[];
+
+export type TrackedField = (typeof TRACKED_FIELDS)[number];
+
+export interface ChangeEvent {
+  at: number;
+  field: TrackedField;
+  from: number | string | null;
+  to: number | string | null;
+}
+
+/** Per-listing values the user typed in, overriding Finn or the defaults. */
+export interface CostOverrides {
+  /** What the user expects to pay (bid), instead of the asking price. */
+  price?: number;
+  sharedCostMonthly?: number;
+  salesCosts?: number;
+  /** Municipal fees and property tax, per month. */
+  municipalMonthly?: number;
+  rentMonthly?: number;
+  deposit?: number;
+  /** Other monthly costs (power, insurance, internet). */
+  extrasMonthly?: number;
+}
+
+export interface Rejection {
+  at: number;
+  reason?: string;
+}
+
+export interface TrackedListing {
+  id: string;
+  kind: ListingKind;
+  url: string;
+  facts: ListingFacts;
+  note: string;
+  /** Tag ids, see TagDef. */
+  tags: string[];
+  rejected?: Rejection;
+  overrides: CostOverrides;
+  /** First time the user interacted with the listing. */
+  addedAt: number;
+  /** Last time facts or user data changed. */
+  updatedAt: number;
+  /** Last time fresh facts were read from Finn. */
+  checkedAt?: number;
+  changes: ChangeEvent[];
+}
+
+export type TagColor = 'green' | 'yellow' | 'blue' | 'pink' | 'orange' | 'grey';
+
+export interface TagDef {
+  id: string;
+  /** Custom label. Built-in tags leave this empty and use a translation. */
+  label?: string;
+  color: TagColor;
+  builtIn?: 'strong' | 'maybe';
+}
+
+export type Locale = 'nb' | 'en';
+
+export interface Settings {
+  locale: 'auto' | Locale;
+  /** Egenkapital available, kr. */
+  equity: number;
+  /** Nominal annual interest rate, percent. */
+  ratePct: number;
+  /** Repayment period in years. */
+  years: number;
+  /** Termingebyr per month, kr. */
+  loanFeeMonthly: number;
+  /** Estimated other monthly costs when owning (power, insurance). */
+  buyExtrasMonthly: number;
+  /** Estimated other monthly costs when renting (power, internet). */
+  rentExtrasMonthly: number;
+  /** Net monthly income, used to show cost as a share of income. 0 = off. */
+  incomeMonthly: number;
+  /** How rejected listings appear in search results. */
+  rejectedInResults: 'collapse' | 'hide';
+  /** Show the estimated monthly cost on search result cards. */
+  showCardCost: boolean;
+  /** Listing page panel open or tucked away. */
+  panelOpen: boolean;
+  tags: TagDef[];
+}
+
+export interface LoanOffer {
+  id: string;
+  bank: string;
+  ratePct: number;
+  feeMonthly: number;
+  setupFee: number;
+  years: number;
+  note?: string;
+}
+
+export interface OffersState {
+  /** Loan amount the offers are compared for. 0 = derive from settings. */
+  amount: number;
+  offers: LoanOffer[];
+}

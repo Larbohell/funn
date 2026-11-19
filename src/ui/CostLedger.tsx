@@ -1,0 +1,171 @@
+import { CircleCheck, TriangleAlert } from 'lucide-preact';
+import type { ComponentChildren } from 'preact';
+import { monthlyCost, type CostSource, type MonthlyCost } from '../lib/cost';
+import { amount, kr, pct } from '../lib/format';
+import { t, type StringKey } from '../lib/i18n';
+import type { CostOverrides, ListingFacts, ListingKind, Settings } from '../lib/types';
+import { Editable } from './components';
+
+const SOURCE_KEY: Record<CostSource, StringKey> = {
+  finn: 'sourceFinn',
+  you: 'sourceYou',
+  estimate: 'sourceEstimate',
+  default: 'sourceDefault',
+  missing: 'sourceMissing',
+};
+
+function Line(props: { label: string; hint?: ComponentChildren; children: ComponentChildren }) {
+  return (
+    <>
+      <span class="bb-l-label">
+        {props.label}
+        {props.hint && <small>{props.hint}</small>}
+      </span>
+      <span class="bb-l-dots" aria-hidden="true" />
+      <span class="bb-l-value">{props.children}</span>
+    </>
+  );
+}
+
+const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+
+function Sub({ children }: { children: ComponentChildren }) {
+  return <span class="bb-l-sub">{children}</span>;
+}
+
+export interface LedgerProps {
+  kind: ListingKind;
+  facts: ListingFacts;
+  overrides: CostOverrides;
+  settings: Settings;
+  onOverride: (patch: Partial<CostOverrides>) => void;
+  onSettings: (patch: Partial<Settings>) => void;
+}
+
+/** Sources only matter when they are not Finn's own numbers. */
+const hint = (source: CostSource, extra?: string) => {
+  const parts = [extra, source !== 'finn' ? t(SOURCE_KEY[source]) : undefined].filter(Boolean);
+  return parts.length ? parts.join(' · ') : undefined;
+};
+
+export function CostLedger(props: LedgerProps) {
+  const cost = monthlyCost(props.kind, props.facts, props.overrides, props.settings);
+  return cost.kind === 'buy' ? <BuyLedger {...props} cost={cost} /> : <RentLedger {...props} cost={cost} />;
+}
+
+function BuyLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'buy' }> }) {
+  const { cost: c, settings: s, onOverride, onSettings } = props;
+  return (
+    <div>
+      {c.incomplete && <p class="bb-callout bb-callout--warn">{t('missingPrice')}</p>}
+      <div class="bb-ledger">
+        <Sub>{t('thePurchase')}</Sub>
+        <Line label={t('expectedPrice')} hint={c.priceSource === 'you' ? t('sourceYou') : t('askingPrice').toLowerCase()}>
+          <Editable label={t('expectedPrice')} value={c.price} source={c.priceSource} onSave={(n) => onOverride({ price: n })} />
+        </Line>
+        <Line label={t('salesCosts')} hint={hint(c.salesCostsSource)}>
+          <Editable label={t('salesCosts')} value={c.salesCosts} source={c.salesCostsSource} onSave={(n) => onOverride({ salesCosts: n })} />
+        </Line>
+        <Line label={t('equity')} hint={t('sourceSettings')}>
+          −<Editable label={t('equity')} value={s.equity} onSave={(n) => n != null && onSettings({ equity: n })} />
+        </Line>
+        <Line label={t('loan')}>{amount(c.loan)}</Line>
+
+        <Sub>{t('everyMonth')}</Sub>
+        <Line
+          label={t('loanPayment')}
+          hint={
+            <>
+              <Editable label={t('rate')} value={s.ratePct} digits={2} format={(n) => pct(n, 2)} onSave={(n) => n != null && onSettings({ ratePct: n })} />
+              {' · '}
+              <Editable label={t('term')} value={s.years} format={(n) => `${amount(n)} ${t('years')}`} onSave={(n) => n && onSettings({ years: n })} />
+            </>
+          }
+        >
+          {amount(c.loanPayment)}
+        </Line>
+        <Line label={t('loanFee')}>
+          <Editable label={t('loanFee')} value={s.loanFeeMonthly} onSave={(n) => n != null && onSettings({ loanFeeMonthly: n })} />
+        </Line>
+        <Line label={t('sharedCost')} hint={hint(c.shared.source)}>
+          <Editable label={t('sharedCost')} value={c.shared.amount} source={c.shared.source} onSave={(n) => onOverride({ sharedCostMonthly: n })} />
+        </Line>
+        <Line label={t('municipal')} hint={hint(c.municipal.source, t('municipalHint'))}>
+          <Editable label={t('municipal')} value={c.municipal.amount} source={c.municipal.source} onSave={(n) => onOverride({ municipalMonthly: n })} />
+        </Line>
+        <Line label={t('extras')} hint={hint(c.extras.source === 'default' ? 'finn' : c.extras.source, t('extrasHintBuy'))}>
+          <Editable label={t('extras')} value={c.extras.amount} source={c.extras.source === 'default' ? undefined : c.extras.source} onSave={(n) => onOverride({ extrasMonthly: n })} />
+        </Line>
+        <div class="bb-l-total">
+          <span class="bb-l-total-label">{t('monthlyShort')}</span>
+          <span class="bb-l-total-value">{kr(c.monthly, { round: 10 })}</span>
+        </div>
+        <div class="bb-l-after">
+          <span title={t('afterTaxHint')}>{t('afterTax')}</span>
+          <span class="bb-num">{kr(c.monthlyAfterTax, { round: 10 })}</span>
+        </div>
+        {c.incomeShare != null && (
+          <div class="bb-l-after">
+            <span>{t('incomeShare', { pct: pct(c.incomeShare * 100, 0) })}</span>
+          </div>
+        )}
+      </div>
+      {!c.incomplete &&
+        (c.equityShortfall > 0 ? (
+          <p class="bb-callout bb-callout--warn">
+            <TriangleAlert aria-hidden="true" />
+            <span>
+              {t('equityShort', { amount: kr(c.equityShortfall) })}
+              <br />
+              <span class="bb-muted">{t('equityRuleExplained', { amount: kr(c.equityNeeded) })}</span>
+            </span>
+          </p>
+        ) : (
+          <p class="bb-callout bb-callout--good">
+            <CircleCheck aria-hidden="true" />
+            <span>{t('equityOk')}</span>
+          </p>
+        ))}
+    </div>
+  );
+}
+
+function RentLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'rent' }> }) {
+  const { cost: c, facts, onOverride } = props;
+  return (
+    <div>
+      {c.incomplete && <p class="bb-callout bb-callout--warn">{t('missingRent')}</p>}
+      <div class="bb-ledger">
+        <Sub>{t('everyMonth')}</Sub>
+        <Line label={t('rentLine')} hint={hint(c.rentSource)}>
+          <Editable label={t('rentLine')} value={c.rent} source={c.rentSource} onSave={(n) => onOverride({ rentMonthly: n })} />
+        </Line>
+        <Line label={t('extras')} hint={facts.rentIncludes ? `${t('rentIncludes')}: ${clip(facts.rentIncludes, 80)}` : t('extrasHintRent')}>
+          <Editable label={t('extras')} value={c.extras.amount} source={c.extras.source === 'default' ? undefined : c.extras.source} onSave={(n) => onOverride({ extrasMonthly: n })} />
+        </Line>
+        <div class="bb-l-total">
+          <span class="bb-l-total-label">{t('monthlyShort')}</span>
+          <span class="bb-l-total-value">{kr(c.monthly, { round: 10 })}</span>
+        </div>
+        {c.incomeShare != null && (
+          <div class="bb-l-after">
+            <span>{t('incomeShare', { pct: pct(c.incomeShare * 100, 0) })}</span>
+          </div>
+        )}
+        <Sub>{t('movingIn')}</Sub>
+        <Line label={t('deposit')} hint={c.depositMonths ? t('depositMonths', { n: amount(c.depositMonths, c.depositMonths % 1 ? 1 : 0) }) : hint(c.depositSource)}>
+          <Editable label={t('deposit')} value={c.deposit} source={c.depositSource} onSave={(n) => onOverride({ deposit: n })} />
+        </Line>
+        <Line label={t('upfront')} hint={t('upfrontHint')}>
+          {amount(c.upfront)}
+        </Line>
+      </div>
+      {c.depositMonths != null && c.depositMonths > 6 && (
+        <p class="bb-callout bb-callout--warn">
+          <TriangleAlert aria-hidden="true" />
+          <span>{t('depositTooHigh')}</span>
+        </p>
+      )}
+    </div>
+  );
+}

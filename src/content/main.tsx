@@ -1,0 +1,203 @@
+import { render } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
+import type { ContentScriptContext } from 'wxt/utils/content-script-context';
+import { BRAND } from '../brand';
+import { CARD_SELECTOR, cardId, cardUrl, factsFromCard, factsFromSearchJson } from '../lib/finn/parse-card';
+import { fetchListingFacts } from '../lib/finn/fetch';
+import { factsFromDom, hasEmbeddedData, parseCurrentDocument } from '../lib/finn/parse-listing';
+import { classifyUrl, kindFromUrl, listingUrl, type FinnPage } from '../lib/finn/url';
+import { recordFacts, type ListingContext } from '../lib/store';
+import type { ListingFacts, ListingKind } from '../lib/types';
+import { useSettings } from '../ui/state';
+import { Cards, type CardSlot } from './Cards';
+import { Panel } from './Panel';
+import uiCss from '../styles/ui.css?inline';
+import contentCss from '../styles/content.css?inline';
+
+const CSS = uiCss + '\n' + contentCss;
+const ATTR = `data-${BRAND.slug}`;
+
+/** A host element with its own shadow root and our stylesheet inside. */
+function shadowHost(kind: string, style?: Partial<CSSStyleDeclaration>): { host: HTMLElement; mount: HTMLElement } {
+  const host = document.createElement('div');
+  host.setAttribute(ATTR, kind);
+  if (style) Object.assign(host.style, style);
+  const root = host.attachShadow({ mode: 'open' });
+  const css = document.createElement('style');
+  css.textContent = CSS;
+  const mount = document.createElement('div');
+  mount.className = 'bb-root';
+  root.append(css, mount);
+  // Keep Finn's keyboard shortcuts and click handlers out of our UI.
+  for (const type of ['keydown', 'keyup', 'keypress']) root.addEventListener(type, (e) => e.stopPropagation());
+  return { host, mount };
+}
+
+/** Page-level rules for folding struck-out cards. Only touches marked cards. */
+function pageStyle(): HTMLStyleElement {
+  const el = document.createElement('style');
+  el.setAttribute(ATTR, 'page');
+  el.textContent = `
+    article[data-bb-struck="collapse"] > :not([${ATTR}]) { display: none !important; }
+    article[data-bb-struck="collapse"] { min-height: 0 !important; box-shadow: none !important; background: transparent !important; }
+    article[data-bb-struck="hide"] { display: none !important; }
+    [${ATTR}="card"] { position: relative; z-index: 20; grid-column: 1 / -1; }
+    /* Make room for the docked panel on screens wide enough to share. */
+    @media (min-width: 1100px) {
+      html[data-bb-panel="open"] { padding-right: 360px !important; }
+    }
+  `;
+  return el;
+}
+
+/* ---------------- Listing pages ---------------- */
+
+async function listingFacts(id: string, kind: ListingKind): Promise<ListingFacts> {
+  const inline = Array.from(document.scripts)
+    .filter((s) => !s.src && (s.textContent ?? '').includes('streamController.enqueue'))
+    .map((s) => s.textContent)
+    .join('\n');
+  if (hasEmbeddedData(inline, id)) return parseCurrentDocument(kind, id);
+  // We got here by in-app navigation; the embedded data describes another
+  // page. Fetch this listing's own page (same origin, nothing leaves Finn).
+  const fetched = await fetchListingFacts(location.href, id, kind);
+  if (fetched) return { ...factsFromDom(document), ...fetched };
+  return factsFromDom(document);
+}
+
+function ListingApp({ page }: { page: Extract<FinnPage, { type: 'listing' }> }) {
+  const settings = useSettings();
+  const [ctx, setCtx] = useState<ListingContext>();
+  useEffect(() => {
+    let alive = true;
+    listingFacts(page.id, page.kind).then((facts) => {
+      if (!alive) return;
+      setCtx({ id: page.id, kind: page.kind, url: listingUrl(page.id, page.kind), facts });
+      recordFacts(page.id, facts, true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [page.id]);
+  if (!settings || !ctx) return null;
+  return <Panel ctx={ctx} settings={settings} />;
+}
+
+/* ---------------- Search pages ---------------- */
+
+function SearchApp({ overlay, kind }: { overlay: HTMLElement; kind: ListingKind }) {
+  const settings = useSettings();
+  const [slots, setSlots] = useState<CardSlot[]>([]);
+
+  useEffect(() => {
+    const embedded = factsFromSearchJson(
+      Array.from(document.scripts)
+        .filter((s) => !s.src && (s.textContent ?? '').includes('streamController.enqueue'))
+        .map((s) => s.textContent)
+        .join('\n'),
+      kind,
+    );
+    const known = new Map<HTMLElement, CardSlot>();
+
+    const scan = () => {
+      const next: CardSlot[] = [];
+      for (const article of document.querySelectorAll<HTMLElement>(CARD_SELECTOR)) {
+        const id = cardId(article);
+        if (!id) continue;
+        let slot = known.get(article);
+        let host = article.querySelector<HTMLElement>(`:scope > [${ATTR}="card"]`);
+        if (!slot || slot.id !== id || !host) {
+          if (!host) {
+            const made = shadowHost('card');
+            host = made.host;
+            article.append(host);
+            slot = undefined;
+            known.set(article, (slot = makeSlot(article, id, made.mount)));
+          } else {
+            const mount = host.shadowRoot!.querySelector<HTMLElement>('.bb-root')!;
+            known.set(article, (slot = makeSlot(article, id, mount)));
+          }
+        }
+        next.push(slot!);
+      }
+      setSlots((prev) => (prev.length === next.length && prev.every((s, i) => s === next[i]) ? prev : next));
+    };
+
+    const makeSlot = (article: HTMLElement, id: string, mount: HTMLElement): CardSlot => {
+      const href = cardUrl(article);
+      const k = (href && kindFromUrl(href)) || kind;
+      const facts = { ...embedded.get(id), ...stripEmpty(factsFromCard(article, k)) };
+      return { id, article, mount, ctx: { id, kind: k, url: listingUrl(id, k), facts } };
+    };
+
+    let pending = 0;
+    const observer = new MutationObserver((records) => {
+      // Ignore our own insertions.
+      if (records.every((r) => [...r.addedNodes].every((n) => (n as HTMLElement).hasAttribute?.(ATTR)))) return;
+      cancelAnimationFrame(pending);
+      pending = requestAnimationFrame(scan);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    scan();
+    return () => observer.disconnect();
+  }, []);
+
+  if (!settings) return null;
+  return <Cards slots={slots} settings={settings} overlay={overlay} />;
+}
+
+function stripEmpty(f: ListingFacts): ListingFacts {
+  for (const k of Object.keys(f) as (keyof ListingFacts)[]) if (f[k] == null || f[k] === '') delete f[k];
+  return f;
+}
+
+/* ---------------- Wiring ---------------- */
+
+export function start(ctx: ContentScriptContext) {
+  const style = pageStyle();
+  document.head.append(style);
+  let current: { key: string; teardown: () => void; host: HTMLElement } | undefined;
+
+  // If React re-renders the whole document (it does after a hydration
+  // mismatch), our nodes get thrown out. Put them back.
+  const keeper = new MutationObserver(() => {
+    if (!style.isConnected) document.head.append(style);
+    if (current && !current.host.isConnected) document.body.append(current.host);
+  });
+  keeper.observe(document.documentElement, { childList: true, subtree: true });
+  ctx.onInvalidated(() => keeper.disconnect());
+
+  const route = () => {
+    const page = classifyUrl(location.href);
+    const key = page.type === 'listing' ? `l:${page.id}` : page.type === 'search' ? `s:${page.kind}` : 'other';
+    if (current?.key === key) return;
+    current?.teardown();
+    current = undefined;
+    if (page.type === 'listing') {
+      const { host, mount } = shadowHost('panel');
+      document.body.append(host);
+      render(<ListingApp page={page} />, mount);
+      current = { key, host, teardown: () => (render(null, mount), host.remove()) };
+    } else if (page.type === 'search') {
+      const { host, mount } = shadowHost('overlay');
+      document.body.append(host);
+      // The app itself has no visible root; cards and popovers are portals.
+      const appRoot = document.createElement('div');
+      render(<SearchApp overlay={mount} kind={page.kind} />, appRoot);
+      current = {
+        key,
+        host,
+        teardown: () => {
+          render(null, appRoot);
+          host.remove();
+          document.querySelectorAll(`[${ATTR}="card"]`).forEach((n) => n.remove());
+          document.querySelectorAll('[data-bb-struck]').forEach((n) => n.removeAttribute('data-bb-struck'));
+        },
+      };
+    }
+  };
+
+  route();
+  ctx.addEventListener(window, 'wxt:locationchange', route);
+  ctx.onInvalidated(() => current?.teardown());
+}
