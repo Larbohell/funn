@@ -1,0 +1,54 @@
+import { getLocale } from './i18n';
+
+const tag = () => (getLocale() === 'nb' ? 'nb-NO' : 'en-GB');
+
+/** 4990000 → "4 990 000 kr" (nb) or "NOK 4,990,000" (en). */
+export function kr(n: number | undefined | null, opts: { round?: number } = {}): string {
+  if (n == null || !Number.isFinite(n)) return '–';
+  const step = opts.round ?? 1;
+  const v = Math.round(n / step) * step;
+  const s = new Intl.NumberFormat(tag(), { maximumFractionDigits: 0 }).format(v);
+  return getLocale() === 'nb' ? `${s} kr` : `NOK ${s}`;
+}
+
+/** Number without currency, for inputs and tables. */
+export function amount(n: number | undefined | null, digits = 0): string {
+  if (n == null || !Number.isFinite(n)) return '–';
+  return new Intl.NumberFormat(tag(), { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(n);
+}
+
+export function pct(n: number | undefined | null, digits = 1): string {
+  if (n == null || !Number.isFinite(n)) return '–';
+  return `${new Intl.NumberFormat(tag(), { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(n)} %`;
+}
+
+export function sqm(n: number | undefined | null): string {
+  if (n == null || !Number.isFinite(n)) return '–';
+  return `${amount(n)} m²`;
+}
+
+export function date(ts: number | string | undefined, withTime = false): string {
+  if (ts == null) return '–';
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return '–';
+  return new Intl.DateTimeFormat(tag(), {
+    day: 'numeric',
+    month: 'short',
+    ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}),
+    ...(withTime ? { hour: '2-digit', minute: '2-digit' } : {}),
+  }).format(d);
+}
+
+export function weekdayTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return new Intl.DateTimeFormat(tag(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(d);
+}
+
+/** Parses what a person types into a money/number field: "4 990 000", "4,5", "4.5". */
+export function parseInput(s: string): number | undefined {
+  const t = s.replace(/[\s  ]/g, '').replace(/kr|nok|%/gi, '').replace(',', '.');
+  if (!t) return undefined;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : undefined;
+}

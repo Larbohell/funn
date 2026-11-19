@@ -1,0 +1,663 @@
+/*
+ * Boligbok's look: a house hunter's notebook. Warm paper, ink, hairline
+ * rules instead of boxes, highlighter strokes for tags and a red pen for
+ * striking out. Shared by the listing panel, the search card controls and
+ * the dashboard.
+ */
+
+.bb-root,
+:root.bb-page {
+  --paper: #fbf8f2;
+  --paper-2: #f3eee3;
+  --paper-3: #ebe4d5;
+  --ink: #1f2a2e;
+  --ink-2: #4a565b;
+  --ink-3: #79848a;
+  --rule: #e4ddcf;
+  --rule-strong: #cbc1ad;
+  --accent: #2f5d50;
+  --accent-2: #24493f;
+  --accent-ink: #f8f5ee;
+  --pen: #b23f2a;
+  --pen-soft: rgba(178, 63, 42, 0.08);
+  --warn: #9a5b00;
+  --good: #2f6d3a;
+  --shadow: 0 1px 2px rgba(40, 32, 20, 0.06), 0 8px 28px rgba(40, 32, 20, 0.1);
+  --hl-green: rgba(127, 199, 118, 0.5);
+  --hl-yellow: rgba(255, 210, 60, 0.6);
+  --hl-blue: rgba(110, 175, 240, 0.45);
+  --hl-pink: rgba(245, 130, 165, 0.45);
+  --hl-orange: rgba(255, 150, 70, 0.5);
+  --hl-grey: rgba(140, 140, 140, 0.32);
+  --dot-green: #4f9a47;
+  --dot-yellow: #d9a400;
+  --dot-blue: #3d84c6;
+  --dot-pink: #d0567c;
+  --dot-orange: #dd7a2a;
+  --dot-grey: #8a8a8a;
+  --serif: 'Iowan Old Style', 'Charter', 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif;
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  .bb-root,
+  :root.bb-page {
+    --paper: #1c201f;
+    --paper-2: #252a28;
+    --paper-3: #2e3431;
+    --ink: #ece6da;
+    --ink-2: #bdb6a9;
+    --ink-3: #8c877d;
+    --rule: #353c39;
+    --rule-strong: #4a524e;
+    --accent: #86bba7;
+    --accent-2: #a2cfbe;
+    --accent-ink: #14201b;
+    --pen: #ec806a;
+    --pen-soft: rgba(236, 128, 106, 0.1);
+    --warn: #e3b25a;
+    --good: #8fcf8a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 30px rgba(0, 0, 0, 0.35);
+    --hl-green: rgba(110, 190, 100, 0.38);
+    --hl-yellow: rgba(240, 200, 50, 0.38);
+    --hl-blue: rgba(100, 165, 235, 0.38);
+    --hl-pink: rgba(240, 120, 160, 0.38);
+    --hl-orange: rgba(250, 145, 70, 0.4);
+    --hl-grey: rgba(170, 170, 170, 0.28);
+    color-scheme: dark;
+  }
+}
+
+.bb-root {
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+.bb-root *,
+.bb-root *::before,
+.bb-root *::after {
+  box-sizing: border-box;
+}
+
+.bb-root button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.bb-root input,
+.bb-root textarea,
+.bb-root select {
+  font: inherit;
+  color: inherit;
+}
+
+.bb-root :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.bb-num {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.bb-serif {
+  font-family: var(--serif);
+}
+
+.bb-muted {
+  color: var(--ink-3);
+}
+
+.bb-small {
+  font-size: 12px;
+}
+
+/* Section headings: plain serif words, no shouting labels. */
+.bb-h {
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 8px;
+  color: var(--ink);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bb-h small {
+  font-family: var(--sans);
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+/* ---------- Buttons ---------- */
+
+.bb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-weight: 550;
+  transition: background-color 0.15s var(--ease), color 0.15s var(--ease);
+}
+
+.bb-btn svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.bb-btn--primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.bb-btn--primary:hover {
+  background: var(--accent-2);
+}
+
+.bb-btn--quiet {
+  color: var(--ink-2);
+}
+
+.bb-btn--quiet:hover {
+  background: var(--paper-2);
+  color: var(--ink);
+}
+
+.bb-btn--pen {
+  color: var(--pen);
+}
+
+.bb-btn--pen:hover {
+  background: var(--pen-soft);
+}
+
+.bb-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  color: var(--ink-2);
+  transition: background-color 0.15s var(--ease), color 0.15s var(--ease);
+}
+
+.bb-icon-btn:hover {
+  background: var(--paper-2);
+  color: var(--ink);
+}
+
+.bb-icon-btn[aria-pressed='true'] {
+  color: var(--accent);
+}
+
+.bb-icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.bb-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.bb-link:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* ---------- Highlighter tags ---------- */
+
+.bb-mark {
+  --hl: var(--hl-yellow);
+  display: inline;
+  padding: 0.05em 0.35em;
+  margin: 0 -0.1em;
+  border-radius: 0.7em 0.25em 0.8em 0.3em / 0.35em 0.8em 0.3em 0.7em;
+  background-image: linear-gradient(100deg, transparent 0, var(--hl) 0.2em, var(--hl) calc(100% - 0.25em), transparent 100%);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.bb-mark[data-color='green'] { --hl: var(--hl-green); --dot: var(--dot-green); }
+.bb-mark[data-color='yellow'] { --hl: var(--hl-yellow); --dot: var(--dot-yellow); }
+.bb-mark[data-color='blue'] { --hl: var(--hl-blue); --dot: var(--dot-blue); }
+.bb-mark[data-color='pink'] { --hl: var(--hl-pink); --dot: var(--dot-pink); }
+.bb-mark[data-color='orange'] { --hl: var(--hl-orange); --dot: var(--dot-orange); }
+.bb-mark[data-color='grey'] { --hl: var(--hl-grey); --dot: var(--dot-grey); }
+
+/* In a picker, an unpicked tag is just a short stroke under the word;
+   picking it sweeps the highlighter across. */
+.bb-tagpick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+}
+
+.bb-tagpick .bb-mark {
+  cursor: pointer;
+  background-size: 1.1em 0.32em;
+  background-position: 0.3em 95%;
+  transition: background-size 0.28s var(--ease), background-position 0.28s var(--ease);
+  padding: 0.15em 0.4em;
+  font-size: 13px;
+  user-select: none;
+}
+
+.bb-tagpick .bb-mark:hover {
+  background-size: 100% 0.45em;
+  background-position: 0 92%;
+}
+
+.bb-tagpick .bb-mark[aria-pressed='true'] {
+  background-size: 100% 100%;
+  background-position: 0 0;
+}
+
+.bb-tagpick .bb-mark[aria-pressed='true']::after {
+  content: '';
+}
+
+.bb-tag-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--ink-3);
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+
+.bb-tag-add:hover {
+  color: var(--ink);
+}
+
+.bb-tag-add svg {
+  width: 14px;
+  height: 14px;
+}
+
+.bb-tag-new {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  width: 100%;
+}
+
+.bb-tag-new input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule-strong);
+  background: transparent;
+  padding: 4px 0;
+  font-size: 13px;
+  outline: none;
+}
+
+.bb-tag-new input:focus {
+  border-bottom-color: var(--accent);
+}
+
+.bb-swatches {
+  display: flex;
+  gap: 4px;
+}
+
+.bb-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: var(--dot);
+  background-clip: padding-box;
+}
+
+.bb-swatch[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--ink-2);
+}
+
+.bb-swatch[data-color='green'] { --dot: var(--dot-green); }
+.bb-swatch[data-color='yellow'] { --dot: var(--dot-yellow); }
+.bb-swatch[data-color='blue'] { --dot: var(--dot-blue); }
+.bb-swatch[data-color='pink'] { --dot: var(--dot-pink); }
+.bb-swatch[data-color='orange'] { --dot: var(--dot-orange); }
+.bb-swatch[data-color='grey'] { --dot: var(--dot-grey); }
+
+/* ---------- Ruled note paper ---------- */
+
+.bb-note {
+  --line: 24px;
+  display: block;
+  width: 100%;
+  min-height: calc(var(--line) * 4 + 4px);
+  resize: vertical;
+  border: 0;
+  outline: none;
+  padding: 2px 2px 0 2px;
+  font-size: 14px;
+  line-height: var(--line);
+  color: var(--ink);
+  background-color: transparent;
+  background-image: linear-gradient(to bottom, transparent calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px));
+  background-size: 100% var(--line);
+  background-attachment: local;
+  background-position: 0 2px;
+}
+
+.bb-note::placeholder {
+  color: var(--ink-3);
+  font-style: italic;
+}
+
+.bb-note:focus {
+  background-image: linear-gradient(to bottom, transparent calc(var(--line) - 1px), var(--rule-strong) calc(var(--line) - 1px));
+}
+
+.bb-saved {
+  font-size: 12px;
+  color: var(--ink-3);
+  transition: opacity 0.3s;
+}
+
+/* ---------- The cost ledger ---------- */
+
+.bb-ledger {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  column-gap: 6px;
+  row-gap: 5px;
+  align-items: baseline;
+  font-size: 13.5px;
+}
+
+.bb-ledger > .bb-l-label {
+  color: var(--ink-2);
+}
+
+.bb-ledger > .bb-l-label small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  line-height: 1.3;
+}
+
+.bb-ledger > .bb-l-dots {
+  border-bottom: 1px dotted var(--rule-strong);
+  transform: translateY(-4px);
+  min-width: 12px;
+}
+
+.bb-ledger > .bb-l-value {
+  font-family: var(--serif);
+  font-variant-numeric: tabular-nums lining-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.bb-ledger > .bb-l-total {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 6px;
+  padding: 6px 0 4px;
+  border-top: 1px solid var(--ink-2);
+  border-bottom: 3px double var(--ink-2);
+}
+
+.bb-l-total .bb-l-total-label {
+  font-weight: 600;
+}
+
+.bb-l-total .bb-l-total-value {
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.01em;
+}
+
+.bb-ledger > .bb-l-after {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+
+/* Values the user can click to change. A dotted underline says "editable"
+   without adding chrome; the user's own numbers get a pencil-blue tint. */
+.bb-editable {
+  cursor: text;
+  border-radius: 3px;
+  padding: 0 2px;
+  margin: 0 -2px;
+  text-decoration: underline dotted var(--rule-strong);
+  text-underline-offset: 3px;
+}
+
+.bb-editable:hover {
+  background: var(--paper-2);
+  text-decoration-color: var(--ink-3);
+}
+
+.bb-editable[data-source='you'] {
+  color: var(--accent);
+}
+
+.bb-editable[data-source='missing'] {
+  color: var(--warn);
+  font-style: italic;
+}
+
+.bb-edit-input {
+  width: 9ch;
+  text-align: right;
+  border: 0;
+  border-bottom: 1.5px solid var(--accent);
+  background: var(--paper-2);
+  padding: 0 2px;
+  font-family: var(--serif);
+  font-size: inherit;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+  border-radius: 2px 2px 0 0;
+}
+
+.bb-assumptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-size: 12px;
+  color: var(--ink-3);
+  margin-top: 10px;
+}
+
+.bb-assumptions span {
+  white-space: nowrap;
+}
+
+.bb-callout {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  margin-top: 10px;
+}
+
+.bb-callout svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  margin-top: 2px;
+}
+
+.bb-callout--warn {
+  color: var(--warn);
+}
+
+.bb-callout--good svg {
+  color: var(--good);
+}
+
+/* ---------- Fact list ---------- */
+
+.bb-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 16px;
+  margin: 0;
+}
+
+.bb-facts div {
+  min-width: 0;
+}
+
+.bb-facts dt {
+  font-size: 11.5px;
+  color: var(--ink-3);
+  margin: 0;
+}
+
+.bb-facts dd {
+  margin: 1px 0 0;
+  font-family: var(--serif);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums lining-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Strike-out ---------- */
+
+.bb-struck {
+  text-decoration: line-through;
+  text-decoration-color: var(--pen);
+  text-decoration-thickness: 2px;
+  text-decoration-skip-ink: none;
+}
+
+.bb-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin: 8px 0;
+}
+
+.bb-reason {
+  font-size: 12.5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--rule-strong);
+  color: var(--ink-2);
+}
+
+.bb-reason:hover,
+.bb-reason[aria-pressed='true'] {
+  border-color: var(--pen);
+  color: var(--pen);
+}
+
+.bb-line-input {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--rule-strong);
+  background: transparent;
+  padding: 5px 0;
+  outline: none;
+}
+
+.bb-line-input:focus {
+  border-bottom-color: var(--accent);
+}
+
+/* Change notes ("Price down 200 000 since 3 Oct") */
+.bb-change {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+}
+
+.bb-change svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.bb-change--down {
+  color: var(--good);
+}
+
+.bb-change--up {
+  color: var(--pen);
+}
+
+/* Toast */
+.bb-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--paper);
+  padding: 10px 14px 10px 16px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: var(--shadow);
+  z-index: 2147483647;
+  font-size: 13.5px;
+  animation: bb-rise 0.25s var(--ease);
+}
+
+.bb-toast button {
+  color: var(--paper);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@keyframes bb-rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-root *,
+  .bb-root *::before,
+  .bb-root *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
