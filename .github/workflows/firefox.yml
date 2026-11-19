@@ -1,0 +1,47 @@
+name: Firefox
+
+# Builds the Firefox add-on, lints it with Mozilla's addons-linter (web-ext lint),
+# and runs the main flows in a real Firefox against live finn.no.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  firefox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run compile
+      - run: npm test
+      - name: Build and lint the store package
+        run: |
+          npm run zip:firefox
+          npx --yes web-ext@8 lint --source-dir .output/firefox-mv3
+      - uses: browser-actions/setup-firefox@v1
+        with:
+          firefox-version: latest
+      - name: End-to-end in Firefox
+        run: |
+          npx wxt build -b firefox --mode e2e
+          npm i --no-save selenium-webdriver@4
+          node e2e/firefox.mjs
+      - name: Screenshots in the log
+        if: always()
+        run: |
+          for f in e2e/out/firefox/*.png; do
+            [ -f "$f" ] || continue
+            convert "$f" -resize 50% -quality 55 "${f%.png}.jpg"
+            echo "SHOT-BEGIN $(basename "$f")"; base64 -w0 "${f%.png}.jpg"; echo; echo "SHOT-END"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: firefox-screenshots
+          path: e2e/out/firefox/
