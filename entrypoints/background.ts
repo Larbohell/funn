@@ -28,6 +28,8 @@ const FORCE_GAP_MS = 60_000;
 
 /** A message from one of our own pages (the book), not a content script. */
 function fromExtensionPage(sender: { url?: string }): boolean {
+  // End-to-end builds let the test drive this from a page (see e2eBridge).
+  if (import.meta.env.MODE === 'e2e') return true;
   const origin = browser.runtime.getURL('/');
   return typeof sender.url === 'string' && sender.url.startsWith(origin);
 }
@@ -98,6 +100,7 @@ export default defineBackground(() => {
       lastForced = Date.now();
       return recheck(true).then(() => true);
     }
+    if (import.meta.env.MODE === 'e2e' && m.type === 'e2e-badge') return browser.action.getBadgeText({});
     return undefined;
   });
   browser.runtime.onInstalled.addListener((details) => {

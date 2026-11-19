@@ -1,4 +1,5 @@
 import { render } from 'preact';
+import { browser } from 'wxt/browser';
 import { useEffect, useState } from 'preact/hooks';
 import type { ContentScriptContext } from 'wxt/utils/content-script-context';
 import { BRAND } from '../brand';
@@ -180,7 +181,25 @@ function stripEmpty(f: ListingFacts): ListingFacts {
 
 /* ---------------- Wiring ---------------- */
 
+/**
+ * End-to-end builds only: lets a WebDriver test read storage and trigger a
+ * re-check from the page, for browsers (Firefox) where WebDriver can't drive
+ * extension pages. Compiled out of store builds.
+ */
+function e2eBridge() {
+  window.addEventListener('message', async (e) => {
+    const m = e.source === window && e.data && typeof e.data === 'object' ? (e.data as { bbE2E?: string; id?: number }) : {};
+    if (!m.bbE2E) return;
+    let data: unknown;
+    if (m.bbE2E === 'dump') data = await browser.storage.local.get(null);
+    if (m.bbE2E === 'recheck') data = await browser.runtime.sendMessage({ type: 'recheck-now' }).then(() => browser.storage.local.get('lastRecheck'), (err) => ({ error: String(err) }));
+    if (m.bbE2E === 'badge') data = await browser.runtime.sendMessage({ type: 'e2e-badge' }).catch((err) => ({ error: String(err) }));
+    window.postMessage({ bbE2EReply: m.id, data }, '*');
+  });
+}
+
 export function start(ctx: ContentScriptContext) {
+  if (import.meta.env.MODE === 'e2e') e2eBridge();
   const style = pageStyle();
   document.head.append(style);
   let current: { key: string; teardown: () => void; host: HTMLElement } | undefined;
