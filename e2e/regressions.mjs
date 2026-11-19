@@ -52,7 +52,7 @@ const bars = { nth: (i) => ui.loc('.bb-card', { host: '[data-boligbok="card"]', 
 await go(page, 'https://www.finn.no/realestate/homes/search.html?location=0.20061', 4000);
 await page.waitForTimeout(1500);
 const id2 = (await page.locator('article').nth(2).locator('a[href*=finnkode]').first().getAttribute('href')).match(/finnkode=(\d+)/)[1];
-await bars.nth(2).loc('button[aria-label="Ikke aktuell"]').click(); await page.waitForTimeout(400);
+await bars.nth(2).loc('button[aria-label="Velg bort"]').click(); await page.waitForTimeout(400);
 await ui.loc('.bb-toast button').click(); await page.waitForTimeout(400);
 console.log('1 orphan after strike-undo?', !!(await st())['listing:' + id2], 'struck attr', await page.locator('article').nth(2).getAttribute('data-bb-struck'));
 // 2 planned listing panel + incomplete total
@@ -75,7 +75,7 @@ await page.keyboard.press('Control+A'); await page.keyboard.press('Backspace'); 
 console.log('3 overrides after clearing', JSON.stringify((await st())['listing:480871289'].overrides));
 // 4 panel strike-undo on a home not in book
 await go(page, 'https://www.finn.no/realestate/homes/ad.html?finnkode=481331672', 3500);
-await P.loc('button', { hasText: 'Ikke aktuell' }).click(); await page.waitForTimeout(200);
+await P.loc('button', { hasText: 'Velg bort' }).click(); await page.waitForTimeout(200);
 await P.loc('button[type=submit]').click(); await page.waitForTimeout(400);
 await P.loc('.bb-toast button').click(); await page.waitForTimeout(400);
 console.log('4 panel orphan?', !!(await st())['listing:481331672']);

@@ -13,6 +13,20 @@ import { classifyUrl } from '../lib/finn/url';
 
 const MARK = `data-${BRAND.slug}-struck`;
 const PREFIX = 'listing:';
+const TITLED = `data-${BRAND.slug}-titled`;
+// A native tooltip so it's clear the user, not the extension, chose this.
+// Kept inline rather than importing the whole string table.
+const TITLE = { nb: 'Du valgte bort denne', en: 'You ruled this out' };
+
+function pickLocale(pref: unknown): keyof typeof TITLE {
+  if (pref === 'nb' || pref === 'en') return pref;
+  for (const l of navigator.languages ?? [navigator.language]) {
+    const p = l.toLowerCase().slice(0, 2);
+    if (p === 'nb' || p === 'no' || p === 'nn') return 'nb';
+    if (p === 'en') return 'en';
+  }
+  return 'nb';
+}
 
 /** The finnkode a link points to, if it points to a single listing. */
 export function linkedListingId(href: string): string | undefined {
@@ -62,6 +76,15 @@ export function markStruckEverywhere(): () => void {
   let struck = new Set<string>();
   const css = style();
   const marked = new Set<Element>();
+  let title = TITLE.nb;
+
+  const unmark = (el: Element) => {
+    el.removeAttribute(MARK);
+    if (el.hasAttribute(TITLED)) {
+      el.removeAttribute('title');
+      el.removeAttribute(TITLED);
+    }
+  };
 
   const scan = () => {
     const page = classifyUrl(location.href);
@@ -77,8 +100,15 @@ export function markStruckEverywhere(): () => void {
         next.add(containerOf(a, id));
       }
     }
-    for (const el of marked) if (!next.has(el)) el.removeAttribute(MARK);
-    for (const el of next) if (!el.hasAttribute(MARK)) el.setAttribute(MARK, '');
+    for (const el of marked) if (!next.has(el)) unmark(el);
+    for (const el of next) {
+      if (!el.hasAttribute(MARK)) el.setAttribute(MARK, '');
+      // Never overwrite a tooltip Finn put there itself.
+      if (!el.hasAttribute('title') || el.hasAttribute(TITLED)) {
+        el.setAttribute('title', title);
+        el.setAttribute(TITLED, '');
+      }
+    }
     marked.clear();
     for (const el of next) marked.add(el);
     if (marked.size && !css.isConnected) document.head.append(css);
@@ -91,12 +121,13 @@ export function markStruckEverywhere(): () => void {
   };
   const observer = new MutationObserver((records) => {
     // Our own attribute changes don't need another pass.
-    if (records.every((r) => r.type === 'attributes' && r.attributeName === MARK)) return;
+    if (records.every((r) => r.type === 'attributes')) return;
     schedule();
   });
 
   const load = async () => {
     const all = await browser.storage.local.get(null);
+    title = TITLE[pickLocale((all.settings as { locale?: unknown } | undefined)?.locale)];
     struck = new Set(
       Object.entries(all)
         .filter(([k, v]) => k.startsWith(PREFIX) && (v as { rejected?: unknown })?.rejected)
@@ -107,6 +138,10 @@ export function markStruckEverywhere(): () => void {
   const onChanged = (changes: Record<string, { newValue?: unknown }>, area: string) => {
     if (area !== 'local') return;
     let touched = false;
+    if (changes.settings) {
+      const next = TITLE[pickLocale((changes.settings.newValue as { locale?: unknown } | undefined)?.locale)];
+      if (next !== title) { title = next; touched = true; }
+    }
     for (const [k, c] of Object.entries(changes)) {
       if (!k.startsWith(PREFIX)) continue;
       const id = k.slice(PREFIX.length);
@@ -129,7 +164,7 @@ export function markStruckEverywhere(): () => void {
     observer.disconnect();
     browser.storage.onChanged.removeListener(onChanged);
     cancelAnimationFrame(pending);
-    for (const el of marked) el.removeAttribute(MARK);
+    for (const el of marked) unmark(el);
     css.remove();
   };
 }

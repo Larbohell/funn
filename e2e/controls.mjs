@@ -94,14 +94,14 @@ check('card: note line shows on bar', (await card(1).loc('.bb-card-note').innerT
 
 // Strike, then undo from the toast
 const id2 = await cardId(2);
-await card(2).loc('button[aria-label="Ikke aktuell"]').click();
+await card(2).loc('button[aria-label="Velg bort"]').click();
 check('card: strike', await until(async () => !!(await listing(id2))?.rejected));
 await ui.loc('.bb-toast button').click();
 check('card: toast undo restores', await until(async () => !(await listing(id2))?.rejected));
 
 // Strike, then give a reason ("Hvorfor?") by chip and by typing
 const id3 = await cardId(3);
-await card(3).loc('button[aria-label="Ikke aktuell"]').click();
+await card(3).loc('button[aria-label="Velg bort"]').click();
 await until(async () => !!(await listing(id3))?.rejected);
 await ui.loc('.bb-card--struck button.bb-link', { host: CARD, hostIndex: 3 }).click();
 await ui.loc('.bb-pop .bb-reason', { hasText: 'Pris' }).click();
@@ -117,7 +117,7 @@ check('card: restore', await until(async () => !(await listing(id3))?.rejected))
 
 // A struck line still opens the listing (title is a link)
 const id4 = await cardId(4);
-await card(4).loc('button[aria-label="Ikke aktuell"]').click();
+await card(4).loc('button[aria-label="Velg bort"]').click();
 await until(async () => !!(await listing(id4))?.rejected);
 await ui.loc('.bb-card--struck a.bb-card-struck-title', { host: CARD, hostIndex: 4 }).click();
 check('card: struck line opens the listing', await until(async () => page.url().includes(`finnkode=${id4}`), 8000), page.url());
@@ -144,9 +144,11 @@ if (unitHref) {
   const unit = unitHref.match(/(\d{6,})/)[1];
   await strikeId(unit);
   check('elsewhere: struck project unit is marked live', await until(async () => (await page.locator(MARKED).count()) > 0, 3000));
+  check('elsewhere: marked unit says the user ruled it out', ((await page.locator(MARKED).first().getAttribute('title')) ?? '').startsWith('Du valgte bort'));
   check('elsewhere: marked unit is still a link', (await page.locator(`${MARKED} a[href*="${unit}"], a${MARKED}[href*="${unit}"]`).count()) > 0);
   await strikeId(unit, false);
   check('elsewhere: restoring unmarks it', await until(async () => (await page.locator(MARKED).count()) === 0, 3000));
+  check('elsewhere: restoring drops the tooltip', (await page.locator('[data-boligbok-titled]').count()) === 0);
 } else check('elsewhere: project page lists units', false, 'no unit links found');
 // Finn's front page (recommendations).
 await go('https://www.finn.no/');

@@ -183,7 +183,7 @@ try {
     const b2 = await bars[2].getShadowRoot();
     await driver.executeScript('arguments[0].scrollIntoView({block:"center"})', bars[2]);
     await sleep(300);
-    await (await b2.findElement(By.css('button[aria-label="Ikke aktuell"]'))).click();
+    await (await b2.findElement(By.css('button[aria-label="Velg bort"]'))).click();
     await sleep(800);
     const struck = await driver.executeScript('return document.querySelectorAll("article[data-bb-struck]").length');
     const fold = await driver.executeScript('const a = document.querySelector("article[data-bb-struck]"); return a && Math.round(a.getBoundingClientRect().height)');

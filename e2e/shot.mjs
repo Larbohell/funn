@@ -60,7 +60,7 @@ await page.keyboard.type('Fin utsikt, men sjekk støy fra veien');
 await page.waitForTimeout(900);
 await page.screenshot({ path: `${out}/search-note.png` });
 await page.keyboard.press('Escape');
-await bars.nth(2).loc('button[aria-label="Ikke aktuell"]').click();
+await bars.nth(2).loc('button[aria-label="Velg bort"]').click();
 await page.waitForTimeout(500);
 await bars.nth(1).scrollIntoViewIfNeeded();
 await page.mouse.wheel(0, 300);
