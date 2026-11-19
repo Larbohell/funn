@@ -61,6 +61,8 @@ console.log('2 planned total:', await P.evaluate((h) => h.shadowRoot.querySelect
 // 3 editable no-op
 await go(page, 'https://www.finn.no/realestate/homes/ad.html?finnkode=480871289', 3500);
 await P.locator('button.bb-mark', { hasText: 'Kanskje' }).click(); await page.waitForTimeout(300);
+// The cost ledger is folded under "Slik er det regnet" since the design pass.
+if (!(await P.locator('button.bb-editable[title^="Pris du regner med"]').count())) { await P.locator('button', { hasText: 'Slik er det regnet' }).click(); await page.waitForTimeout(300); }
 await P.locator('button.bb-editable[title^="Pris du regner med"]').click(); await page.waitForTimeout(200);
 await P.locator('textarea').click(); await page.waitForTimeout(300);
 console.log('3 overrides after click-away', JSON.stringify((await st())['listing:480871289'].overrides));

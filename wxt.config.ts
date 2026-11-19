@@ -7,6 +7,8 @@ export default defineConfig({
   entrypointsDir: 'entrypoints',
   publicDir: 'public',
   manifestVersion: 3,
+  // AMO reviews the sources zip; leave out store art and test harnesses.
+  zip: { excludeSources: ['store/**', 'e2e/**', '.github/**'] },
   vite: () => ({
     plugins: [preact()],
   }),

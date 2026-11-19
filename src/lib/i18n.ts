@@ -156,6 +156,11 @@ const STRINGS = {
   settings: ['Innstillinger', 'Settings'],
   tagline: ['Din private notatbok for boligjakten', 'Your private notebook for the home hunt'],
   emptyTitle: ['Boken er tom', 'Your book is empty'],
+  welcomeTitle: ['Velkommen til {app}', 'Welcome to {app}'],
+  pinTip: [
+    'Tips: fest {app} til verktøylinjen via utvidelsesknappen (puslespillbiten) øverst i nettleseren, så er boken ett klikk unna.',
+    'Tip: pin {app} to the toolbar from the extensions button (the puzzle piece) at the top of the browser, so the book is one click away.',
+  ],
   emptyBody: [
     'Gå til en bolig på finn.no og merk den, skriv et notat eller stryk den. Den havner her, med pris, månedskostnad og notatene dine.',
     'Open a home on finn.no and tag it, write a note or strike it. It lands here, with price, monthly cost and your notes.',

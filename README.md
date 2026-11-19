@@ -11,6 +11,21 @@ Everything is stored in `browser.storage.local`. Nothing is sent anywhere; the e
 
 The product name lives in `src/brand.ts` (plus `public/_locales/*/messages.json` for store text).
 
+## Install from source
+
+Needs Node 22 or newer.
+
+```sh
+npm install
+npm run build            # Chrome, Edge, Brave: .output/chrome-mv3
+npm run build:firefox    # Firefox 128+: .output/firefox-mv3
+```
+
+- **Chrome**: open `chrome://extensions`, turn on Developer mode, click "Load unpacked" and pick `.output/chrome-mv3`.
+- **Firefox**: open `about:debugging#/runtime/this-firefox`, click "Load Temporary Add-on" and pick `.output/firefox-mv3/manifest.json` (it stays until Firefox restarts; a permanent install needs the signed store version).
+
+The book opens by itself after install. Pin the toolbar icon to get back to it.
+
 ## Develop
 
 ```sh
@@ -54,4 +69,15 @@ Listing URLs keep the section they were seen in (`project`, `lettingsexternal` a
 
 ## Browsers
 
-Chrome and Firefox (MV3) build from the same code. Firefox treats site access as optional, so the book asks for it when it's missing. Safari can be added later with `xcrun safari-web-extension-converter` on the Chrome build.
+Chrome and Firefox (MV3) build from the same code. Firefox treats site access as optional, so the book asks for it when it's missing. Safari can be added later with `xcrun safari-web-extension-converter` on the Chrome build (needs a Mac, Xcode and an Apple developer account).
+
+The `Firefox` GitHub Actions workflow (`.github/workflows/firefox.yml`) runs on every push to main: type check, unit tests, the store package through Mozilla's `web-ext lint`, and `e2e/firefox.mjs`, which installs the e2e build in a real Firefox and runs the main flows against live finn.no (panel, tags, notes, card bars, striking out, rentals, the background re-check). Firefox's WebDriver can't drive extension pages, so in e2e builds only, the content script answers storage and re-check requests from the page (`e2eBridge` in `src/content/main.tsx`); store builds compile it out.
+
+## Publishing
+
+Version: `package.json` (`1.0.0`). Listing texts, screenshots, promo tiles and answers for the store forms are in [`store/`](store/README.md); the privacy policy is [`PRIVACY.md`](PRIVACY.md).
+
+```sh
+npm run zip            # Chrome Web Store upload
+npm run zip:firefox    # AMO upload, plus the sources zip AMO asks for
+```

@@ -1,4 +1,8 @@
 {
-  "extName": { "message": "Boligbok" },
-  "extDescription": { "message": "A private notebook for house hunting on finn.no: notes, tags, monthly cost and side-by-side comparison. Everything stays in your browser." }
+  "extName": {
+    "message": "Boligbok"
+  },
+  "extDescription": {
+    "message": "A private notebook for house hunting on finn.no: notes, tags, monthly cost and comparison. Everything stays in your browser."
+  }
 }

@@ -410,10 +410,13 @@ function HomeRowImpl(props: RowProps) {
   );
 }
 
+/** Opened right after install (the background opens `#welcome`). */
+const firstRun = location.hash === '#welcome';
+
 function Empty({ kind }: { kind: ListingKind }) {
   return (
     <section class="bb-empty">
-      <h2 class="bb-serif">{t('emptyTitle')}</h2>
+      <h2 class="bb-serif">{t(firstRun ? 'welcomeTitle' : 'emptyTitle')}</h2>
       <p>{t('emptyBody')}</p>
       <ol class="bb-steps">
         <li>{t('emptyStep1')}</li>
@@ -435,6 +438,7 @@ function Empty({ kind }: { kind: ListingKind }) {
           {t('setUpFinancing')}
         </button>
       </p>
+      {firstRun && <p class="bb-small bb-muted bb-pin-tip">{t('pinTip')}</p>}
     </section>
   );
 }
