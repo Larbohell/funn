@@ -4,7 +4,7 @@
 
 Boligbok is a browser extension that adds a private notebook to home listings on finn.no.
 
-**What it stores.** The homes you tag, note or strike out, the facts Boligbok reads from those listings (address, price, costs, area, viewing times and similar), your notes and tags, your loan settings and loan offers, and your display preferences. All of it is stored in your browser's own extension storage (`storage.local`) on your computer.
+**What it stores.** The homes you tag, write notes on or mark not for me, the facts Boligbok reads from those listings (address, price, costs, area, viewing times and similar), your notes and tags, your loan settings and loan offers, and your display preferences. All of it is stored in your browser's own extension storage (`storage.local`) on your computer.
 
 **What it sends.** Nothing. Boligbok has no server, no account, no analytics, no tracking and no ads. It never sends your data to the developer or to anyone else, and it does not sell or share data.
 
@@ -26,7 +26,7 @@ Boligbok is not affiliated with FINN.no AS.
 
 Boligbok er en nettleserutvidelse som legger en privat notatbok til boligannonser på finn.no.
 
-**Hva den lagrer.** Boligene du merker, skriver notat om eller stryker, fakta Boligbok leser fra annonsene (adresse, pris, kostnader, areal, visninger og lignende), notatene og merkelappene dine, låneoppsettet og lånetilbudene dine, og visningsvalgene dine. Alt lagres i nettleserens egen lagring for utvidelser (`storage.local`) på din datamaskin.
+**Hva den lagrer.** Boligene du merker, skriver notat om eller markerer som ikke aktuelle, fakta Boligbok leser fra annonsene (adresse, pris, kostnader, areal, visninger og lignende), notatene og merkelappene dine, låneoppsettet og lånetilbudene dine, og visningsvalgene dine. Alt lagres i nettleserens egen lagring for utvidelser (`storage.local`) på din datamaskin.
 
 **Hva den sender.** Ingenting. Boligbok har ingen server, ingen konto, ingen analyse, ingen sporing og ingen reklame. Dataene dine sendes aldri til utvikleren eller noen andre, og de selges eller deles ikke.
 

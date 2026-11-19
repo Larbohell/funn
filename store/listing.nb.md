@@ -11,7 +11,7 @@ PÅ HVER ANNONSE
 Et panel til høyre viser hva boligen faktisk koster deg i måneden, med et notat som lagres mens du skriver, merkelapper som «Sterk kandidat» og «Kanskje» (eller dine egne), neste visning som kalenderfil, og en «Ikke aktuell»-knapp med plass til hvorfor.
 
 I SØKERESULTATENE
-Merk, skriv notat eller stryk boliger rett fra kortene. Boliger du har strøket, legger seg som en tynn linje i senere søk, eller forsvinner helt om du vil, og du kan alltid angre.
+Merk boliger, skriv notat eller marker dem som ikke aktuelle rett fra kortene. Boliger som ikke er aktuelle, legger seg som en tynn linje i senere søk, eller forsvinner helt om du vil, og du kan alltid angre.
 
 HVA DEN KOSTER I MÅNEDEN
 For kjøp: lånet ut fra egenkapital, rente, nedbetalingstid og gebyrer, pluss felleskostnader, kommunale avgifter, eiendomsskatt og rentefradrag, med egenkapitalkravet på 10 % i bakhodet. For leie: husleie og løpende kostnader, pluss depositum og første måned når du flytter inn. Klikk på et tall for å sette inn ditt eget.
