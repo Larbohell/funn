@@ -279,6 +279,11 @@ function Popover(props: { pop: Pop; onClose: () => void; children: preact.Compon
     setPos({ top, left });
   };
   useLayoutEffect(place, [props.pop]);
+  // Escape hands focus back to the button that opened the sheet.
+  const closeToAnchor = () => {
+    (props.pop.anchor as HTMLElement).focus?.({ preventScroll: true });
+    props.onClose();
+  };
   // Put the cursor where the user will type, once the sheet is in place.
   const placed = !!pos;
   useLayoutEffect(() => {
@@ -286,7 +291,7 @@ function Popover(props: { pop: Pop; onClose: () => void; children: preact.Compon
   }, [placed, props.pop.kind, props.pop.slot.id]);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && props.onClose();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeToAnchor();
     const onDown = (e: MouseEvent) => {
       const path = e.composedPath();
       if (ref.current && !path.includes(ref.current) && !path.some((n) => (n as HTMLElement).dataset?.boligbok === 'card')) props.onClose();
@@ -309,7 +314,7 @@ function Popover(props: { pop: Pop; onClose: () => void; children: preact.Compon
     <div
       ref={ref}
       class={`bb-pop bb-pop--${props.pop.kind}`}
-      onKeyDown={(e) => e.key === 'Escape' && props.onClose()}
+      onKeyDown={(e) => e.key === 'Escape' && closeToAnchor()}
       role="dialog"
       style={pos ? { top: `${pos.top}px`, left: `${pos.left}px` } : { opacity: 0, top: 0, left: 0 }}
     >

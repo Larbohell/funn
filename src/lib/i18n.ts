@@ -32,8 +32,8 @@ const STRINGS = {
   removeFromBook: ['Fjern fra boken', 'Remove from book'],
   removedFromBook: ['Fjernet fra boken', 'Removed from your book'],
   notInBookYet: [
-    'Ikke i boken ennå. Merk, skriv eller stryk, så husker {app} den. Alt lagres bare i denne nettleseren.',
-    'Not in your book yet. Tag it, write a note or strike it and {app} remembers it. Everything stays in this browser.',
+    'Merk den, skriv et notat eller stryk den, så husker {app} boligen. Alt blir i denne nettleseren.',
+    'Tag it, write a note or strike it out and {app} keeps it in your book. Nothing leaves this browser.',
   ],
 
   // Tags
@@ -312,6 +312,16 @@ const STRINGS = {
     'Looks for price changes and whether a home is sold or rented. Reads one listing at a time, only for homes in your book.',
   ],
   tracking: ['Følg med', 'Tracking'],
+  howItAddsUp: ['Slik er det regnet', 'How it adds up'],
+  perMonthWord: ['i måneden', 'a month'],
+  afterTaxShort: ['{amount} etter rentefradrag', '{amount} after interest deduction'],
+  depositLine: ['Depositum {amount}', 'Deposit {amount}'],
+  vsCheapestMonthly: ['+{amount} i mnd.', '+{amount} a month'],
+  sameForAll: ['Lik for alle', 'Same for all'],
+  groupCost: ['Kostnad', 'Cost'],
+  groupHome: ['Boligen', 'The home'],
+  groupYours: ['Ditt', 'Yours'],
+  cheapestOffer: ['Billigst over lånetiden', 'Cheapest over the loan'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type StringKey = keyof typeof STRINGS;

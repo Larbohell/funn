@@ -84,10 +84,12 @@ export function App() {
     <div class="bb-root bb-app">
       <header class="bb-mast">
         <div class="bb-mast-inner">
-          <a class="bb-wordmark" href="#homes">
-            {BRAND.name}
-            <span class="bb-tagline">{t('tagline')}</span>
-          </a>
+          <h1 class="bb-wordmark-h">
+            <a class="bb-wordmark" href="#homes">
+              {BRAND.name}
+              <span class="bb-tagline">{t('tagline')}</span>
+            </a>
+          </h1>
           <nav class="bb-nav" aria-label={BRAND.name}>
             {nav.map(([v, label]) => (
               <a key={v} href={`#${v}`} aria-current={route.view === v ? 'page' : undefined} onClick={(e) => (e.preventDefault(), go(v, v === 'compare' ? selected : []))}>
@@ -111,7 +113,7 @@ export function App() {
           </div>
         )}
         {route.view === 'homes' && <Changes book={book} settings={settings} />}
-        {route.view === 'homes' && (
+        {route.view === 'homes' && book.size > 0 && (
           <div class="bb-kind" role="tablist" aria-label={`${t('buy')} / ${t('rent')}`}>
             {(['buy', 'rent'] as const).map((k) => (
               <button

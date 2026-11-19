@@ -11,8 +11,8 @@
   --paper-2: #f3eee3;
   --paper-3: #ebe4d5;
   --ink: #1f2a2e;
-  --ink-2: #4a565b;
-  --ink-3: #79848a;
+  --ink-2: #3f4a4f;
+  --ink-3: #5f6a6f;
   --rule: #e4ddcf;
   --rule-strong: #cbc1ad;
   --accent: #2f5d50;
@@ -41,15 +41,18 @@
   color-scheme: light;
 }
 
+/* Dark tokens. The book follows the system; UI injected into finn.no
+   follows the page it sits on (main.tsx adds .bb-dark only when Finn's own
+   background is dark), so a card bar never ends up as pale ink on white. */
 @media (prefers-color-scheme: dark) {
-  .bb-root,
-  :root.bb-page {
+  :root.bb-page,
+  :root.bb-page .bb-root {
     --paper: #1c201f;
     --paper-2: #252a28;
     --paper-3: #2e3431;
     --ink: #ece6da;
     --ink-2: #bdb6a9;
-    --ink-3: #8c877d;
+    --ink-3: #9d978c;
     --rule: #353c39;
     --rule-strong: #4a524e;
     --accent: #86bba7;
@@ -68,6 +71,32 @@
     --hl-grey: rgba(170, 170, 170, 0.28);
     color-scheme: dark;
   }
+}
+
+.bb-root.bb-dark {
+  --paper: #1c201f;
+  --paper-2: #252a28;
+  --paper-3: #2e3431;
+  --ink: #ece6da;
+  --ink-2: #bdb6a9;
+  --ink-3: #9d978c;
+  --rule: #353c39;
+  --rule-strong: #4a524e;
+  --accent: #86bba7;
+  --accent-2: #a2cfbe;
+  --accent-ink: #14201b;
+  --pen: #ec806a;
+  --pen-soft: rgba(236, 128, 106, 0.1);
+  --warn: #e3b25a;
+  --good: #8fcf8a;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 30px rgba(0, 0, 0, 0.35);
+  --hl-green: rgba(110, 190, 100, 0.38);
+  --hl-yellow: rgba(240, 200, 50, 0.38);
+  --hl-blue: rgba(100, 165, 235, 0.38);
+  --hl-pink: rgba(240, 120, 160, 0.38);
+  --hl-orange: rgba(250, 145, 70, 0.4);
+  --hl-grey: rgba(170, 170, 170, 0.28);
+  color-scheme: dark;
 }
 
 .bb-root {
@@ -106,6 +135,13 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-radius: 2px;
+}
+
+/* Text fields are written on a ruled line; focus darkens the line instead of
+   drawing a box around it. */
+.bb-root input:not([type='checkbox']):not([type='radio']):focus-visible,
+.bb-root textarea:focus-visible {
+  outline: none;
 }
 
 .bb-num {
@@ -230,12 +266,15 @@
 .bb-mark {
   --hl: var(--hl-yellow);
   display: inline;
-  padding: 0.05em 0.35em;
-  margin: 0 -0.1em;
-  border-radius: 0.7em 0.25em 0.8em 0.3em / 0.35em 0.8em 0.3em 0.7em;
-  background-image: linear-gradient(100deg, transparent 0, var(--hl) 0.2em, var(--hl) calc(100% - 0.25em), transparent 100%);
+  padding: 0.1em 0.42em 0.06em;
+  margin: 0 -0.12em;
+  /* A chisel-tip stroke: ragged, slightly slanted ends and a band that sits
+     low on the word, never a full rounded box. */
+  border-radius: 0.2em 0.7em 0.25em 0.8em / 0.7em 0.25em 0.8em 0.3em;
+  background-image: linear-gradient(97deg, transparent 0.05em, var(--hl) 0.32em, var(--hl) calc(100% - 0.42em), transparent calc(100% - 0.06em));
   background-repeat: no-repeat;
-  background-size: 100% 100%;
+  background-size: 100% 76%;
+  background-position: 0 72%;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
   color: var(--ink);
@@ -274,8 +313,8 @@
 }
 
 .bb-tagpick .bb-mark[aria-pressed='true'] {
-  background-size: 100% 100%;
-  background-position: 0 0;
+  background-size: 100% 76%;
+  background-position: 0 72%;
 }
 
 .bb-tagpick .bb-mark[aria-pressed='true']::after {
@@ -322,6 +361,7 @@
 
 .bb-tag-new input:focus {
   border-bottom-color: var(--accent);
+  box-shadow: 0 1px 0 var(--accent);
 }
 
 .bb-swatches {
@@ -572,22 +612,32 @@
 .bb-reasons {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 6px;
-  margin: 8px 0;
+  gap: 2px 6px;
+  margin: 6px 0 8px -6px;
 }
 
+/* Reasons are words on the page; picking one circles it in red pen. */
 .bb-reason {
-  font-size: 12.5px;
-  padding: 3px 8px;
-  border-radius: 999px;
-  border: 1px solid var(--rule-strong);
+  font-size: 13px;
+  padding: 3px 7px;
   color: var(--ink-2);
+  border: 1.5px solid transparent;
+  border-radius: 52% 46% 55% 44% / 62% 50% 56% 46%;
+  text-decoration: underline dotted var(--rule-strong);
+  text-underline-offset: 4px;
+  transition: color 0.15s var(--ease), border-color 0.15s var(--ease), transform 0.2s var(--ease);
 }
 
-.bb-reason:hover,
-.bb-reason[aria-pressed='true'] {
-  border-color: var(--pen);
+.bb-reason:hover {
   color: var(--pen);
+  text-decoration-color: currentColor;
+}
+
+.bb-reason[aria-pressed='true'] {
+  color: var(--pen);
+  border-color: var(--pen);
+  text-decoration: none;
+  transform: rotate(-2.5deg);
 }
 
 .bb-line-input {
@@ -601,6 +651,7 @@
 
 .bb-line-input:focus {
   border-bottom-color: var(--accent);
+  box-shadow: 0 1px 0 var(--accent);
 }
 
 /* Change notes ("Price down 200 000 since 3 Oct") */

@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, ExternalLink, House, KeyRound, Search, Trash2, Undo
 import { Component } from 'preact';
 import { useCallback, useMemo, useRef, useState, useEffect } from 'preact/hooks';
 import { monthlyCost, pricePerSqm, type MonthlyCost } from '../lib/cost';
-import { amount, date, kr, sqm, weekdayTime } from '../lib/format';
+import { amount, date, kr, placeLine, sqm, weekdayTime } from '../lib/format';
 import { t, tn } from '../lib/i18n';
 import { saveSettings } from '../lib/store';
 import { priceTrend } from '../lib/tracking';
@@ -269,14 +269,23 @@ function HomeRowImpl(props: RowProps) {
   const f = l.facts;
   const [editing, setEditing] = useState<'note' | 'tags' | null>(null);
   const trend = priceTrend(l);
-  const place = [f.localArea, f.city].filter((x, i, a) => x && a.indexOf(x) === i).join(', ');
+  const place = placeLine(f.localArea, f.city);
   const tagCell = useRef<HTMLTableCellElement>(null);
 
   useEffect(() => {
     if (editing !== 'tags') return;
     const close = (e: MouseEvent) => !tagCell.current?.contains(e.target as Node) && setEditing(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setEditing(null);
+      tagCell.current?.querySelector<HTMLElement>('.bb-cell-btn')?.focus();
+    };
     document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', onKey);
+    };
   }, [editing]);
 
   return (

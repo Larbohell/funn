@@ -24,7 +24,7 @@ npm run build:firefox  # .output/firefox-mv3
 npm run zip && npm run zip:firefox   # store packages
 ```
 
-`npm run build:e2e && node e2e/shot.mjs` loads the built extension (the e2e build uses open shadow roots so Playwright can reach our UI; store builds use closed ones) in Chromium against live finn.no, clicks through the main flows and writes screenshots to `e2e/out/`.
+`npm run build:e2e && node e2e/shot.mjs` loads the built extension (the e2e build uses open shadow roots so Playwright can reach our UI; store builds use closed ones) in Chromium against live finn.no, clicks through the main flows and writes screenshots to `e2e/out/`. `node e2e/review.mjs [nb|en] [light|dark]` (on the same build) captures every surface and state (panel, card bars, popovers, struck and tucked-away states, the book's views, empty states) at 2x for design review, in `e2e/out/review/`.
 
 ## How it reads Finn
 

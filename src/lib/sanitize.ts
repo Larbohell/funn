@@ -264,6 +264,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     showCardCost: bool(s.showCardCost, d.showCardCost),
     autoCheck: bool(s.autoCheck, d.autoCheck),
     panelOpen: bool(s.panelOpen, d.panelOpen),
+    ledgerOpen: bool(s.ledgerOpen, d.ledgerOpen),
     tags: tagDefs(s.tags) ?? d.tags,
   };
 }

@@ -52,3 +52,23 @@ export function parseInput(s: string): number | undefined {
   const n = Number(t);
   return Number.isFinite(n) ? n : undefined;
 }
+
+/** Finn sometimes ships neighbourhoods in capitals ("EVJE/SANDVIKA"). */
+function tidyPlace(s: string): string {
+  if (s !== s.toLocaleUpperCase('nb') || !/\p{Lu}{3}/u.test(s)) return s;
+  return s.toLocaleLowerCase('nb').replace(/(^|[\s/-])(\p{L})/gu, (_, sep, c) => sep + c.toLocaleUpperCase('nb'));
+}
+
+/** "Juvik, Kleppestø": distinct, tidied place names. */
+export function placeLine(...parts: (string | undefined | null)[]): string {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const p of parts) {
+    if (!p) continue;
+    const v = tidyPlace(p.trim());
+    if (!v || seen.has(v.toLowerCase())) continue;
+    seen.add(v.toLowerCase());
+    out.push(v);
+  }
+  return out.join(', ');
+}

@@ -1,6 +1,6 @@
 import { Plus, Check } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../lib/i18n';
 import { amount, parseInput } from '../lib/format';
 import type { TagColor, TagDef } from '../lib/types';
@@ -55,7 +55,7 @@ export function TagPicker(props: {
   const [label, setLabel] = useState('');
   const [color, setColor] = useState<TagColor>('blue');
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (adding) input.current?.focus();
   }, [adding]);
 

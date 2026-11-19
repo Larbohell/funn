@@ -1,8 +1,8 @@
-import { BookOpen, CalendarPlus, PanelRightClose, TrendingDown, TrendingUp, Undo2, X } from 'lucide-preact';
+import { BookOpen, CalendarPlus, ChevronRight, PanelRightClose, TriangleAlert, TrendingDown, TrendingUp, Undo2, X } from 'lucide-preact';
 import { useEffect, useState } from 'preact/hooks';
 import { BRAND } from '../brand';
 import { monthlyCost, pricePerSqm } from '../lib/cost';
-import { amount, date, kr, sqm, weekdayTime } from '../lib/format';
+import { amount, date, kr, placeLine, sqm, weekdayTime } from '../lib/format';
 import { t, type StringKey } from '../lib/i18n';
 import { saveSettings, type ListingContext } from '../lib/store';
 import { priceTrend } from '../lib/tracking';
@@ -73,7 +73,8 @@ export function Panel({ ctx, settings }: { ctx: ListingContext; settings: Settin
   const ppsqm = pricePerSqm(cost, facts);
   const viewing = nextViewing(facts.viewings);
   const trend = listing ? priceTrend(listing) : undefined;
-  const place = [facts.localArea, facts.city].filter((x, i, a) => x && a.indexOf(x) === i).join(', ');
+  const place = placeLine(facts.localArea, facts.city);
+  const ledgerOpen = settings.ledgerOpen || cost.incomplete;
 
   const doStrike = async (reason?: string) => {
     setStriking(false);
@@ -110,9 +111,7 @@ export function Panel({ ctx, settings }: { ctx: ListingContext; settings: Settin
               {t('restore')}
             </button>
           </section>
-        ) : (
-          !listing && <p class="bb-p-intro">{t('notInBookYet')}</p>
-        )}
+        ) : null}
 
         {trend && (
           <section class="bb-p-sec">
@@ -127,54 +126,36 @@ export function Panel({ ctx, settings }: { ctx: ListingContext; settings: Settin
           </section>
         )}
 
-        <section class="bb-p-sec">
-          <h3 class="bb-h">{t('tags')}</h3>
-          <TagPicker
-            tags={settings.tags}
-            selected={listing?.tags ?? []}
-            onToggle={(id) => act.toggleTag(ctx, id)}
-            onCreate={async (tag) => {
-              await act.createTag(tag);
-              await act.toggleTag(ctx, tag.id);
-            }}
-          />
-        </section>
-
-        <section class="bb-p-sec">
-          <h3 class="bb-h">{t('note')}</h3>
-          <NoteField value={listing?.note ?? ''} onSave={(note) => (listing || note) && act.setNote(ctx, note)} />
-        </section>
-
-        <section class="bb-p-sec">
-          <h3 class="bb-h">
-            {t('monthlyCost')}
-            <small>{t('clickNumbers')}</small>
-          </h3>
-          <CostLedger
-            kind={ctx.kind}
-            facts={facts}
-            overrides={overrides}
-            settings={settings}
-            onOverride={(p) => act.setOverrides(ctx, p)}
-            onSettings={(p) => saveSettings(p)}
-          />
-        </section>
-
-        <section class="bb-p-sec">
-          <h3 class="bb-h">{t('facts')}</h3>
-          <dl class="bb-facts">
-            {facts.area != null && <Fact label={t('area')} value={sqm(facts.area)} />}
-            {ppsqm != null && <Fact label={t(ctx.kind === 'rent' ? 'rentPerSqm' : 'pricePerSqm')} value={kr(ppsqm, { round: ctx.kind === 'rent' ? 1 : 100 })} />}
-            {facts.bedrooms != null && <Fact label={t('bedrooms')} value={amount(facts.bedrooms)} />}
-            {facts.propertyType && <Fact label={t('propertyType')} value={facts.propertyType} />}
-            {facts.constructionYear != null && <Fact label={t('built')} value={String(facts.constructionYear)} />}
-            {facts.ownershipType && <Fact label={t('ownership')} value={facts.ownershipType} />}
-            {facts.sharedDebt != null && facts.sharedDebt > 0 && <Fact label={t('sharedDebt')} value={kr(facts.sharedDebt)} />}
-            {facts.energyLabel && <Fact label={t('energy')} value={facts.energyLabel} />}
-            {facts.availableFrom && <Fact label={t('availableFrom')} value={date(facts.availableFrom)} />}
-            {facts.furnishing && <Fact label={t('furnishing')} value={facts.furnishing} />}
-            {facts.petsAllowed != null && <Fact label={t('pets')} value={t(facts.petsAllowed ? 'yes' : 'no')} />}
-          </dl>
+        <section class="bb-p-sec bb-p-sum" aria-label={t('monthlyCost')}>
+          {cost.incomplete ? (
+            <p class="bb-callout bb-callout--warn">{t(ctx.kind === 'rent' ? 'missingRent' : 'missingPrice')}</p>
+          ) : (
+            <>
+              <p class="bb-sum-figure">
+                <span class="bb-sum-amount bb-serif bb-num">{kr(cost.monthly, { round: 10 })}</span>
+                <span class="bb-sum-unit">{t('perMonthWord')}</span>
+              </p>
+              <p class="bb-sum-sub bb-num">
+                {[
+                  cost.kind === 'buy'
+                    ? t('afterTaxShort', { amount: kr(cost.monthlyAfterTax, { round: 10 }) })
+                    : cost.deposit > 0
+                      ? t('depositLine', { amount: kr(cost.deposit) })
+                      : null,
+                  facts.area != null ? sqm(facts.area) : null,
+                  ppsqm != null ? `${kr(ppsqm, { round: ctx.kind === 'rent' ? 1 : 100 })}/m²` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+              {cost.kind === 'buy' && cost.equityShortfall > 0 && (
+                <p class="bb-callout bb-callout--warn">
+                  <TriangleAlert aria-hidden="true" />
+                  <span>{t('equityShort', { amount: kr(cost.equityShortfall) })}</span>
+                </p>
+              )}
+            </>
+          )}
           {viewing && (
             <div class="bb-viewing">
               <div>
@@ -204,6 +185,71 @@ export function Panel({ ctx, settings }: { ctx: ListingContext; settings: Settin
               </button>
             </div>
           )}
+        </section>
+
+        <section class="bb-p-sec">
+          <h3 class="bb-h">{t('tags')}</h3>
+          <TagPicker
+            tags={settings.tags}
+            selected={listing?.tags ?? []}
+            onToggle={(id) => act.toggleTag(ctx, id)}
+            onCreate={async (tag) => {
+              await act.createTag(tag);
+              await act.toggleTag(ctx, tag.id);
+            }}
+          />
+          {!listing && <p class="bb-hint">{t('notInBookYet')}</p>}
+        </section>
+
+        <section class="bb-p-sec">
+          <h3 class="bb-h">{t('note')}</h3>
+          <NoteField value={listing?.note ?? ''} onSave={(note) => (listing || note) && act.setNote(ctx, note)} />
+        </section>
+
+        <section class="bb-p-sec">
+          <h3 class="bb-h">
+            <button
+              type="button"
+              class="bb-disclose"
+              aria-expanded={ledgerOpen}
+              aria-controls="bb-ledger"
+              onClick={() => saveSettings({ ledgerOpen: !settings.ledgerOpen })}
+              disabled={cost.incomplete}
+            >
+              <ChevronRight aria-hidden="true" />
+              {t('howItAddsUp')}
+            </button>
+            {ledgerOpen && <small>{t('clickNumbers')}</small>}
+          </h3>
+          {ledgerOpen && (
+            <div id="bb-ledger">
+            <CostLedger
+              kind={ctx.kind}
+              facts={facts}
+              overrides={overrides}
+              settings={settings}
+              onOverride={(p) => act.setOverrides(ctx, p)}
+              onSettings={(p) => saveSettings(p)}
+            />
+            </div>
+          )}
+        </section>
+
+        <section class="bb-p-sec">
+          <h3 class="bb-h">{t('facts')}</h3>
+          <dl class="bb-facts">
+            {cost.kind === 'buy' && facts.askingPrice != null && <Fact label={t('askingPrice')} value={kr(facts.askingPrice)} />}
+            {facts.rooms != null && <Fact label={t('rooms')} value={amount(facts.rooms)} />}
+            {facts.bedrooms != null && <Fact label={t('bedrooms')} value={amount(facts.bedrooms)} />}
+            {facts.propertyType && <Fact label={t('propertyType')} value={facts.propertyType} />}
+            {facts.constructionYear != null && <Fact label={t('built')} value={String(facts.constructionYear)} />}
+            {facts.ownershipType && <Fact label={t('ownership')} value={facts.ownershipType} />}
+            {facts.sharedDebt != null && facts.sharedDebt > 0 && <Fact label={t('sharedDebt')} value={kr(facts.sharedDebt)} />}
+            {facts.energyLabel && <Fact label={t('energy')} value={facts.energyLabel} />}
+            {facts.availableFrom && <Fact label={t('availableFrom')} value={date(facts.availableFrom)} />}
+            {facts.furnishing && <Fact label={t('furnishing')} value={facts.furnishing} />}
+            {facts.petsAllowed != null && <Fact label={t('pets')} value={t(facts.petsAllowed ? 'yes' : 'no')} />}
+          </dl>
         </section>
 
         {listing && listing.changes.length > 0 && (

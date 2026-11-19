@@ -18,6 +18,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showCardCost: true,
   autoCheck: true,
   panelOpen: true,
+  ledgerOpen: false,
   tags: DEFAULT_TAGS,
 };
 

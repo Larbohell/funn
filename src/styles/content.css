@@ -105,13 +105,94 @@
   flex: 1;
 }
 
-.bb-p-intro {
+/* The answer first: what this home costs a month, in the ink of a ledger
+   total, before any of the workings. */
+.bb-p-sum {
+  padding-top: 16px;
+}
+
+.bb-sum-figure {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   margin: 0;
-  padding: 12px 18px;
-  font-size: 12.5px;
+}
+
+.bb-sum-amount {
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+}
+
+.bb-sum-unit {
+  font-size: 13px;
   color: var(--ink-2);
+}
+
+.bb-sum-sub {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.bb-p-sum .bb-viewing {
+  margin-top: 12px;
+}
+
+.bb-hint {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+
+.bb-h:has(> .bb-disclose[aria-expanded='false']) {
+  margin-bottom: 0;
+}
+
+/* "How it adds up": a heading that folds the ledger in and out. */
+.bb-disclose {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: -4px;
+  padding: 2px 4px 2px 2px;
+  border-radius: 4px;
+  font-family: var(--serif);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.bb-disclose:hover:not(:disabled) {
   background: var(--paper-2);
-  border-bottom: 1px solid var(--rule);
+}
+
+.bb-disclose:disabled {
+  cursor: default;
+}
+
+.bb-disclose svg {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-3);
+  transition: transform 0.2s var(--ease);
+}
+
+.bb-disclose[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+
+#bb-ledger {
+  margin-top: 6px;
+  animation: bb-unfold 0.22s var(--ease);
+}
+
+@keyframes bb-unfold {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
 }
 
 .bb-p-sec {
@@ -373,6 +454,12 @@
   border-radius: 8px;
   box-shadow: var(--shadow);
   animation: bb-pop 0.16s var(--ease);
+}
+
+.bb-pop--tags {
+  width: max-content;
+  min-width: 220px;
+  max-width: 380px;
 }
 
 .bb-pop--note {

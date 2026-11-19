@@ -84,6 +84,11 @@ a.bb-btn {
   padding-top: 28px;
 }
 
+.bb-wordmark-h {
+  margin: 0;
+  font: inherit;
+}
+
 .bb-wordmark {
   display: flex;
   align-items: baseline;
@@ -231,6 +236,7 @@ a.bb-btn {
 
 .bb-search:focus-within {
   border-bottom-color: var(--accent);
+  box-shadow: 0 1px 0 var(--accent);
 }
 
 .bb-search svg {
@@ -276,8 +282,8 @@ a.bb-btn {
 
 .bb-tf.bb-mark[aria-pressed='true'],
 .bb-tf.bb-mark:hover {
-  background-size: 100% 100%;
-  background-position: 0 0;
+  background-size: 100% 76%;
+  background-position: 0 72%;
 }
 
 /* ---------- Table ---------- */
@@ -650,7 +656,8 @@ tr:hover .bb-row-acts,
 .bb-cmp-img {
   display: block;
   width: 100%;
-  aspect-ratio: 3 / 2;
+  max-width: 320px;
+  aspect-ratio: 16 / 10;
   object-fit: cover;
   border-radius: 3px;
   margin-bottom: 10px;
@@ -696,6 +703,36 @@ tr:hover .bb-row-acts,
   white-space: pre-line;
   color: var(--ink-2);
   line-height: 1.5;
+}
+
+/* Row groups read like the ledger's italic subheads. */
+.bb-cmp-group th {
+  text-align: left;
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 14px;
+  color: var(--ink-3);
+  padding: 22px 0 6px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.bb-cmp-same td,
+.bb-cmp-same th {
+  color: var(--ink-3);
+}
+
+.bb-cmp-delta {
+  display: block;
+  margin-top: 1px;
+  font-family: var(--sans);
+  font-size: 11.5px;
+  color: var(--pen);
+}
+
+.bb-cmp td.bb-cmp-tags {
+  font-family: var(--sans);
+  font-size: 13px;
 }
 
 /* Best value: a green highlighter stroke, the same mark used for tags. */

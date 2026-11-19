@@ -114,7 +114,6 @@ export function Offers(props: { book: Map<string, TrackedListing>; settings: Set
                   <tr key={o.id} class={isCheapest ? 'is-best' : undefined}>
                     <td>
                       <span class="bb-serif bb-bank">{o.bank}</span>
-                      {isCheapest && <span class="bb-best bb-small"> {t('cheapest')}</span>}
                     </td>
                     <td class="bb-num-col">
                       <Editable label={t('nominalRate')} value={o.ratePct} digits={2} format={(n) => pct(n, 2)} onSave={(n) => n && update(o.id, { ratePct: n })} />
@@ -131,7 +130,10 @@ export function Offers(props: { book: Map<string, TrackedListing>; settings: Set
                     <td class="bb-num-col">{amount(Math.round(monthly))}</td>
                     <td class="bb-num-col">{pct(eff, 2)}</td>
                     <td class="bb-num-col">
-                      {amount(Math.round(total))}
+                      <span class={isCheapest ? 'bb-best' : undefined} title={isCheapest ? t('cheapestOffer') : undefined}>
+                        {amount(Math.round(total))}
+                      </span>
+                      {isCheapest && <span class="bb-sr">{t('cheapestOffer')}</span>}
                       {!isCheapest && rows.length > 1 && <span class="bb-vs">+{amount(Math.round(total - cheapest))}</span>}
                     </td>
                     <td class="bb-act-col">
@@ -158,7 +160,7 @@ export function Offers(props: { book: Map<string, TrackedListing>; settings: Set
       </div>
 
       <form class="bb-offer-form" onSubmit={add}>
-        <h3 class="bb-h">{t('addOffer')}</h3>
+        <h2 class="bb-h">{t('addOffer')}</h2>
         <div class="bb-fields">
           <Field label={t('bank')} value={draft.bank} placeholder={t('bankPlaceholder')} onInput={(v) => setDraft({ ...draft, bank: v })} wide required />
           <Field label={`${t('nominalRate')} (%)`} value={draft.rate} placeholder="4,89" onInput={(v) => setDraft({ ...draft, rate: v })} numeric required pattern="\s*\d+([.,]\d+)?\s*" />

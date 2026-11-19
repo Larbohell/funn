@@ -167,6 +167,8 @@ export interface Settings {
   autoCheck: boolean;
   /** Listing page panel open or tucked away. */
   panelOpen: boolean;
+  /** Cost breakdown in the listing panel expanded. */
+  ledgerOpen: boolean;
   tags: TagDef[];
 }
 

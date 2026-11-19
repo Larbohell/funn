@@ -1,9 +1,9 @@
 import { listingUrl } from '../lib/finn/url';
 import { finnImage } from '../lib/sanitize';
 import { ExternalLink, X } from 'lucide-preact';
-import type { ComponentChildren } from 'preact';
+import { Fragment, type ComponentChildren } from 'preact';
 import { monthlyCost, pricePerSqm, type MonthlyCost } from '../lib/cost';
-import { amount, kr, sqm, weekdayTime } from '../lib/format';
+import { amount, kr, placeLine, sqm, weekdayTime } from '../lib/format';
 import { t } from '../lib/i18n';
 import type { ListingKind, Settings, TrackedListing } from '../lib/types';
 import { nextViewing } from '../ui/calendar';
@@ -21,6 +21,9 @@ interface RowDef {
   show?: (c: Col) => ComponentChildren;
   /** Which way is better; omitted rows get no marker. */
   better?: 'low' | 'high';
+  group: 'cost' | 'home';
+  /** Show how far each value is from the best one. */
+  delta?: boolean;
 }
 
 export function Compare(props: { book: Map<string, TrackedListing>; settings: Settings; ids: string[]; kind: ListingKind }) {
@@ -54,34 +57,34 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
 
   const rows: RowDef[] = isRent
     ? [
-        { label: t('rentLine'), value: (c) => known(c, rent(c)?.rent), better: 'low' },
-        { label: t('deposit'), value: (c) => (rent(c)?.depositSource === 'missing' ? undefined : rent(c)?.deposit), better: 'low' },
-        { label: t('colMonthly'), value: (c) => known(c, c.cost.monthly), better: 'low', show: (c) => <strong>{n(known(c, c.cost.monthly), (x) => kr(x, { round: 10 }))}</strong> },
-        { label: t('upfront'), value: (c) => known(c, rent(c)?.upfront), better: 'low' },
-        { label: t('area'), value: (c) => c.l.facts.area, better: 'high', show: (c) => n(c.l.facts.area, sqm) },
-        { label: t('rentPerSqm'), value: (c) => pricePerSqm(c.cost, c.l.facts), better: 'low' },
-        { label: t('bedrooms'), value: (c) => c.l.facts.bedrooms, better: 'high' },
-        { label: t('availableFrom'), value: () => undefined, show: (c) => c.l.facts.availableFrom ?? '–' },
-        { label: t('furnishing'), value: () => undefined, show: (c) => c.l.facts.furnishing ?? '–' },
-        { label: t('pets'), value: () => undefined, show: (c) => (c.l.facts.petsAllowed == null ? '–' : t(c.l.facts.petsAllowed ? 'yes' : 'no')) },
+        { label: t('rentLine'), value: (c) => known(c, rent(c)?.rent), better: 'low', group: 'cost' },
+        { label: t('deposit'), value: (c) => (rent(c)?.depositSource === 'missing' ? undefined : rent(c)?.deposit), better: 'low', group: 'cost' },
+        { label: t('colMonthly'), value: (c) => known(c, c.cost.monthly), better: 'low', show: (c) => <strong>{n(known(c, c.cost.monthly), (x) => kr(x, { round: 10 }))}</strong>, group: 'cost', delta: true },
+        { label: t('upfront'), value: (c) => known(c, rent(c)?.upfront), better: 'low', group: 'cost' },
+        { label: t('rentPerSqm'), value: (c) => pricePerSqm(c.cost, c.l.facts), better: 'low', group: 'home' },
+        { label: t('area'), value: (c) => c.l.facts.area, better: 'high', show: (c) => n(c.l.facts.area, sqm), group: 'home' },
+        { label: t('bedrooms'), value: (c) => c.l.facts.bedrooms, better: 'high', group: 'home' },
+        { label: t('availableFrom'), value: () => undefined, show: (c) => c.l.facts.availableFrom ?? '–', group: 'home' },
+        { label: t('furnishing'), value: () => undefined, show: (c) => c.l.facts.furnishing ?? '–', group: 'home' },
+        { label: t('pets'), value: () => undefined, show: (c) => (c.l.facts.petsAllowed == null ? '–' : t(c.l.facts.petsAllowed ? 'yes' : 'no')), group: 'home' },
       ]
     : [
-        { label: t('expectedPrice'), value: (c) => known(c, buy(c)?.price), better: 'low' },
-        { label: t('totalPrice'), value: (c) => c.l.facts.totalPrice, better: 'low' },
-        { label: t('sharedDebt'), value: (c) => known(c, c.l.facts.sharedDebt ?? 0), better: 'low' },
-        { label: t('colMonthly'), value: (c) => known(c, c.cost.monthly), better: 'low', show: (c) => <strong>{n(known(c, c.cost.monthly), (x) => kr(x, { round: 10 }))}</strong> },
-        { label: t('afterTax'), value: (c) => known(c, buy(c)?.monthlyAfterTax), better: 'low' },
-        { label: t('sharedCost'), value: (c) => (buy(c)?.shared.source === 'missing' ? undefined : buy(c)?.shared.amount), better: 'low' },
-        { label: t('municipal'), value: (c) => (buy(c)?.municipal.source === 'missing' ? undefined : buy(c)?.municipal.amount), better: 'low' },
-        { label: t('equityNeeded'), value: (c) => known(c, buy(c)?.equityNeeded), better: 'low' },
-        { label: t('area'), value: (c) => c.l.facts.area, better: 'high', show: (c) => n(c.l.facts.area, sqm) },
-        { label: t('pricePerSqm'), value: (c) => pricePerSqm(c.cost, c.l.facts), better: 'low' },
-        { label: t('bedrooms'), value: (c) => c.l.facts.bedrooms, better: 'high' },
-        { label: t('rooms'), value: (c) => c.l.facts.rooms, better: 'high' },
-        { label: t('built'), value: (c) => c.l.facts.constructionYear, better: 'high', show: (c) => c.l.facts.constructionYear ?? '–' },
-        { label: t('plotArea'), value: (c) => c.l.facts.plotArea, show: (c) => n(c.l.facts.plotArea, sqm) },
-        { label: t('ownership'), value: () => undefined, show: (c) => c.l.facts.ownershipType ?? '–' },
-        { label: t('energy'), value: () => undefined, show: (c) => c.l.facts.energyLabel ?? '–' },
+        { label: t('expectedPrice'), value: (c) => known(c, buy(c)?.price), better: 'low', group: 'cost' },
+        { label: t('totalPrice'), value: (c) => c.l.facts.totalPrice, better: 'low', group: 'cost' },
+        { label: t('sharedDebt'), value: (c) => known(c, c.l.facts.sharedDebt ?? 0), better: 'low', group: 'cost' },
+        { label: t('colMonthly'), value: (c) => known(c, c.cost.monthly), better: 'low', show: (c) => <strong>{n(known(c, c.cost.monthly), (x) => kr(x, { round: 10 }))}</strong>, group: 'cost', delta: true },
+        { label: t('afterTax'), value: (c) => known(c, buy(c)?.monthlyAfterTax), better: 'low', group: 'cost' },
+        { label: t('sharedCost'), value: (c) => (buy(c)?.shared.source === 'missing' ? undefined : buy(c)?.shared.amount), better: 'low', group: 'cost' },
+        { label: t('municipal'), value: (c) => (buy(c)?.municipal.source === 'missing' ? undefined : buy(c)?.municipal.amount), better: 'low', group: 'cost' },
+        { label: t('equityNeeded'), value: (c) => known(c, buy(c)?.equityNeeded), better: 'low', group: 'cost' },
+        { label: t('area'), value: (c) => c.l.facts.area, better: 'high', show: (c) => n(c.l.facts.area, sqm), group: 'home' },
+        { label: t('pricePerSqm'), value: (c) => pricePerSqm(c.cost, c.l.facts), better: 'low', group: 'home' },
+        { label: t('bedrooms'), value: (c) => c.l.facts.bedrooms, better: 'high', group: 'home' },
+        { label: t('rooms'), value: (c) => c.l.facts.rooms, better: 'high', group: 'home' },
+        { label: t('built'), value: (c) => c.l.facts.constructionYear, better: 'high', show: (c) => c.l.facts.constructionYear ?? '–', group: 'home' },
+        { label: t('plotArea'), value: (c) => c.l.facts.plotArea, show: (c) => n(c.l.facts.plotArea, sqm), group: 'home' },
+        { label: t('ownership'), value: () => undefined, show: (c) => c.l.facts.ownershipType ?? '–', group: 'home' },
+        { label: t('energy'), value: () => undefined, show: (c) => c.l.facts.energyLabel ?? '–', group: 'home' },
       ];
 
   const best = (r: RowDef): number | undefined => {
@@ -89,6 +92,33 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
     const vals = cols.map(r.value).filter((v): v is number => v != null && Number.isFinite(v) && v >= 0);
     if (vals.length < 2 || new Set(vals).size === 1) return undefined;
     return r.better === 'low' ? Math.min(...vals) : Math.max(...vals);
+  };
+
+  const cmpRow = (r: RowDef) => {
+    const shown = cols.map((c) => (r.show ? r.show(c) : n(r.value(c))));
+    const plain = shown.map((x) => (typeof x === 'string' || typeof x === 'number' ? String(x) : null));
+    if (plain.every((x) => x === '–')) return null;
+    const same = plain.every((x) => x !== null && x === plain[0]);
+    const b = best(r);
+    return (
+      <tr key={r.label} class={same ? 'bb-cmp-same' : undefined} title={same ? t('sameForAll') : undefined}>
+        <th scope="row" class="bb-cmp-label">
+          {r.label}
+        </th>
+        {cols.map((c, i) => {
+          const v = r.value(c);
+          const isBest = b != null && v === b;
+          return (
+            <td key={c.l.id} class="bb-num">
+              <span class={isBest ? 'bb-best' : undefined} title={isBest ? t('best') : undefined}>
+                {shown[i]}
+              </span>
+              {r.delta && b != null && v != null && !isBest && <span class="bb-cmp-delta">{t('vsCheapestMonthly', { amount: amount(Math.round((v - b) / 10) * 10) })}</span>}
+            </td>
+          );
+        })}
+      </tr>
+    );
   };
 
   const remove = (id: string) => go('compare', cols.map((c) => c.l.id).filter((x) => x !== id));
@@ -116,7 +146,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
                     {c.l.facts.address || c.l.facts.title || c.l.id}
                     <ExternalLink aria-hidden="true" />
                   </a>
-                  <span class="bb-home-place">{[c.l.facts.localArea, c.l.facts.city].filter((x, i, a) => x && a.indexOf(x) === i).join(', ')}</span>
+                  <span class="bb-home-place">{placeLine(c.l.facts.localArea, c.l.facts.city)}</span>
                   <button type="button" class="bb-icon-btn bb-cmp-x" aria-label={t('remove')} title={t('remove')} onClick={() => remove(c.l.id)}>
                     <X />
                   </button>
@@ -125,47 +155,43 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => {
-              const b = best(r);
-              if (cols.every((c) => r.value(c) == null) && !r.show) return null;
-              return (
-                <tr key={r.label}>
-                  <th scope="row" class="bb-cmp-label">
-                    {r.label}
+            {(['cost', 'home'] as const).map((g) => (
+              <Fragment key={g}>
+                <tr class="bb-cmp-group">
+                  <th scope="rowgroup" colSpan={cols.length + 1}>
+                    {t(g === 'cost' ? 'groupCost' : 'groupHome')}
                   </th>
-                  {cols.map((c) => {
-                    const v = r.value(c);
-                    const isBest = b != null && v === b;
-                    return (
-                      <td key={c.l.id} class="bb-num">
-                        <span class={isBest ? 'bb-best' : undefined} title={isBest ? t('best') : undefined}>
-                          {r.show ? r.show(c) : n(v)}
-                        </span>
-                      </td>
-                    );
-                  })}
                 </tr>
-              );
-            })}
-            <tr>
-              <th scope="row" class="bb-cmp-label">
-                {t('nextViewing')}
+                {rows.filter((r) => r.group === g).map(cmpRow)}
+              </Fragment>
+            ))}
+            <tr class="bb-cmp-group">
+              <th scope="rowgroup" colSpan={cols.length + 1}>
+                {t('groupYours')}
               </th>
-              {cols.map((c) => {
-                const v = nextViewing(c.l.facts.viewings);
-                return <td key={c.l.id}>{v ? weekdayTime(v.start) : '–'}</td>;
-              })}
             </tr>
+            {cols.some((c) => nextViewing(c.l.facts.viewings)) && (
+              <tr>
+                <th scope="row" class="bb-cmp-label">
+                  {t('nextViewing')}
+                </th>
+                {cols.map((c) => {
+                  const v = nextViewing(c.l.facts.viewings);
+                  return <td key={c.l.id}>{v ? weekdayTime(v.start) : '–'}</td>;
+                })}
+              </tr>
+            )}
             <tr>
               <th scope="row" class="bb-cmp-label">
                 {t('tags')}
               </th>
               {cols.map((c) => (
-                <td key={c.l.id}>
-                  <TagMarks ids={c.l.tags} tags={settings.tags} />
+                <td key={c.l.id} class="bb-cmp-tags">
+                  {c.l.tags.length ? <TagMarks ids={c.l.tags} tags={settings.tags} /> : <span class="bb-muted">–</span>}
                 </td>
               ))}
             </tr>
+            {cols.some((c) => c.l.note) && (
             <tr class="bb-cmp-notes">
               <th scope="row" class="bb-cmp-label">
                 {t('note')}
@@ -176,6 +202,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
                 </td>
               ))}
             </tr>
+            )}
           </tbody>
         </table>
       </div>

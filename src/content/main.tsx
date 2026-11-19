@@ -26,6 +26,18 @@ const ATTR = `data-${BRAND.slug}`;
 const SHADOW_MODE: ShadowRootMode = import.meta.env.MODE === 'e2e' ? 'open' : 'closed';
 const mounts = new WeakMap<HTMLElement, HTMLElement>();
 
+/** Finn is light today; if it ever goes dark, our UI follows the page rather
+ *  than the system so it never sits as pale ink on a white card. */
+function pageIsDark(): boolean {
+  for (const el of [document.body, document.documentElement]) {
+    const m = getComputedStyle(el).backgroundColor.match(/[\d.]+/g);
+    if (!m || (m.length > 3 && Number(m[3]) === 0)) continue;
+    const [r, g, b] = m.slice(0, 3).map((v) => Number(v) / 255);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.4;
+  }
+  return false;
+}
+
 /** A host element with its own shadow root and our stylesheet inside. */
 function shadowHost(kind: string, style?: Partial<CSSStyleDeclaration>): { host: HTMLElement; mount: HTMLElement } {
   const host = document.createElement('div');
@@ -35,7 +47,7 @@ function shadowHost(kind: string, style?: Partial<CSSStyleDeclaration>): { host:
   const css = document.createElement('style');
   css.textContent = CSS;
   const mount = document.createElement('div');
-  mount.className = 'bb-root';
+  mount.className = pageIsDark() ? 'bb-root bb-dark' : 'bb-root';
   root.append(css, mount);
   // Keep Finn's keyboard shortcuts and click handlers out of our UI.
   for (const type of ['keydown', 'keyup', 'keypress']) root.addEventListener(type, (e) => e.stopPropagation());
