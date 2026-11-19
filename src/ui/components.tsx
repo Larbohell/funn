@@ -1,0 +1,342 @@
+import { Plus, Check } from 'lucide-preact';
+import type { ComponentChildren } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { t } from '../lib/i18n';
+import { amount, parseInput } from '../lib/format';
+import type { TagColor, TagDef } from '../lib/types';
+
+export const TAG_COLORS: TagColor[] = ['green', 'yellow', 'blue', 'pink', 'orange', 'grey'];
+
+export function tagLabel(tag: TagDef): string {
+  if (tag.builtIn === 'strong') return t('tagStrong');
+  if (tag.builtIn === 'maybe') return t('tagMaybe');
+  return tag.label ?? '';
+}
+
+export function newTagId(label: string): string {
+  const slug = label
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^\w]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 24);
+  return `${slug || 'tag'}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+/** A word run over with a highlighter. */
+export function Mark({ tag, children }: { tag: TagDef; children?: ComponentChildren }) {
+  return (
+    <span class="bb-mark" data-color={tag.color}>
+      {children ?? tagLabel(tag)}
+    </span>
+  );
+}
+
+export function TagMarks({ ids, tags }: { ids: string[]; tags: TagDef[] }) {
+  const defs = ids.map((id) => tags.find((x) => x.id === id)).filter(Boolean) as TagDef[];
+  if (!defs.length) return null;
+  return (
+    <span class="bb-marks">
+      {defs.map((d) => (
+        <Mark key={d.id} tag={d} />
+      ))}
+    </span>
+  );
+}
+
+export function TagPicker(props: {
+  tags: TagDef[];
+  selected: string[];
+  onToggle: (id: string) => void;
+  onCreate: (tag: TagDef) => void;
+  compact?: boolean;
+}) {
+  const [adding, setAdding] = useState(false);
+  const [label, setLabel] = useState('');
+  const [color, setColor] = useState<TagColor>('blue');
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (adding) input.current?.focus();
+  }, [adding]);
+
+  const create = () => {
+    const l = label.trim();
+    if (!l) return setAdding(false);
+    const existing = props.tags.find((x) => tagLabel(x).toLowerCase() === l.toLowerCase());
+    if (existing) {
+      if (!props.selected.includes(existing.id)) props.onToggle(existing.id);
+    } else {
+      const tag: TagDef = { id: newTagId(l), label: l, color };
+      props.onCreate(tag);
+    }
+    setLabel('');
+    setAdding(false);
+  };
+
+  return (
+    <div class="bb-tagpick" role="group" aria-label={t('tags')}>
+      {props.tags.map((tag) => (
+        <button
+          key={tag.id}
+          type="button"
+          class="bb-mark"
+          data-color={tag.color}
+          aria-pressed={props.selected.includes(tag.id)}
+          onClick={() => props.onToggle(tag.id)}
+        >
+          {tagLabel(tag)}
+        </button>
+      ))}
+      {!adding && (
+        <button type="button" class="bb-tag-add" onClick={() => setAdding(true)}>
+          <Plus aria-hidden="true" />
+          {props.compact ? '' : t('newTag')}
+        </button>
+      )}
+      {adding && (
+        <div class="bb-tag-new">
+          <input
+            ref={input}
+            value={label}
+            placeholder={t('newTagPlaceholder')}
+            maxLength={32}
+            onInput={(e) => setLabel((e.target as HTMLInputElement).value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') create();
+              if (e.key === 'Escape') {
+                setLabel('');
+                setAdding(false);
+              }
+            }}
+          />
+          <div class="bb-swatches" role="radiogroup" aria-label={t('tagColor')}>
+            {TAG_COLORS.map((c) => (
+              <button
+                key={c}
+                type="button"
+                class="bb-swatch"
+                data-color={c}
+                role="radio"
+                aria-checked={c === color}
+                aria-pressed={c === color}
+                aria-label={c}
+                onClick={() => setColor(c)}
+              />
+            ))}
+          </div>
+          <button type="button" class="bb-icon-btn" aria-label={t('add')} onClick={create}>
+            <Check />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A number that becomes an input when clicked. Clearing the field and
+ * pressing Enter hands the value back to the listing or the default.
+ */
+export function Editable(props: {
+  value: number;
+  source?: string;
+  format?: (n: number) => string;
+  onSave: (n: number | undefined) => void;
+  label: string;
+  digits?: number;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  const fmt = props.format ?? ((n: number) => amount(n));
+  useEffect(() => {
+    if (editing) {
+      input.current?.focus();
+      input.current?.select();
+    }
+  }, [editing]);
+
+  if (editing) {
+    const commit = () => {
+      setEditing(false);
+      const n = parseInput(text);
+      if (text.trim() === '') props.onSave(undefined);
+      else if (n != null && n >= 0) props.onSave(n);
+    };
+    return (
+      <input
+        ref={input}
+        class="bb-edit-input"
+        inputMode="decimal"
+        aria-label={props.label}
+        value={text}
+        onInput={(e) => setText((e.target as HTMLInputElement).value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') commit();
+          if (e.key === 'Escape') setEditing(false);
+        }}
+      />
+    );
+  }
+  const missing = props.source === 'missing';
+  return (
+    <button
+      type="button"
+      class="bb-editable"
+      data-source={props.source}
+      title={missing ? t('clickToSet') : `${props.label}: ${t('edit').toLowerCase()}`}
+      onClick={() => {
+        setText(missing ? '' : amount(props.value, props.digits ?? 0));
+        setEditing(true);
+      }}
+    >
+      {missing ? t('sourceMissing') : fmt(props.value)}
+    </button>
+  );
+}
+
+/** Ruled note paper that saves as you type. */
+export function NoteField(props: { value: string; onSave: (s: string) => void; autoFocus?: boolean; rows?: number }) {
+  const [text, setText] = useState(props.value);
+  const [state, setState] = useState<'idle' | 'dirty' | 'saved'>('idle');
+  const timer = useRef<number>();
+  const area = useRef<HTMLTextAreaElement>(null);
+  const latest = useRef(text);
+
+  // Follow edits made elsewhere, unless the user is typing here.
+  useEffect(() => {
+    if (state !== 'dirty' && props.value !== latest.current) {
+      setText(props.value);
+      latest.current = props.value;
+    }
+  }, [props.value]);
+
+  useEffect(() => {
+    if (props.autoFocus) requestAnimationFrame(() => area.current?.focus({ preventScroll: true }));
+    return () => {
+      if (timer.current) {
+        clearTimeout(timer.current);
+        if (latest.current !== props.value) props.onSave(latest.current);
+      }
+    };
+  }, []);
+
+  const flush = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = undefined;
+    props.onSave(latest.current);
+    setState('saved');
+  };
+
+  return (
+    <div class="bb-note-wrap">
+      <textarea
+        ref={area}
+        class="bb-note"
+        rows={props.rows ?? 4}
+        value={text}
+        placeholder={t('notePlaceholder')}
+        onInput={(e) => {
+          const v = (e.target as HTMLTextAreaElement).value;
+          setText(v);
+          latest.current = v;
+          setState('dirty');
+          if (timer.current) clearTimeout(timer.current);
+          timer.current = window.setTimeout(flush, 600);
+        }}
+        onBlur={() => state === 'dirty' && flush()}
+        onKeyDown={(e) => e.stopPropagation()}
+      />
+      <span class="bb-saved" aria-live="polite" style={{ opacity: state === 'saved' ? 1 : 0 }}>
+        {t('saved')}
+      </span>
+    </div>
+  );
+}
+
+const REASONS = ['reasonLocation', 'reasonPrice', 'reasonLayout', 'reasonLight', 'reasonNoise', 'reasonCondition'] as const;
+
+/** Picking a reason for striking a listing out. Reasons are optional. */
+export function StrikeForm(props: { onStrike: (reason?: string) => void; onCancel: () => void }) {
+  const [reason, setReason] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => input.current?.focus(), []);
+  return (
+    <form
+      class="bb-strike-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        props.onStrike(reason.trim() || undefined);
+      }}
+    >
+      <p class="bb-small bb-muted bb-strike-hint">{t('strikeHint')}</p>
+      <div class="bb-reasons">
+        {REASONS.map((k) => {
+          const label = t(k);
+          return (
+            <button
+              key={k}
+              type="button"
+              class="bb-reason"
+              aria-pressed={reason === label}
+              onClick={() => setReason(reason === label ? '' : label)}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
+      <input
+        ref={input}
+        class="bb-line-input"
+        value={reason}
+        placeholder={t('why')}
+        maxLength={140}
+        onInput={(e) => setReason((e.target as HTMLInputElement).value)}
+        onKeyDown={(e) => {
+          e.stopPropagation();
+          if (e.key === 'Escape') props.onCancel();
+        }}
+      />
+      <div class="bb-row bb-row--end">
+        <button type="button" class="bb-btn bb-btn--quiet" onClick={props.onCancel}>
+          {t('cancel')}
+        </button>
+        <button type="submit" class="bb-btn bb-btn--pen-solid">
+          {t('strikeIt')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export interface ToastState {
+  message: string;
+  action?: { label: string; run: () => void };
+}
+
+export function Toast({ toast, onDone }: { toast: ToastState | undefined; onDone: () => void }) {
+  useEffect(() => {
+    if (!toast) return;
+    const id = window.setTimeout(onDone, 6000);
+    return () => clearTimeout(id);
+  }, [toast]);
+  if (!toast) return null;
+  return (
+    <div class="bb-toast" role="status">
+      <span>{toast.message}</span>
+      {toast.action && (
+        <button
+          type="button"
+          onClick={() => {
+            toast.action!.run();
+            onDone();
+          }}
+        >
+          {toast.action.label}
+        </button>
+      )}
+    </div>
+  );
+}
