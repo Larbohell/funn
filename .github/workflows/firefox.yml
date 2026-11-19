@@ -2,10 +2,9 @@ name: Firefox
 
 # Builds the Firefox add-on, lints it with Mozilla's addons-linter (web-ext lint),
 # and runs the main flows in a real Firefox against live finn.no.
+# Manual only (Actions minutes are limited): run it from the Actions tab.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 jobs:
   firefox:

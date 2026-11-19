@@ -71,7 +71,7 @@ Listing URLs keep the section they were seen in (`project`, `lettingsexternal` a
 
 Chrome and Firefox (MV3) build from the same code. Firefox treats site access as optional, so the book asks for it when it's missing. Safari can be added later with `xcrun safari-web-extension-converter` on the Chrome build (needs a Mac, Xcode and an Apple developer account).
 
-The `Firefox` GitHub Actions workflow (`.github/workflows/firefox.yml`) runs on every push to main: type check, unit tests, the store package through Mozilla's `web-ext lint`, and `e2e/firefox.mjs`, which installs the e2e build in a real Firefox and runs the main flows against live finn.no (panel, tags, notes, card bars, striking out, rentals, the background re-check). Firefox's WebDriver can't drive extension pages, so in e2e builds only, the content script answers storage and re-check requests from the page (`e2eBridge` in `src/content/main.tsx`); store builds compile it out.
+The `Firefox` GitHub Actions workflow (`.github/workflows/firefox.yml`) runs only when started by hand (Actions tab, "Run workflow"), to save Actions minutes: type check, unit tests, the store package through Mozilla's `web-ext lint`, and `e2e/firefox.mjs`, which installs the e2e build in a real Firefox and runs the main flows against live finn.no (panel, tags, notes, card bars, striking out, rentals, the background re-check). Firefox's WebDriver can't drive extension pages, so in e2e builds only, the content script answers storage and re-check requests from the page (`e2eBridge` in `src/content/main.tsx`); store builds compile it out.
 
 ## Publishing
 
