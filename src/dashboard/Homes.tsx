@@ -1,7 +1,8 @@
 import { listingUrl } from '../lib/finn/url';
 import { safeImageUrl } from '../lib/sanitize';
 import { ArrowDown, ArrowUp, ExternalLink, House, KeyRound, Search, Trash2, Undo2, X } from 'lucide-preact';
-import { useMemo, useRef, useState, useEffect } from 'preact/hooks';
+import { Component } from 'preact';
+import { useCallback, useMemo, useRef, useState, useEffect } from 'preact/hooks';
 import { monthlyCost, pricePerSqm, type MonthlyCost } from '../lib/cost';
 import { amount, date, kr, sqm, weekdayTime } from '../lib/format';
 import { t, tn } from '../lib/i18n';
@@ -48,14 +49,20 @@ export function buildRows(book: Map<string, TrackedListing>, kind: ListingKind, 
   return rows;
 }
 
+// One collator for every comparison: localeCompare(…, 'nb') builds a new one per call.
+const collator = new Intl.Collator('nb');
+
+/** Rows rendered at first; more are added as the user scrolls near the end. */
+const ROW_BATCH = 60;
+
 const SORTERS: Record<SortKey, (a: Row, b: Row) => number> = {
   added: (a, b) => a.l.addedAt - b.l.addedAt,
-  address: (a, b) => (a.l.facts.address ?? a.l.facts.title ?? '').localeCompare(b.l.facts.address ?? b.l.facts.title ?? '', 'nb'),
+  address: (a, b) => collator.compare(a.l.facts.address ?? a.l.facts.title ?? '', b.l.facts.address ?? b.l.facts.title ?? ''),
   price: (a, b) => a.price - b.price,
   area: (a, b) => (a.l.facts.area ?? 0) - (b.l.facts.area ?? 0),
   ppsqm: (a, b) => (a.ppsqm ?? Infinity) - (b.ppsqm ?? Infinity),
   monthly: (a, b) => a.cost.monthly - b.cost.monthly,
-  viewing: (a, b) => (a.viewing ?? '9999').localeCompare(b.viewing ?? '9999'),
+  viewing: (a, b) => ((a.viewing ?? '9999') < (b.viewing ?? '9999') ? -1 : (a.viewing ?? '9999') > (b.viewing ?? '9999') ? 1 : 0),
 };
 
 export function Homes(props: {
@@ -78,23 +85,44 @@ export function Homes(props: {
   for (const r of all) counts[r.group]++;
 
   const q = query.trim().toLowerCase();
-  const rows = all
-    .filter((r) => r.group === group)
-    .filter((r) => (tagFilter === null ? true : tagFilter === '' ? r.l.tags.length === 0 : r.l.tags.includes(tagFilter)))
-    .filter((r) => {
-      if (!q) return true;
-      const f = r.l.facts;
-      return [f.address, f.title, f.city, f.localArea, r.l.note, r.l.rejected?.reason, r.l.id].some((s) => s?.toLowerCase().includes(q));
-    })
-    .sort((a, b) => SORTERS[sort.key](a, b) * sort.dir);
+  const rows = useMemo(
+    () =>
+      all
+        .filter((r) => r.group === group)
+        .filter((r) => (tagFilter === null ? true : tagFilter === '' ? r.l.tags.length === 0 : r.l.tags.includes(tagFilter)))
+        .filter((r) => {
+          if (!q) return true;
+          const f = r.l.facts;
+          return [f.address, f.title, f.city, f.localArea, r.l.note, r.l.rejected?.reason, r.l.id].some((s) => s?.toLowerCase().includes(q));
+        })
+        .sort((a, b) => SORTERS[sort.key](a, b) * sort.dir),
+    [all, group, tagFilter, q, sort],
+  );
 
   const usedTags = settings.tags.filter((tg) => all.some((r) => r.l.tags.includes(tg.id)));
 
-  const toggleSel = (id: string) => {
+  // A long book renders in batches: the first screenful at once, the rest as
+  // the end of the table scrolls into view. Start over when the list changes.
+  const [limit, setLimit] = useState(ROW_BATCH);
+  useEffect(() => setLimit(ROW_BATCH), [kind, group, tagFilter, q, sort]);
+  const more = useRef<HTMLDivElement>(null);
+  const hasMore = rows.length > limit;
+  useEffect(() => {
+    if (!hasMore || !more.current) return;
+    const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && setLimit((n) => n + ROW_BATCH * 2), { rootMargin: '1200px 0px' });
+    io.observe(more.current);
+    return () => io.disconnect();
+  }, [hasMore, limit]);
+
+  // Rows are memoised, so the callbacks they get must not change identity.
+  const latest = useRef({ selected, setSelected });
+  latest.current = { selected, setSelected };
+  const toggleSel = useCallback((id: string) => {
+    const { selected, setSelected } = latest.current;
     if (selected.includes(id)) setSelected(selected.filter((x) => x !== id));
     else if (selected.length >= 5) setNotice(t('maxCompare'));
     else setSelected([...selected, id]);
-  };
+  }, []);
 
   useEffect(() => {
     if (!notice) return;
@@ -174,18 +202,12 @@ export function Homes(props: {
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
-                <HomeRow
-                  key={r.l.id}
-                  row={r}
-                  settings={settings}
-                  selected={selected.includes(r.l.id)}
-                  onSelect={() => toggleSel(r.l.id)}
-                  onToast={setToast}
-                />
+              {rows.slice(0, limit).map((r) => (
+                <HomeRow key={r.l.id} row={r} settings={settings} selected={selected.includes(r.l.id)} onSelect={toggleSel} onToast={setToast} />
               ))}
             </tbody>
           </table>
+          {hasMore && <div ref={more} class="bb-more" aria-hidden="true" />}
         </div>
       )}
 
@@ -212,7 +234,29 @@ export function Homes(props: {
   );
 }
 
-function HomeRow(props: { row: Row; settings: Settings; selected: boolean; onSelect: () => void; onToast: (t: ToastState) => void }) {
+interface RowProps {
+  row: Row;
+  settings: Settings;
+  selected: boolean;
+  onSelect: (id: string) => void;
+  onToast: (t: ToastState) => void;
+}
+
+/**
+ * Re-renders only when its own listing, the settings or its selection
+ * change, so an edit to one home doesn't redraw the whole book.
+ */
+class HomeRow extends Component<RowProps> {
+  override shouldComponentUpdate(b: RowProps) {
+    const a = this.props;
+    return !(a.row.l === b.row.l && a.row.group === b.row.group && a.settings === b.settings && a.selected === b.selected && a.onSelect === b.onSelect && a.onToast === b.onToast);
+  }
+  override render() {
+    return <HomeRowImpl {...this.props} />;
+  }
+}
+
+function HomeRowImpl(props: RowProps) {
   const { row, settings } = props;
   const { l, cost } = row;
   const ctx = act.ctxOf(l);
@@ -232,7 +276,7 @@ function HomeRow(props: { row: Row; settings: Settings; selected: boolean; onSel
   return (
     <tr class={props.selected ? 'is-selected' : undefined} data-group={row.group}>
       <td class="bb-sel-col">
-        <input type="checkbox" checked={props.selected} onChange={props.onSelect} aria-label={`${t('compare')}: ${f.address ?? l.id}`} />
+        <input type="checkbox" checked={props.selected} onChange={() => props.onSelect(l.id)} aria-label={`${t('compare')}: ${f.address ?? l.id}`} />
       </td>
       <td class="bb-home-cell">
         <div class="bb-home">

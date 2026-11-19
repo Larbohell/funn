@@ -1,5 +1,6 @@
 import { browser } from 'wxt/browser';
 import { ALARM, ALARM_PERIOD_MIN, recheckRound, unseenChanges } from '../src/lib/recheck';
+import type { TrackedListing } from '../src/lib/types';
 import { getListings, getSeenAt, getSettings, recordFacts, setLastRecheck, subscribe } from '../src/lib/store';
 
 /** Opens the book (dashboard), reusing a tab that already shows it. */
@@ -47,12 +48,35 @@ function recheck(force = false) {
 }
 
 /** The toolbar badge counts changes the user hasn't looked at yet. */
+/** Last change count and struck state per listing, to skip note-only edits. */
+const badgeKeys = new Map<string, string>();
+function badgeRelevant(id: string, l: TrackedListing | undefined): boolean {
+  const key = l ? `${l.changes.length}:${l.changes.at(-1)?.at ?? 0}:${l.rejected ? 1 : 0}` : '';
+  if (badgeKeys.get(id) === key) return false;
+  badgeKeys.set(id, key);
+  return true;
+}
+
 async function updateBadge() {
   const [listings, seenAt] = await Promise.all([getListings(), getSeenAt()]);
   const n = unseenChanges(listings.values(), seenAt).length;
   await browser.action.setBadgeText({ text: n ? String(Math.min(n, 99)) : '' });
   await browser.action.setBadgeBackgroundColor({ color: '#2f5d50' });
   browser.action.setBadgeTextColor?.({ color: '#fbf8f2' })?.catch?.(() => {});
+}
+
+/**
+ * Coalesces bursts of writes (a search page refreshing many followed homes,
+ * a re-check round) into one badge update, since each update reads the
+ * whole book.
+ */
+let badgeTimer: ReturnType<typeof setTimeout> | undefined;
+function scheduleBadge() {
+  clearTimeout(badgeTimer);
+  badgeTimer = setTimeout(() => {
+    badgeTimer = undefined;
+    updateBadge();
+  }, 400);
 }
 
 async function ensureAlarm() {
@@ -85,7 +109,7 @@ export default defineBackground(() => {
     if (a.name === ALARM) recheck();
   });
   subscribe((c) => {
-    if (c.listings.size || c.seenAt !== undefined) updateBadge();
+    if (c.seenAt !== undefined || [...c.listings].some(([id, l]) => badgeRelevant(id, l))) scheduleBadge();
   });
   ensureAlarm();
   updateBadge();

@@ -12,7 +12,7 @@ let fetchQueue: Promise<void> = Promise.resolve();
 import type { Settings, TrackedListing } from '../lib/types';
 import * as act from '../ui/actions';
 import { NoteField, TagMarks, TagPicker, Toast, type ToastState } from '../ui/components';
-import { useAllListings } from '../ui/state';
+import { useListingsFor } from '../ui/state';
 
 export interface CardSlot {
   /** finnkode */
@@ -36,7 +36,7 @@ interface Pop {
  * live in a page-level overlay so card corners can't clip them.
  */
 export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: HTMLElement }) {
-  const book = useAllListings();
+  const book = useListingsFor(props.slots.map((s) => s.id));
   const [pop, setPop] = useState<Pop>();
   const [toast, setToast] = useState<ToastState>();
   const [reveal, setReveal] = useState(false);

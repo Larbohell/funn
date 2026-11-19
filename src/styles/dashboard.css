@@ -994,3 +994,8 @@ tr:hover .bb-row-acts,
     transform: rotate(360deg);
   }
 }
+
+/* Sentinel under a long table: more rows render when it nears the viewport. */
+.bb-more {
+  height: 1px;
+}

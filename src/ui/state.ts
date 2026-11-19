@@ -3,7 +3,7 @@
  * controls, dashboard) reads through these, so an edit in one tab shows up
  * everywhere at once.
  */
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { getLastRecheck, getListing, getListings, getOffers, getSeenAt, getSettings, subscribe, type LastRecheck } from '../lib/store';
 import { resolveLocale, setLocale } from '../lib/i18n';
 import type { OffersState, Settings, TrackedListing } from '../lib/types';
@@ -82,6 +82,53 @@ export function useAllListings(): Map<string, TrackedListing> | undefined {
     });
     return () => {
       alive = false;
+      off();
+    };
+  }, []);
+  return map;
+}
+
+/**
+ * The listings among `ids` that are in the book, kept live. Search pages use
+ * this instead of `useAllListings` so a tab only ever reads the homes it
+ * shows, however big the book grows. `undefined` until the first read.
+ */
+export function useListingsFor(ids: string[]): Map<string, TrackedListing> | undefined {
+  const [map, set] = useState<Map<string, TrackedListing>>();
+  const asked = useRef(new Set<string>());
+  // Ids a change event has reported on; a slower read must not overwrite them.
+  const live = useRef(new Set<string>());
+  const mounted = useRef(true);
+  const key = ids.join(',');
+  useEffect(() => {
+    const fresh = ids.filter((id) => !asked.current.has(id));
+    if (!fresh.length && map) return;
+    for (const id of fresh) asked.current.add(id);
+    getListings(fresh).then((got) => {
+      if (!mounted.current) return;
+      set((prev) => {
+        const next = new Map(prev ?? []);
+        for (const [id, l] of got) if (!live.current.has(id)) next.set(id, l);
+        return next;
+      });
+    });
+  }, [key]);
+  useEffect(() => {
+    mounted.current = true;
+    const off = subscribe((c) => {
+      if (!c.listings.size) return;
+      for (const id of c.listings.keys()) live.current.add(id);
+      set((prev) => {
+        const next = new Map(prev ?? []);
+        for (const [id, l] of c.listings) {
+          if (l) next.set(id, l);
+          else next.delete(id);
+        }
+        return next;
+      });
+    });
+    return () => {
+      mounted.current = false;
       off();
     };
   }, []);
