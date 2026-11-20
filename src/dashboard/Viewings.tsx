@@ -57,13 +57,13 @@ export function Viewings({ book, settings }: { book: Map<string, TrackedListing>
           <h2 class="bb-serif">{t('viewings')}</h2>
           <p class="bb-muted">{t('planIntro')}</p>
         </div>
-        {items.length > 0 && (
+        {items.length > 1 && (
           <div class="bb-plan-export">
             <button type="button" class="bb-btn bb-btn--primary" onClick={exportAll} data-bb-plan="export-all">
               <Download aria-hidden="true" />
-              {t('planExportAll')}
+              {items.length === 2 ? t('planExportBoth') : t('planExportAll')}
             </button>
-            <p class="bb-small bb-muted">{items.length === 1 ? t('planExportHintOne') : t('planExportHint', { n: items.length })}</p>
+            <p class="bb-small bb-muted">{items.length === 2 ? t('planExportHintTwo') : t('planExportHint', { n: items.length })}</p>
           </div>
         )}
       </header>

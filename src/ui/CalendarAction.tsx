@@ -89,6 +89,6 @@ export function CalendarAction(props: {
 
 /** The confirmation after a viewing went to the calendar. */
 export function addedMessage(how: CalendarLink, n = 1): string {
-  if (how === 'ics') return n > 1 ? t('calAddedIcsMany', { n }) : t('calAddedIcs');
+  if (how === 'ics') return n === 2 ? t('calAddedIcsTwo') : n > 1 ? t('calAddedIcsMany', { n }) : t('calAddedIcs');
   return t('calAddedWeb');
 }

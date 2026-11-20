@@ -48,7 +48,7 @@ const STRINGS = {
   newTagPlaceholder: ['F.eks. «Nær skolen»', 'E.g. “Near the school”'],
   tagColor: ['Farge', 'Colour'],
   deleteTag: ['Slett merkelapp', 'Delete tag'],
-  deleteTagConfirm: ['Slette «{tag}»? Den fjernes fra {n} boliger.', 'Delete “{tag}”? It will be removed from {n} homes.'],
+  deleteTagConfirm: ['Slette «{tag}»? Den fjernes fra {nw} boliger.', 'Delete “{tag}”? It will be removed from {nw} homes.'],
 
   // Notes
   note: ['Notat', 'Note'],
@@ -77,8 +77,8 @@ const STRINGS = {
   reasonCondition: ['Standard', 'Condition'],
   strikeIt: ['Velg bort boligen', 'Rule it out'],
   restore: ['Ta tilbake', 'Bring back'],
-  hiddenCount: ['{n} du har valgt bort, på denne siden', '{n} you ruled out on this page'],
-  hiddenCountOne: ['1 du har valgt bort, på denne siden', '1 you ruled out on this page'],
+  hiddenCount: ['{nw} du har valgt bort, på denne siden', '{nw} you ruled out on this page'],
+  hiddenCountOne: ['Én du har valgt bort, på denne siden', 'One you ruled out on this page'],
   showStruck: ['Vis', 'Show'],
   hideStruck: ['Skjul', 'Hide'],
 
@@ -112,7 +112,7 @@ const STRINGS = {
   equityTogether: ['Egenkapital, sammen', 'Equity, together'],
   rentLine: ['Husleie', 'Rent'],
   deposit: ['Depositum', 'Deposit'],
-  depositMonths: ['{n} mnd. husleie', '{n} months of rent'],
+  depositMonths: ['{n} måneders husleie', '{n} months of rent'],
   upfront: ['Ved innflytting', 'When moving in'],
   upfrontHint: ['depositum og første måned', 'deposit and first month'],
   rentIncludes: ['Inkludert i leien', 'Included in rent'],
@@ -153,7 +153,8 @@ const STRINGS = {
   showAgain: ['Vis igjen', 'Show again'],
   photosYouHid: ['Bilder du har skjult ({n})', 'Photos you hid ({n})'],
   hideAllPhotos: ['Skjul alle', 'Hide all'],
-  hideAllHits: ['Skjul disse {n}', 'Hide these {n}'],
+  hideAllHits: ['Skjul disse {nw}', 'Hide these {nw}'],
+  hideAllHitsTwo: ['Skjul begge', 'Hide both'],
   hideAllOthers: ['Skjul alle andre', 'Hide all others'],
   allPhotosHidden: ['Du har skjult alle bildene. Hent fram de du vil se, nedenfor.', 'You hid every photo. Bring back the ones you want below.'],
   hideAllTitle: ['Skjul alle bildene her. Så kan du hente fram de få du vil se igjen.', 'Hide every photo here. Then bring back the few you want to see.'],
@@ -189,7 +190,7 @@ const STRINGS = {
   tgShare: ['TG{g} på {pct} av punktene', 'TG{g} on {pct} of the items'],
   tgExplain: ['TG3 betyr store eller alvorlige avvik. TG2 betyr avvik som kan kreve tiltak.', 'TG3 means big or serious faults. TG2 means faults that may need work.'],
   tg3ItemsLead: ['Dette fikk TG3, med meglerens ord:', 'Graded TG3, in the agent’s words:'],
-  tgShowAll: ['Vis alle {n}', 'Show all {n}'],
+  tgShowAll: ['Vis alle {nw}', 'Show all {nw}'],
   tgShowFewer: ['Vis færre', 'Show fewer'],
   tgSource: ['{app} har lest dette ut av meglerens tekst i annonsen. Les selve rapporten før du byr.', '{app} read this from the agent’s text in the listing. Read the report itself before you bid.'],
   tg3Row: ['TG3, store avvik', 'TG3, serious faults'],
@@ -220,8 +221,12 @@ const STRINGS = {
     'Calendar file downloaded. Open it and your calendar adds the viewing. If you use Google Calendar or Outlook on the web, you can choose that in Settings.',
   ],
   calAddedIcsMany: [
-    'Kalenderfilen med {n} visninger er lastet ned. Åpne den, så legger kalenderen din inn alle.',
-    'Calendar file with {n} viewings downloaded. Open it and your calendar adds them all.',
+    'Kalenderfilen med {nw} visninger er lastet ned. Åpne den, så legger kalenderen din inn alle sammen.',
+    'Calendar file with {nw} viewings downloaded. Open it and your calendar adds them all.',
+  ],
+  calAddedIcsTwo: [
+    'Kalenderfilen med begge visningene er lastet ned. Åpne den, så legger kalenderen din inn begge.',
+    'Calendar file with both viewings downloaded. Open it and your calendar adds them both.',
   ],
   calAddedWeb: ['Kalenderen din er åpnet i en ny fane. Lagre visningen der.', 'Your calendar opened in a new tab. Save the viewing there.'],
   calPickViewing: ['Hvilken visning vil du legge i kalenderen?', 'Which viewing do you want in your calendar?'],
@@ -232,13 +237,14 @@ const STRINGS = {
     'Viewings for the homes in your book, day by day. Homes you have ruled out are left out.',
   ],
   planExportAll: ['Last ned alle som én kalenderfil', 'Download all as one calendar file'],
-  planExportHintOne: [
-    'Åpne filen, så legger kalenderen inn visningen. Virker med Apple Kalender, Google Kalender og Outlook.',
-    'Open the file and your calendar adds the viewing. Works with Apple Calendar, Google Calendar and Outlook.',
-  ],
+  planExportBoth: ['Last ned begge som én kalenderfil', 'Download both as one calendar file'],
   planExportHint: [
-    'Åpne filen, så legger kalenderen inn alle {n} visningene på en gang. Virker med Apple Kalender, Google Kalender og Outlook.',
-    'Open the file and your calendar adds all {n} viewings at once. Works with Apple Calendar, Google Calendar and Outlook.',
+    'Åpne filen, så legger kalenderen inn alle {nw} visningene på en gang. Virker med Apple Kalender, Google Kalender og Outlook.',
+    'Open the file and your calendar adds all {nw} viewings at once. Works with Apple Calendar, Google Calendar and Outlook.',
+  ],
+  planExportHintTwo: [
+    'Åpne filen, så legger kalenderen inn begge visningene på en gang. Virker med Apple Kalender, Google Kalender og Outlook.',
+    'Open the file and your calendar adds both viewings at once. Works with Apple Calendar, Google Calendar and Outlook.',
   ],
   planEmptyTitle: ['Ingen visninger de neste ukene', 'No viewings in the coming weeks'],
   planEmptyBody: [
@@ -250,9 +256,9 @@ const STRINGS = {
   planBackToBack: ['Visningen i {home} starter når denne slutter', 'The viewing at {home} starts as this one ends'],
   planEndGuessed: ['Finn oppgir ikke når visningen slutter, så {app} regner med én time.', 'Finn doesn’t say when the viewing ends, so {app} assumes one hour.'],
   planInCalendar: ['Du har lagt den i kalenderen', 'You added it to your calendar'],
-  planNoViewingOne: ['1 bolig i boken har ingen visning satt opp ennå.', '1 home in your book has no viewing scheduled yet.'],
-  planNoViewing: ['{n} boliger i boken har ingen visning satt opp ennå.', '{n} homes in your book have no viewing scheduled yet.'],
-  planClashCount: ['{n} visninger samtidig', '{n} viewings at the same time'],
+  planNoViewingOne: ['Én bolig i boken har ingen visning satt opp ennå.', 'One home in your book has no viewing scheduled yet.'],
+  planNoViewing: ['{nw} boliger i boken har ingen visning satt opp ennå.', '{nw} homes in your book have no viewing scheduled yet.'],
+  planClashCount: ['{nw} visninger samtidig', '{nw} viewings at the same time'],
   calendar: ['Kalender', 'Calendar'],
   calendarHow: ['Når du trykker «Legg i kalenderen»', 'When you press “Add to calendar”'],
   calIcs: ['Last ned en kalenderfil (.ics). Virker med Apple Kalender, Outlook og de fleste kalenderapper.', 'Download a calendar file (.ics). Works with Apple Calendar, Outlook and most calendar apps.'],
@@ -314,7 +320,7 @@ const STRINGS = {
   colViewing: ['Visning', 'Viewing'],
   colAdded: ['Lagt til', 'Added'],
   selectToCompare: ['Velg 2–5 boliger for å sammenligne', 'Pick 2–5 homes to compare'],
-  compareN: ['Sammenlign {n}', 'Compare {n}'],
+  compareN: ['Sammenlign {nw}', 'Compare {nw}'],
   clearSelection: ['Fjern valg', 'Clear selection'],
   maxCompare: ['Du kan sammenligne opptil 5', 'You can compare up to 5'],
   compareEmpty: [
@@ -323,8 +329,8 @@ const STRINGS = {
   ],
   best: ['best', 'best'],
   noMatches: ['Ingen boliger passer filteret.', 'No homes match the filter.'],
-  countHomes: ['{n} boliger', '{n} homes'],
-  countHomesOne: ['1 bolig', '1 home'],
+  countHomes: ['{nw} boliger', '{nw} homes'],
+  countHomesOne: ['Én bolig', 'One home'],
 
   // Offers
   offersIntro: [
@@ -380,7 +386,7 @@ const STRINGS = {
   ],
   exportData: ['Last ned sikkerhetskopi', 'Download backup'],
   importData: ['Hent fra sikkerhetskopi', 'Restore from backup'],
-  importDone: ['Hentet {n} boliger.', 'Restored {n} homes.'],
+  importDone: ['Hentet {nw} boliger.', 'Restored {nw} homes.'],
   importFailed: ['Filen kunne ikke leses.', 'The file could not be read.'],
   clearData: ['Slett alt', 'Delete everything'],
   clearConfirm: ['Slette alle boliger, notater og innstillinger? Dette kan ikke angres.', 'Delete all homes, notes and settings? This cannot be undone.'],
@@ -416,7 +422,7 @@ const STRINGS = {
   struckOut: ['Du har valgt bort', 'You ruled out'],
   actions: ['Handlinger', 'Actions'],
   pickOneMore: ['Velg én til for å sammenligne', 'Pick one more to compare'],
-  selectedN: ['{n} valgt', '{n} selected'],
+  selectedN: ['{nw} valgt', '{nw} selected'],
   bedroomsShort: ['sov.', 'bed'],
   addTag: ['Merk', 'Tag'],
   emptyStep1: ['Åpne en bolig på finn.no. {app} legger seg til høyre på siden.', 'Open a home on finn.no. {app} sits on the right side of the page.'],
@@ -437,7 +443,7 @@ const STRINGS = {
     'Kostnad over lånetiden er alle renter og gebyrer for et lån på {amount}. Effektiv rente tar med gebyrene.',
     'Cost over the loan is all interest and fees for a loan of {amount}. The effective rate includes the fees.',
   ],
-  usedOn: ['på {n} boliger', 'on {n} homes'],
+  usedOn: ['på {nw} boliger', 'on {nw} homes'],
   tagsHint: ['Nye merkelapper lager du der du merker en bolig.', 'Create new tags where you tag a home.'],
   needsAccess: [
     '{app} trenger lov til å lese finn.no for å vise notatene og månedskostnaden på boligsidene.',
@@ -446,7 +452,7 @@ const STRINGS = {
   grantAccess: ['Gi tilgang til finn.no', 'Allow access to finn.no'],
   newSinceLast: ['Nytt siden sist', 'New since last time'],
   markSeen: ['Merk som sett', 'Mark as seen'],
-  andMore: ['og {n} til', 'and {n} more'],
+  andMore: ['og {nw} til', 'and {nw} more'],
   lastChecked: ['Sjekket mot Finn {date}', 'Checked against Finn {date}'],
   checkSoon: ['{app} sjekker boligene dine mot Finn i bakgrunnen', '{app} checks your homes against Finn in the background'],
   autoCheckOff: ['Automatisk sjekk er slått av', 'Automatic checks are off'],
@@ -485,7 +491,7 @@ const STRINGS = {
   mapYourPlace: ['Steder du har lagt inn', 'Places you added'],
   mapEmpty: ['Ingen boliger å vise på kartet ennå.', 'No homes to show on the map yet.'],
   mapNoPositionOne: ['Én bolig mangler posisjon. Åpne den på Finn, så plasserer {app} den.', 'One home has no position yet. Open it on Finn and {app} will place it.'],
-  mapNoPosition: ['{n} boliger mangler posisjon. Åpne dem på Finn, så plasserer {app} dem.', '{n} homes have no position yet. Open them on Finn and {app} will place them.'],
+  mapNoPosition: ['{nw} boliger mangler posisjon. Åpne dem på Finn, så plasserer {app} dem.', '{nw} homes have no position yet. Open them on Finn and {app} will place them.'],
   mapCloseCard: ['Lukk', 'Close'],
 
   // Travel time (Entur)
@@ -551,7 +557,7 @@ const STRINGS = {
   // Shared costs ahead (read from the listing's description)
   costAhead: ['Felleskostnader fremover', 'Shared costs ahead'],
   ioUntil: ['Avdragsfri fellesgjeld til {when}', 'Interest-only shared debt until {when}'],
-  ioYears: ['Avdragsfri fellesgjeld i {n} år', 'Interest-only shared debt for {n} years'],
+  ioYears: ['Avdragsfri fellesgjeld i {nw} år', 'Interest-only shared debt for {nw} years'],
   ioPlain: ['Avdragsfri fellesgjeld', 'Interest-only shared debt'],
   ioExplain: [
     'Boligselskapet betaler bare renter på fellesgjelden i denne perioden. Når avdragene starter, øker felleskostnadene dine.',
@@ -590,10 +596,30 @@ export function getLocale(): Locale {
   return current;
 }
 
+const WORDS = {
+  nb: ['null', 'én', 'to', 'tre', 'fire', 'fem', 'seks', 'sju', 'åtte', 'ni', 'ti', 'elleve', 'tolv'],
+  en: ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'],
+} as const;
+
+/** A count as people write it in a sentence: words up to twelve, then digits ("tre boliger", "14 boliger"). */
+export function countWord(n: number): string {
+  return Number.isInteger(n) && n >= 0 && n <= 12 ? WORDS[current][n] : String(n);
+}
+
+/**
+ * The string for `key` in the current language. `{app}` is the app's name;
+ * a number given as `n` fills `{n}` with digits and `{nw}` with words up to
+ * twelve (capitalised at the start of a sentence).
+ */
 export function t(key: StringKey, vars?: Record<string, string | number>): string {
   const entry = STRINGS[key];
   let s: string = entry ? entry[current === 'nb' ? 0 : 1] : key;
   s = s.replaceAll('{app}', BRAND.name);
+  if (vars && typeof vars.n === 'number' && s.includes('{nw}')) {
+    const w = countWord(vars.n);
+    s = s.startsWith('{nw}') ? w.charAt(0).toUpperCase() + w.slice(1) + s.slice(4) : s;
+    s = s.replaceAll('{nw}', w);
+  }
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
   return s;
 }

@@ -419,9 +419,12 @@
   outline: none;
 }
 
-/* Focus shows as the ruled lines inking in, so keyboard users see where they are. */
+/* Focus keeps the ruled lines muted (Lars liked them that way). The page
+   takes a faint wash instead, and the caret is in the accent ink, so
+   keyboard users still see where they are. */
 .bb-note:focus {
-  background-image: linear-gradient(to bottom, transparent calc(var(--line) - 1px), var(--accent) calc(var(--line) - 1px));
+  background-color: var(--paper-2);
+  caret-color: var(--accent);
 }
 
 .bb-saved {

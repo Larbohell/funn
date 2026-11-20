@@ -249,7 +249,7 @@ export function GalleryDialog(props: {
                   }}
                 >
                   <EyeOff aria-hidden="true" />
-                  {q ? t('hideAllHits', { n: restShown.length }) : pinnedShown.length ? t('hideAllOthers') : t('hideAllPhotos')}
+                  {q ? (restShown.length === 2 ? t('hideAllHitsTwo') : t('hideAllHits', { n: restShown.length })) : pinnedShown.length ? t('hideAllOthers') : t('hideAllPhotos')}
                 </button>
                   ) : undefined
                 }

@@ -9,3 +9,20 @@ describe('weekdayTime', () => {
     expect(weekdayTime('2026-06-10T16:00:00Z')).toContain('18:00');
   });
 });
+
+describe('counts in sentences', () => {
+  it('writes one to twelve as words, then digits, and "begge"-style strings stay separate', async () => {
+    const { countWord, setLocale, t } = await import('../src/lib/i18n');
+    setLocale('nb');
+    expect(countWord(3)).toBe('tre');
+    expect(countWord(12)).toBe('tolv');
+    expect(countWord(13)).toBe('13');
+    expect(t('planExportHint', { n: 3 })).toContain('alle tre visningene');
+    expect(t('planNoViewing', { n: 4 })).toMatch(/^Fire boliger/);
+    expect(t('planNoViewing', { n: 20 })).toMatch(/^20 boliger/);
+    expect(t('planExportHintTwo')).toContain('begge visningene');
+    setLocale('en');
+    expect(t('planExportHint', { n: 5 })).toContain('all five viewings');
+    setLocale('nb');
+  });
+});
