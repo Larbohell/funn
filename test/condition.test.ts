@@ -177,6 +177,11 @@ describe("parseCondition on live listings, per estate agent", () => {
     expect(sample("477590192")?.tg2).toBeUndefined();
   });
 
+  it('Aktiv: an "Avvik:" line under a bullet is that item\'s finding, not a new item', () => {
+    expect(sample("481282635")).toMatchObject({ tg3: 2 });
+    expect(sample("481282635")?.tg3Items?.[0]).toMatch(/^Utvendig > Vinduer/);
+  });
+
   it('Nordvik: "- Ingen punkter" means no TG3', () => {
     expect(sample("481259948")).toEqual({ tg3: 0, tg2: 5 });
   });

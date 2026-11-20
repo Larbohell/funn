@@ -25,7 +25,7 @@
  * count we no longer stand behind doesn't linger in someone's book.
  * v2 (20 Nov 2026): repeated lists counted once, split parts not counted.
  */
-export const CONDITION_VERSION = 4;
+export const CONDITION_VERSION = 5;
 
 /** The stored summary, if the current parser wrote it. */
 export function readCondition<T extends { v?: number; tg3?: number }>(
@@ -227,6 +227,8 @@ function blocksIn(lines: string[]): Block[] {
   let underTitle = 0;
   /** The current list is plain "- Part" bullets with no part names between them. */
   let bare = false;
+  /** The previous line was a "- Part" bullet with no part name above it. */
+  let afterBullet = false;
   const close = (clean: boolean) => {
     if (cur) {
       cur.clean = clean;
@@ -249,6 +251,7 @@ function blocksIn(lines: string[]): Block[] {
         };
       }
       title = undefined;
+      afterBullet = false;
       underTitle = 0;
       bare = false;
       continue;
@@ -258,6 +261,13 @@ function blocksIn(lines: string[]): Block[] {
       if (!cur.items.length) cur.none = true;
       continue;
     }
+    // "- Vinduer" then "Avvik: ...": the finding for the bullet above, not a new item.
+    if (afterBullet && !/^[-–•·*]/.test(line) && ITEM_PREFIX.test(line)) {
+      afterBullet = false;
+      bare = false;
+      continue;
+    }
+    afterBullet = false;
     if (ITEM_PREFIX.test(line)) {
       if (/^ingen\.?$/i.test(line.replace(ITEM_PREFIX, "").trim())) {
         if (!cur.items.length) cur.none = true;
@@ -272,6 +282,7 @@ function blocksIn(lines: string[]): Block[] {
       if (title && /^[-–•·*]/.test(line) && !labelled(own) && ++underTitle > 1)
         cur.split = true;
       if (cur.items.length < MAX_ITEMS) cur.items.push(quote(title, line));
+      afterBullet = !title && /^[-–•·*]/.test(line);
       continue;
     }
     if (CONTINUATION.test(line)) continue;
