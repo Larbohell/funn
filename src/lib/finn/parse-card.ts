@@ -3,6 +3,7 @@
  * when filters change, so we read the cards from the DOM; the page's
  * embedded JSON (when present) adds a few fields the card text lacks.
  */
+import { tidyCaps } from '../format';
 import type { ListingFacts, ListingKind } from '../types';
 import { finnkodeFromUrl } from './url';
 import { extractPageData, findKey, parseNumber } from './parse-listing';
@@ -37,7 +38,7 @@ export function factsFromCard(card: Element, kind: ListingKind, now = Date.now()
   const location = card.querySelector('.sf-realestate-location, [class*="location"]')?.textContent?.trim();
   if (location) {
     const parts = location.split(',').map((s) => s.trim());
-    facts.address = parts.length > 1 ? parts.slice(0, -1).join(', ') : location;
+    facts.address = tidyCaps(parts.length > 1 ? parts.slice(0, -1).join(', ') : location);
     if (parts.length > 1) facts.city = parts[parts.length - 1];
   }
   const img = card.querySelector<HTMLImageElement>('img[src*="finncdn"]:not([alt*="logo" i])');

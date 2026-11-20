@@ -102,3 +102,13 @@ export function monthYear(ts: number | string | undefined): string {
     ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}),
   }).format(d);
 }
+
+/**
+ * Some listings shout their address ("FROSTVEIEN 17"). Only a string with no
+ * lower-case letters at all is changed: each word gets a capital first letter,
+ * and letters right after a number stay as they are ("17B").
+ */
+export function tidyCaps(s: string | undefined): string | undefined {
+  if (!s || /\p{Ll}/u.test(s) || (s.match(/\p{Lu}/gu)?.length ?? 0) < 3) return s;
+  return s.toLowerCase().replace(/(^|[\s\-/(])(\p{L})/gu, (_, pre, c) => pre + c.toUpperCase()).replace(/(\d)(\p{L}+)\b/gu, (_, d, l) => d + l.toUpperCase());
+}

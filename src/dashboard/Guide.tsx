@@ -5,7 +5,10 @@ import { explain, pick } from '../lib/explain';
 import { newOfferId } from '../lib/finance';
 import { amount, parseInput } from '../lib/format';
 import { getOffers, saveOffers, saveSettings } from '../lib/store';
+import { countWord } from '../lib/i18n';
 import type { OffersState, Settings } from '../lib/types';
+
+const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 
 /**
  * A short first-visit walk-through of Finances: one plain question per step,
@@ -29,7 +32,7 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
 
   const L = {
     estimate: pick(['Mitt anslag', 'My estimate']),
-    title: pick(['Fire spørsmål, så regner vi riktig', 'Four questions, and the numbers add up']),
+    title: pick([`${cap(countWord(steps.length))} spørsmål, så regner vi riktig`, `${cap(countWord(steps.length))} questions, and the numbers add up`]),
     of: pick([`${i + 1} av ${steps.length}`, `${i + 1} of ${steps.length}`]),
     skip: pick(['Hopp over', 'Skip']),
     back: pick(['Tilbake', 'Back']),

@@ -26,3 +26,14 @@ describe('counts in sentences', () => {
     setLocale('nb');
   });
 });
+
+import { tidyCaps } from '../src/lib/format';
+describe('tidyCaps', () => {
+  it('softens an all-caps address and leaves normal ones alone', () => {
+    expect(tidyCaps('FROSTVEIEN 17')).toBe('Frostveien 17');
+    expect(tidyCaps('ØVRE SKØYEN 12B')).toBe('Øvre Skøyen 12B');
+    expect(tidyCaps('Eugenies gate 8 B')).toBe('Eugenies gate 8 B');
+    expect(tidyCaps('AB')).toBe('AB');
+    expect(tidyCaps(undefined)).toBeUndefined();
+  });
+});

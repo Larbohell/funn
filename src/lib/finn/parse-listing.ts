@@ -8,6 +8,7 @@
  * background checker planned next), where only the JSON path is used if no
  * DOMParser exists.
  */
+import { tidyCaps } from '../format';
 import type { ListingFacts, ListingKind, ListingStatus, Viewing } from '../types';
 import { parseCondition } from './condition';
 import { galleryFromRoute, MAX_FLOOR_PLANS, type Gallery } from './media';
@@ -98,7 +99,7 @@ export function factsFromAdJson(ad: Json, meta: Json | undefined, kind: ListingK
   const firstImage = Array.isArray(ad.images) ? ad.images[0] : undefined;
   const facts: ListingFacts = {
     title: str(ad.title) ?? str(ad.heading),
-    address: str(loc.streetAddress),
+    address: tidyCaps(str(loc.streetAddress)),
     postalCode: str(loc.postalCode),
     city: str(loc.postalName),
     localArea: str(ad.localAreaName),
@@ -227,8 +228,8 @@ export function factsFromDom(doc: Document): ListingFacts {
   const address = doc.querySelector('[data-testid="object-address"]')?.textContent?.trim();
   if (address) {
     const m = address.match(/^(.*?),\s*(\d{4})\s+(.+)$/);
-    if (m) Object.assign(facts, { address: m[1], postalCode: m[2], city: m[3] });
-    else facts.address = address;
+    if (m) Object.assign(facts, { address: tidyCaps(m[1]), postalCode: m[2], city: m[3] });
+    else facts.address = tidyCaps(address);
   }
   const meta = (p: string) => doc.querySelector(`meta[property="${p}"], meta[name="${p}"]`)?.getAttribute('content') ?? undefined;
   facts.title = doc.querySelector('[data-testid="object-title"]')?.textContent?.trim() || meta('og:title');
