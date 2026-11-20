@@ -50,6 +50,17 @@ if (process.env.PLACEHOLDERS) {
   });
 }
 
+// Store screenshots leave Finn's ads out of the picture (only in this
+// harness; the extension itself never hides Finn's ads).
+if (process.env.PLACEHOLDERS) {
+  await ctx.addInitScript(() => {
+    if (location.host !== 'www.finn.no') return;
+    const css = 'advt-component, iframe[id^="google_ads_iframe"], .banners__sticky-container { visibility: hidden !important; }';
+    const add = () => document.head?.append(Object.assign(document.createElement('style'), { textContent: css }));
+    if (document.head) add(); else document.addEventListener('DOMContentLoaded', add);
+  });
+}
+
 const page = await ctx.newPage();
 const ui = await closedUI(page);
 page.on('pageerror', (e) => !/#418/.test(e.message) && console.log('pageerror:', e.message));

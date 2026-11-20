@@ -8,7 +8,7 @@ Everything needed to publish Boligbok on the Chrome Web Store and Firefox Add-on
 | Name, short description | `src/brand.ts`, `public/_locales/{en,nb}/messages.json` |
 | Long description | `listing.en.md`, `listing.nb.md` |
 | Icon | `public/icon/128.png` (from `assets/icon.svg`, `node e2e/icons.mjs`) |
-| Screenshots, 1280×800 | `screenshots/{en,nb}/`, numbered in upload order. Chrome takes 5 (1 to 5), AMO takes all 7. Made from `PLACEHOLDERS=1 node e2e/tour.mjs <nb|en> light` at 1440×900, scaled to 1280×800 (search cropped to the cards, without Finn's ads); Finn's photos and logos are replaced by neutral shapes |
+| Screenshots, 1280×800 | `screenshots/{en,nb}/`, numbered in upload order. Chrome takes 5 (1 to 5), AMO takes all 7. Made from `PLACEHOLDERS=1 SCALE=2 node e2e/tour.mjs <nb|en> light` at 1440×900, top frame scaled to 1280×800 (search = `16-search-struck`). With PLACEHOLDERS the harness draws neutral shapes for Finn's and agents' photos and logos, and leaves Finn's ad slots blank in the picture (the extension itself never hides ads) |
 | Promo tiles | `promo/small-tile-*.png` (440×280), `promo/marquee-*.png` (1400×560), from `node e2e/store-tiles.mjs` |
 | Privacy policy | `../PRIVACY.md`; the stores need it at a public URL |
 
