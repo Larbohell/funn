@@ -19,7 +19,7 @@ import * as act from '../ui/actions';
 import { NoteField, SaveToggle, TagMarks, TagPicker, Toast, UnsaveConfirm, type ToastState } from '../ui/components';
 import { useAllListings, useListingsFor, useOpened } from '../ui/state';
 import { CompareTray, MAX_PICKS, type Pick } from './CompareTray';
-import { setKeyHandler } from './keys';
+import { release, setKeyHandler } from './keys';
 import { Peek } from './Peek';
 import { SkimKeys } from './SkimKeys';
 import { CardRelisted, useRelistedFor } from './Relisted';
@@ -171,13 +171,13 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
       e.stopPropagation();
     };
     if (key === 'Escape') {
-      if (open) return;
+      if (open || e.defaultPrevented) return;
       if (pk) return (take(), setPeekId(undefined));
       if (f) return (take(), setFocusId(undefined));
       return;
     }
-    if (key === 'j') return (take(), move(1));
-    if (key === 'k') return (take(), move(-1));
+    if (key === 'j') return (take(), release(e), move(1));
+    if (key === 'k') return (take(), release(e), move(-1));
     if (key === '?') return (take(), saveSettings({ keysCardOpen: !p.settings.keysCardOpen }));
     if (key === 'z') {
       take();
@@ -195,6 +195,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
     if (key === 'x') {
       take();
       if (b?.get(slot.id)?.rejected) return;
+      release(e);
       move(1);
       return void ruleOut(slot);
     }
@@ -698,7 +699,12 @@ function Popover(props: { pop: Pop; onClose: () => void; children: preact.Compon
   }, [placed, props.pop.kind, props.pop.slot.id]);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeToAnchor();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      // Tell the browsing keys this Escape is taken: it closes only the sheet.
+      e.preventDefault();
+      closeToAnchor();
+    };
     const onDown = (e: MouseEvent) => {
       // Our UI sits in closed shadow roots, so a page-level listener sees the
       // path only up to each host: test the hosts, not the nodes inside them.

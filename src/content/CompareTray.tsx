@@ -4,7 +4,7 @@
  * opens the full Compare view there.
  */
 import { Columns3, Undo2, X } from 'lucide-preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { monthlyCost, pricePerSqm } from '../lib/cost';
 import { kr, sqm, weekdayTime } from '../lib/format';
 import { t } from '../lib/i18n';
@@ -12,6 +12,7 @@ import type { ListingContext } from '../lib/store';
 import type { Settings, TrackedListing } from '../lib/types';
 import { upcoming } from '../lib/viewings';
 import { safeImageUrl } from '../lib/sanitize';
+import { dock, useAdUnder } from './ads';
 import { resultsBox } from './finnChrome';
 
 export const MAX_PICKS = 5;
@@ -47,7 +48,12 @@ export function CompareTray(props: {
   onOpen: () => void;
 }) {
   const box = useTrayBox();
+  const ref = useRef<HTMLElement>(null);
   const { picks, settings } = props;
+  // Step down out of the way while one of Finn's ads passes behind the tray.
+  const adUnder = useAdUnder(ref, [picks.length > 0]);
+  // The quick look stops above the tray instead of covering its buttons.
+  useEffect(() => (picks.length && ref.current ? dock(ref.current) : undefined), [picks.length > 0]);
   if (!picks.length) return null;
 
   const rows: Row[] = [];
@@ -77,10 +83,12 @@ export function CompareTray(props: {
     }),
     best: data.map(() => false),
   });
+  // A row with nothing in any column (no finances yet, say) only adds noise.
+  const shown = rows.filter((r) => r.values.some((v) => v != null));
 
   const one = picks.length === 1;
   return (
-    <section class="bb-tray" style={box} aria-label={t('compare')}>
+    <section ref={ref} class={`bb-tray${adUnder ? ' bb-tray--away' : ''}`} style={box} aria-label={t('compare')} aria-hidden={adUnder || undefined}>
       <div class="bb-tray-head">
         <h2 class="bb-serif">{one ? t('trayOne') : t('trayMany', { n: picks.length })}</h2>
         <p class="bb-small bb-muted">{props.full ? t('trayFull') : one ? t('trayOneHint') : t('trayHint')}</p>
@@ -122,7 +130,7 @@ export function CompareTray(props: {
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
+            {shown.map((r) => (
               <tr key={r.label}>
                 <th scope="row">{r.label}</th>
                 {r.values.map((v, i) => (

@@ -45,3 +45,13 @@ export function fromPage(e: KeyboardEvent) {
   if ((e.key === ' ' || e.key === 'Enter') && (tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY')) return;
   handler(e);
 }
+
+/**
+ * Lets go of the button or link the keys were pressed on. After J or K the
+ * keys belong to another home, so Space and Enter must not press the button
+ * that still has focus on the home you left (it would unsave it, say).
+ */
+export function release(e: KeyboardEvent) {
+  const el = e.composedPath()[0] as HTMLElement | undefined;
+  if (el && el !== document.body && typeof el.blur === 'function' && el.matches?.('button, a, summary, [tabindex]')) el.blur();
+}

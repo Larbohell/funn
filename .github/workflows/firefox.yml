@@ -34,6 +34,7 @@ jobs:
           npm i --no-save selenium-webdriver@4
           node e2e/firefox.mjs
           node e2e/firefox-features.mjs
+          node e2e/firefox-overlay.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

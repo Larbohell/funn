@@ -60,3 +60,53 @@ describe('compare tray best values', () => {
     expect(bestOf([50, 50], false)).toEqual([false, false]);
   });
 });
+
+import { freeBand } from '../src/content/ads';
+import { fromPage, holdKeys, setKeyHandler } from '../src/content/keys';
+
+describe('quick look keeps clear of ads (verification 2026-11-20)', () => {
+  const ad = (left: number, top: number, w: number, h: number) => {
+    const el = document.createElement('advt-component');
+    el.getBoundingClientRect = () => ({ left, top, right: left + w, bottom: top + h, width: w, height: h, x: left, y: top, toJSON: () => ({}) });
+    document.body.append(el);
+    return el;
+  };
+  it('starts below a banner ad above the results', () => {
+    const el = ad(215, 66, 1010, 150);
+    expect(freeBand(246, 646, 62, window.innerHeight - 12).top).toBe(66 + 150 + 12);
+    el.remove();
+  });
+  it('ends above an ad lower down in the column', () => {
+    const el = ad(316, window.innerHeight - 200, 640, 400);
+    expect(freeBand(488, 888, 62, window.innerHeight - 12).bottom).toBe(window.innerHeight - 200 - 12);
+    el.remove();
+  });
+  it('may overlap Finn\'s side ad columns', () => {
+    const col = document.createElement('div');
+    col.className = 'banners__sticky-container';
+    document.body.append(col);
+    const el = ad(35, 66, 180, 700);
+    col.append(el);
+    expect(freeBand(0, 480, 62, 700)).toEqual({ top: 62, bottom: 700 });
+    col.remove();
+  });
+  it('ignores ads beside the column', () => {
+    const el = ad(35, 66, 180, 700);
+    expect(freeBand(246, 646, 62, 700)).toEqual({ top: 62, bottom: 700 });
+    el.remove();
+  });
+});
+
+describe('browsing keys', () => {
+  it('rest while the photo viewer is open', () => {
+    const seen: string[] = [];
+    setKeyHandler((e) => seen.push(e.key));
+    fromPage(new KeyboardEvent('keydown', { key: 'j' }));
+    const release = holdKeys();
+    fromPage(new KeyboardEvent('keydown', { key: 'j' }));
+    release();
+    fromPage(new KeyboardEvent('keydown', { key: 'k' }));
+    setKeyHandler(undefined);
+    expect(seen).toEqual(['j', 'k']);
+  });
+});

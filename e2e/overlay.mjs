@@ -79,9 +79,24 @@ check('key card sits right of the results', !!keysBox && keysBox.left >= before.
 // ---- Quick look ----
 const peekBtn = (i) => ui.loc('[data-bb-peek-btn]', { host: CARD, hostIndex: i });
 const ids = await page.$$eval(`article:has(> ${CARD}) a.sf-search-ad-link`, (as) => as.map((a) => a.id));
+// Finn's side ad columns may be overlapped (Lars okayed it); the banner above
+// the results and the ads between result cards may not.
+const ads = () => page.evaluate(() => [...document.querySelectorAll('advt-component, iframe[id^="google_ads_iframe"]')].filter((e) => !e.closest('.banners__sticky-container, .banners__skyscraper')).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 20 && r.height > 20 && r.bottom > 0 && r.top < innerHeight).map((r) => [r.left, r.top, r.right, r.bottom]));
+const boxOf = (loc) => loc.evaluate((e) => { if (getComputedStyle(e).visibility === 'hidden') return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }).catch(() => null);
+const hit = (a, b) => !!a && !!b && a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+// Regression (verification 2026-11-20): opened at the top of the page, the
+// quick look sat on Finn's banner ad above the results.
+await page.evaluate(() => scrollTo(0, 0));
+await page.waitForTimeout(500);
+await page.mouse.click(1, 1); // a click on Finn's page, so the keys start fresh
 await peekBtn(2).click();
 const panel = ui.loc('.bb-panel--peek', { host: OVER });
 check('quick look opens beside the results', !!(await until(() => panel.count())));
+await page.evaluate(() => scrollTo(0, 0));
+await page.waitForTimeout(700);
+const topAds = await ads();
+const peekBox = await boxOf(panel);
+check('quick look keeps clear of Finn ads at the top of the page', topAds.length > 0 && !!peekBox && !topAds.some((a) => hit(a, peekBox)), `${topAds.length} ads on screen, panel top ${peekBox?.[1]}`);
 check('the open card is marked', (await page.locator('article[data-bb-peek]').count()) === 1);
 const during = await listBox();
 check('opening the quick look moves nothing on Finn\'s page', during.left === before.left && during.width === before.width, `${before.left}/${before.width} -> ${during.left}/${during.width}`);
@@ -141,6 +156,8 @@ for (let i = 0; i < 4; i++) await page.keyboard.press('j');
 await page.waitForTimeout(2500);
 const run = readCodes().slice(readsBeforeRun);
 check('fast J presses read only where you stop and its neighbours', run.length <= 3 && run.every((c) => [ids[6], ids[7], ids[8]].includes(c)), `${run.join(' ')} / ${ids.slice(5, 9).join(' ')}`);
+const opened = Object.keys((await store()).opened ?? {});
+check('homes J flew past do not count as seen', ![ids[4], ids[5], ids[6]].some((c) => opened.includes(c)), opened.join(' '));
 // The photo viewer opened from the quick look sits above the key card
 await ui.loc('.bb-peek-photo-open', { host: OVER }).click();
 await until(() => ui.loc('.bb-g', { host: OVER }).count(), 3000);
@@ -165,6 +182,40 @@ check('closing moves nothing either', after.left === before.left && after.width 
 const readsAtClose = listingReads.length;
 await page.waitForTimeout(1500);
 check('nothing is read while the quick look is closed', listingReads.length === readsAtClose);
+
+// Regression: after a click on a card button, J then Space pressed that
+// button again (unsaving the home you left) instead of opening a quick look.
+await ui.loc('button[aria-label="Lagre"]', { host: CARD, hostIndex: 4 }).click();
+await page.waitForTimeout(700);
+const savedN = () => store().then((st) => Object.keys(st).filter((k) => k.startsWith('listing:')).length);
+const n0 = await savedN();
+await page.keyboard.press('j');
+await page.waitForTimeout(400);
+await page.keyboard.press(' ');
+await page.waitForTimeout(700);
+check('after clicking Lagre, J then Space opens the quick look', (await panel.count()) === 1);
+check('…and does not unsave the home clicked before', (await savedN()) === n0, `${n0} -> ${await savedN()}`);
+// Regression: one Esc closed both an open tag menu and the quick look.
+const focusIdx = await page.evaluate(() => [...document.querySelectorAll('article:has(> [data-boligbok="card"])')].findIndex((a) => a.hasAttribute('data-bb-kbd')));
+await ui.loc('button[aria-label="Merkelapper"]', { host: CARD, hostIndex: focusIdx }).click();
+await page.waitForTimeout(400);
+check('tag menu opens', (await ui.loc('.bb-pop').count()) === 1);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(400);
+check('Esc closes only the tag menu', (await ui.loc('.bb-pop').count()) === 0 && (await panel.count()) === 1);
+// Regression: J and K kept moving the list behind the photo viewer.
+await ui.loc('.bb-peek-photo-open', { host: OVER }).click().catch(() => {});
+await page.waitForTimeout(800);
+const inViewer = await page.locator('article[data-bb-kbd] a.sf-search-ad-link').first().getAttribute('id');
+await page.keyboard.press('j');
+await page.waitForTimeout(400);
+check('keys rest while the photo viewer is open', (await page.locator('article[data-bb-kbd] a.sf-search-ad-link').first().getAttribute('id')) === inViewer);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(400);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(400);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(300);
 
 // ---- Keyboard ----
 await page.keyboard.press('j');
@@ -202,6 +253,27 @@ const trayText = await tray.innerText().catch(() => '');
 check('tray holds three homes side by side', /Tre boliger side om side/.test(trayText), trayText.slice(0, 60));
 check('tray marks a best value', (await ui.loc('.bb-tray .bb-best', { host: OVER }).count()) >= 1);
 await page.screenshot({ path: `${out}/tray.png` });
+// Regression: the quick look covered the tray's buttons.
+await page.keyboard.press('j'); // J lets go of the tray button clicked last
+await page.waitForTimeout(400);
+await page.keyboard.press(' ');
+await page.waitForTimeout(900);
+const pb2 = await boxOf(panel), tb = await boxOf(tray);
+check('quick look stops above the tray', !!pb2 && !!tb && pb2[3] <= tb[1], `${pb2?.[3]} vs ${tb?.[1]}`);
+await page.keyboard.press(' ');
+await page.waitForTimeout(400);
+// Regression: the tray sat on Finn's ads between result cards while scrolling.
+let covered = 0, away = 0;
+for (let y = 0; y < 9000; y += 200) {
+  await page.evaluate((v) => scrollTo(0, v), y);
+  await page.waitForTimeout(160);
+  const b = await boxOf(tray);
+  if (!b) away++;
+  if ((await ads()).some((a) => hit(a, b))) covered++;
+}
+check('tray never covers a Finn ad while scrolling', covered === 0, `${covered} covered, stepped aside ${away} times`);
+await page.evaluate(() => scrollTo(0, 0));
+await page.waitForTimeout(600);
 const picked = await ui.loc('.bb-tray-name a', { host: OVER }).count();
 const tabP = ctx.waitForEvent('page', { timeout: 6000 }).catch(() => null);
 await ui.loc('.bb-tray button', { host: OVER, hasText: 'Åpne i boken' }).click();
@@ -213,6 +285,17 @@ check('the picked homes are saved', saved >= picked, `${saved} saved, ${picked} 
 await ui.loc('.bb-tray button', { host: OVER, hasText: 'Tøm' }).click();
 await page.waitForTimeout(300);
 check('Clear empties the tray', (await tray.count()) === 0);
+
+// ---- Viewing clash ----
+const all = await store();
+const withViewing = Object.values(all).find((l) => l?.facts?.viewings?.some((v) => new Date(v.start) > new Date()));
+if (withViewing) {
+  await sw.evaluate((f) => chrome.storage.local.set({ 'listing:900000001': f }), { ...withViewing, id: '900000001', url: 'https://www.finn.no/realestate/homes/ad.html?finnkode=900000001', facts: { ...withViewing.facts, address: 'Testveien 1, Oslo' }, calendar: withViewing.facts.viewings.map((v) => v.start), tags: [], note: '', rejected: undefined });
+  await page.waitForTimeout(1200);
+  const idx = await page.evaluate((id) => [...document.querySelectorAll('article:has(> [data-boligbok="card"])')].findIndex((a) => a.querySelector(`a.sf-search-ad-link[id="${id}"]`)), withViewing.id);
+  const line = idx >= 0 ? await ui.loc('.bb-card-fit', { host: CARD, hostIndex: idx }).innerText().catch(() => '') : '(card not on page)';
+  check('a viewing at the same time as a planned one shows a clash', /kolliderer med Testveien 1/.test(line), line.replace(/\n/g, ' | '));
+} else check('a saved home with an upcoming viewing to test the clash with', false);
 
 check('no page errors', errors.length === 0, errors.join(' | '));
 await ctx.close();

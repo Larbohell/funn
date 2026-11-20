@@ -58,7 +58,7 @@ export function SkimKeys(props: { open: boolean; seen: number; total: number; tr
       </dl>
       {props.seen > 0 && props.total > 0 && (
         <div class="bb-keys-progress">
-          <p class="bb-small bb-muted">{t('skimProgress', { seen: props.seen, n: props.total })}</p>
+          <p class="bb-small bb-muted">{t('skimProgress', { n: props.seen, total: props.total })}</p>
           <div class="bb-keys-bar" aria-hidden="true">
             <i style={{ width: `${pct}%` }} />
           </div>

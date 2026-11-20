@@ -705,7 +705,7 @@ const STRINGS = {
   skimTag: ['Merkelapp', 'Tag'],
   skimCompare: ['Sammenlign', 'Compare'],
   skimStop: ['Slutt å bla', 'Stop browsing'],
-  skimProgress: ['Du har sett {seen} av {n} på denne siden', "You've looked at {seen} of {n} on this page"],
+  skimProgress: ['Du har sett {nw} av {total} på denne siden', "You've looked at {nw} of {total} on this page"],
   skimSpace: ['Mellomrom', 'Space'],
   tipSkimClose: ['Gjør den liten. Trykk ? for å få den fram igjen.', 'Make it small. Press ? to bring it back.'],
   skimNothingToUndo: ['Ingenting å angre', 'Nothing to undo'],

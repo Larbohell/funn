@@ -17,6 +17,7 @@ import { markOpened, recordFacts } from '../lib/store';
 import type { Photo, Settings, TrackedListing } from '../lib/types';
 import { finnImage, safeImageUrl } from '../lib/sanitize';
 import type { CardSlot } from './Cards';
+import { freeBand, watchAds } from './ads';
 import { finnTopInset, watchTopInset } from './finnChrome';
 import { Panel } from './Panel';
 
@@ -42,8 +43,9 @@ export function Peek(props: { slot: CardSlot; around: CardSlot[]; settings: Sett
     const known = pages.get(slot.id);
     setPage(known);
     setSlow(false);
-    if (props.settings.markSeen) markOpened(slot.id);
     const timers: ReturnType<typeof setTimeout>[] = [];
+    // Only a home you stop on counts as seen, not every one J flies past.
+    timers.push(setTimeout(() => alive && props.settings.markSeen && markOpened(slot.id), SETTLE_MS));
     if (known) recordFacts(slot.id, known.facts, true);
     const ahead = () => timers.push(setTimeout(() => alive && readAhead(props.around, () => alive), SETTLE_MS));
     if (known !== undefined) {
@@ -155,8 +157,27 @@ function usePlacement(): Record<string, string> {
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
   }, []);
-  const t = `${top + 12}px`;
+  // Keep clear of Finn's banner above the results, of ads between result
+  // cards when the panel floats over the list, and of our tray. The side ad
+  // columns may be overlapped (Lars okayed that, 2026-11-20).
+  const [band, setBand] = useState<{ top: number; bottom: number }>();
+  useEffect(
+    () =>
+      watchAds(() => {
+        const w = box?.width ?? Math.min(PEEK_WIDTH, window.innerWidth - 24);
+        const l = box?.left ?? window.innerWidth - 12 - w;
+        setBand(freeBand(l, l + w, top + 12, window.innerHeight - 12));
+      }),
+    [box?.left, box?.width, top],
+  );
+  const b = band ?? { top: top + 12, bottom: window.innerHeight - 12 };
+  const v: Record<string, string> = { top: `${Math.round(b.top)}px`, bottom: `${Math.round(window.innerHeight - b.bottom)}px` };
+  // Too little room between ads: step aside until they have scrolled past.
+  if (b.bottom - b.top < MIN_HEIGHT) v.visibility = 'hidden';
   return box
-    ? { top: t, bottom: '12px', left: `${box.left}px`, width: `${box.width}px` }
-    : { top: t, bottom: '12px', right: '12px', width: `min(${PEEK_WIDTH}px, calc(100vw - 24px))` };
+    ? { ...v, left: `${box.left}px`, width: `${box.width}px` }
+    : { ...v, right: '12px', width: `min(${PEEK_WIDTH}px, calc(100vw - 24px))` };
 }
+
+/** Below this the panel is no use, so it waits for the ad to scroll past. */
+const MIN_HEIGHT = 260;
