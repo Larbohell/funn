@@ -18,8 +18,8 @@ describe('counts in sentences', () => {
     expect(countWord(12)).toBe('tolv');
     expect(countWord(13)).toBe('13');
     expect(t('planExportHint', { n: 3 })).toContain('alle tre visningene');
-    expect(t('planNoViewing', { n: 4 })).toMatch(/^Fire boliger/);
-    expect(t('planNoViewing', { n: 20 })).toMatch(/^20 boliger/);
+    expect(t('planNoViewing', { n: 4 })).toMatch(/^Fire av boligene/);
+    expect(t('planNoViewing', { n: 20 })).toMatch(/^20 av boligene/);
     expect(t('planExportHintTwo')).toContain('begge visningene');
     setLocale('en');
     expect(t('planExportHint', { n: 5 })).toContain('all five viewings');

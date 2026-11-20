@@ -1,7 +1,7 @@
 // "Add to calendar" everywhere, in the PRODUCTION build against live finn.no,
 // with real mouse clicks: the calendar button on search cards (Finn's
 // "Visning - 22. nov. kl. 13:30" text, no year, Norwegian time), the listing
-// panel, the book's Homes and Compare tables, the viewing plan (#viewings)
+// panel, the book's Homes and Compare tables, the viewing view in Homes (#viewings)
 // with its one-file export, and the web calendar setting (Google/Outlook).
 //
 //   npm run build && node e2e/calendar.mjs
@@ -128,13 +128,16 @@ const book = await ctx.newPage();
 book.on('pageerror', (e) => errors.push(`book: ${e.message}`));
 await book.goto(`chrome-extension://${extId}/dashboard.html#viewings`);
 await book.waitForTimeout(800);
-check('plan: nav has Visninger', (await book.locator('.bb-nav a[href="#viewings"]').innerText()).trim() === 'Visninger');
+check('plan: no Visninger tab of its own; Boliger is the current tab', (await book.locator('.bb-nav a[href="#viewings"]').count()) === 0 && (await book.locator('.bb-nav a[aria-current="page"]').innerText()).trim() === 'Boliger');
+check('plan: old #viewings link opens the Visninger view inside Boliger', (await book.locator('[data-bb-view="viewings"][aria-pressed="true"]').count()) === 1);
+check('plan: keeps the Boliger columns', (await book.locator('.bb-table thead').innerText()).includes('Per mnd.') && (await book.locator('.bb-table thead').innerText()).includes('Notat'));
+check('plan: day headings say how far away in words', /^(I dag|I morgen|Om \S+ (dager|uker))/.test((await book.locator('.bb-plan-day-name').first().innerText()).trim()), await book.locator('.bb-plan-day-name').first().innerText());
 const items = await book.locator('[data-bb-plan-item]').count();
 check('plan: lists upcoming viewings', items >= (sid ? 1 : 0) && items > 0, `${items} viewings`);
 check('plan: grouped by day under a date heading', (await book.locator('.bb-plan-date').count()) > 0 && /\d/.test(await book.locator('.bb-plan-date').first().innerText()));
 if (sid) {
   const row = book.locator(`[data-bb-plan-item="${sid}"]`).first();
-  check('plan: says the user added it to the calendar', (await row.locator('.is-added').innerText()).includes('Du har lagt den i kalenderen'));
+  check('plan: shows the user added it to the calendar', (await row.locator('[data-bb-cal].is-added').count()) > 0);
 }
 const [all] = await Promise.all([book.waitForEvent('download', { timeout: 8000 }), book.locator('[data-bb-plan="export-all"]').click()]);
 const allIcs = await icsOf(all);
@@ -157,6 +160,11 @@ if (ids.length >= 2) {
   await book.waitForTimeout(500);
   check('plan: clashing viewings are pointed out', (await book.locator('.bb-plan-note--clash').count()) >= 2, await book.locator('.bb-plan-note--clash').first().innerText().catch(() => 'none'));
 }
+
+// Back to the list with a real click on the view switch.
+await book.locator('[data-bb-view="list"]').click();
+await book.waitForTimeout(500);
+check('plan: Liste switches back to the plain list', book.url().endsWith('#homes') && (await book.locator('[data-bb-plan-item]').count()) === 0 && (await book.locator('.bb-table thead').innerText()).includes('Visning'));
 
 // Homes and Compare tables
 await book.goto(`chrome-extension://${extId}/dashboard.html#homes`);

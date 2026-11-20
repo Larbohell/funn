@@ -1,10 +1,10 @@
 import { listingUrl } from '../lib/finn/url';
 import { finnImage, safeLinkUrl } from '../lib/sanitize';
-import { ArrowDown, ArrowUp, ExternalLink, FileText, House, KeyRound, Plus, Search, Trash2, Undo2, X } from 'lucide-preact';
+import { ArrowDown, ArrowUp, CalendarDays, ExternalLink, FileText, House, KeyRound, List, Plus, Search, Trash2, Undo2, X } from 'lucide-preact';
 import { Component } from 'preact';
 import { useCallback, useMemo, useRef, useState, useEffect, useLayoutEffect } from 'preact/hooks';
 import { monthlyCost, pricePerSqm, type MonthlyCost } from '../lib/cost';
-import { amount, date, kr, placeLine, sqm, weekdayTime } from '../lib/format';
+import { amount, date, kr, placeLine, sqm } from '../lib/format';
 import { t, tn } from '../lib/i18n';
 import { priceTrend } from '../lib/tracking';
 import type { ListingKind, Settings, TrackedListing } from '../lib/types';
@@ -12,7 +12,8 @@ import * as act from '../ui/actions';
 import { nextViewing } from '../ui/calendar';
 import { Editable, NoteField, TagMarks, TagPicker, Toast, tagLabel, type ToastState } from '../ui/components';
 import { addedMessage, CalendarAction } from '../ui/CalendarAction';
-import { isInCalendar } from '../lib/viewings';
+import { isInCalendar, viewingPlan, type PlanItem } from '../lib/viewings';
+import { byDay, DayHead, noViewingLine, PlanEmpty, PlanExport, PlanNotes, TimeCell, useNow, ViewingWhen } from './ViewingPlan';
 import { go } from './App';
 import { hasCoord, lookup } from '../lib/travel';
 import { minutesLabel, travelActive, useTravel } from '../ui/travel';
@@ -82,6 +83,8 @@ export function Homes(props: {
   kind: ListingKind;
   selected: string[];
   setSelected: (ids: string[]) => void;
+  /** 'viewings' groups the homes you're considering by viewing day. */
+  mode?: 'list' | 'viewings';
 }) {
   const { settings, kind, selected, setSelected } = props;
   const [pickedGroup, setGroup] = useState<Group>('current');
@@ -100,6 +103,12 @@ export function Homes(props: {
   const usedTags = useMemo(() => settings.tags.filter((tg) => all.some((r) => r.l.tags.includes(tg.id))), [settings.tags, all]);
   // Same for a tag filter whose tag is no longer on any home here.
   const tagFilter = pickedTag && !usedTags.some((tg) => tg.id === pickedTag) ? null : pickedTag;
+  // The viewing view is for the homes you're considering; ruled-out and
+  // sold homes always show as a list.
+  const byViewing = props.mode === 'viewings' && group === 'current';
+  const now = useNow(byViewing);
+  const plan = useMemo(() => (byViewing ? viewingPlan(props.book.values(), now).flatMap((d) => d.items) : []), [byViewing, props.book, now]);
+  const viewingCount = useMemo(() => (props.mode === 'viewings' ? 0 : viewingPlan(props.book.values()).reduce((n, d) => n + d.items.filter((it) => it.listing.kind === kind).length, 0)), [props.book, kind, props.mode]);
 
   const q = query.trim().toLowerCase();
   // Travel time (opt-in). Asked for the homes on screen; sorting uses what is known.
@@ -126,17 +135,23 @@ export function Homes(props: {
         .sort((a, b) => (sortKey === 'travel' ? firstMin(a.l) - firstMin(b.l) || 0 : SORTERS[sortKey](a, b)) * sort.dir),
     [all, group, tagFilter, q, sort, sortKey, sortKey === 'travel' ? travel?.cache : null],
   );
+  // Viewing view: one row per viewing (a home with two shows twice), for the
+  // homes the tabs, tag filter and search let through, in time order.
+  const rowById = useMemo(() => new Map(rows.map((r) => [r.l.id, r])), [rows]);
+  const planItems = useMemo(() => plan.filter((it) => rowById.has(it.listing.id)), [plan, rowById]);
+  const withoutViewing = byViewing ? rows.filter((r) => !planItems.some((it) => it.listing.id === r.l.id)).length : 0;
 
 
   // A long book renders in batches: the first screenful at once, the rest as
   // the end of the table scrolls into view. Start over when the list changes.
   const [limit, setLimit] = useState(ROW_BATCH);
-  useEffect(() => setLimit(ROW_BATCH), [kind, group, tagFilter, q, sort]);
+  useEffect(() => setLimit(ROW_BATCH), [kind, group, tagFilter, q, sort, byViewing]);
   const more = useRef<HTMLDivElement>(null);
-  const hasMore = rows.length > limit;
+  const hasMore = (byViewing ? planItems.length : rows.length) > limit;
   const visible = rows.slice(0, limit);
-  const visibleKey = visible.map((r) => r.l.id).join(',');
-  useEffect(() => setTravelHomes(visible.map((r) => r.l.facts)), [visibleKey]);
+  const visiblePlan = planItems.slice(0, limit);
+  const visibleKey = (byViewing ? visiblePlan.map((it) => it.listing.id) : visible.map((r) => r.l.id)).join(',');
+  useEffect(() => setTravelHomes((byViewing ? visiblePlan.map((it) => it.listing) : visible.map((r) => r.l)).map((l) => l.facts)), [visibleKey]);
   useEffect(() => {
     if (!hasMore || !more.current) return;
     const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && setLimit((n) => n + ROW_BATCH * 2), { rootMargin: '1200px 0px' });
@@ -155,7 +170,7 @@ export function Homes(props: {
 
   // The header box covers the rows the filter shows, all of them, not just
   // the batch rendered so far.
-  const rowIds = rows.map((r) => r.l.id);
+  const rowIds = byViewing ? [...new Set(planItems.map((it) => it.listing.id))] : rows.map((r) => r.l.id);
   const selHere = rowIds.filter((id) => selected.includes(id)).length;
   const allHere = rowIds.length > 0 && selHere === rowIds.length;
   const selAll = useRef<HTMLInputElement>(null);
@@ -198,7 +213,10 @@ export function Homes(props: {
 
   if (all.length === 0) return <Empty kind={kind} />;
 
-  const header = (key: SortKey, label: string, numeric = false) => (
+  // In the viewing view the order is the clock's, so headers are plain labels.
+  const header = (key: SortKey, label: string, numeric = false) => byViewing ? (
+    <th scope="col" class={numeric ? 'bb-num-col' : undefined}>{label}</th>
+  ) : (
     <th scope="col" class={numeric ? 'bb-num-col' : undefined} aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}>
       <button
         type="button"
@@ -217,12 +235,35 @@ export function Homes(props: {
       <div class="bb-toolbar">
         <div class="bb-groups" role="tablist">
           {(['current', 'struck', 'gone'] as const).map((g) => (
-            <button key={g} type="button" role="tab" aria-selected={group === g} onClick={() => setGroup(g)} disabled={g !== 'current' && counts[g] === 0}>
+            <button
+              key={g}
+              type="button"
+              role="tab"
+              aria-selected={group === g}
+              onClick={() => {
+                setGroup(g);
+                if (g !== 'current' && props.mode === 'viewings') go('homes');
+              }}
+              disabled={g !== 'current' && counts[g] === 0}
+            >
               {t(g === 'current' ? 'current' : g === 'struck' ? 'struckOut' : kind === 'rent' ? 'goneRent' : 'gone')}
               <span class="bb-num">{counts[g]}</span>
             </button>
           ))}
         </div>
+        {group === 'current' && (
+          <div class="bb-views" role="group" aria-label={t('viewSwitch')}>
+            <button type="button" aria-pressed={!byViewing} title={t('viewListHint')} onClick={() => go('homes')} data-bb-view="list">
+              <List aria-hidden="true" />
+              {t('viewList')}
+            </button>
+            <button type="button" aria-pressed={byViewing} title={t('viewByViewingHint')} onClick={() => go('viewings')} data-bb-view="viewings">
+              <CalendarDays aria-hidden="true" />
+              {t('viewByViewing')}
+              {!byViewing && viewingCount > 0 && <span class="bb-num">{viewingCount}</span>}
+            </button>
+          </div>
+        )}
         <label class="bb-search">
           <Search aria-hidden="true" />
           <input type="search" value={query} placeholder={t('search')} onInput={(e) => setQuery((e.target as HTMLInputElement).value)} />
@@ -245,8 +286,12 @@ export function Homes(props: {
         </div>
       )}
 
+      {byViewing && <PlanExport items={planItems} book={props.book} onToast={setToast} />}
+
       {rows.length === 0 ? (
         <p class="bb-none">{t('noMatches')}</p>
+      ) : byViewing && planItems.length === 0 ? (
+        <PlanEmpty />
       ) : (
         <div class="bb-table-wrap">
           <table class="bb-table">
@@ -255,6 +300,7 @@ export function Homes(props: {
                 <th scope="col" class="bb-sel-col">
                   <input ref={selAll} type="checkbox" checked={allHere} onChange={toggleAll} aria-label={allHere ? t('selectNone') : t('selectAll')} title={allHere ? t('selectNone') : t('selectAll')} />
                 </th>
+                {byViewing && <th scope="col" class="bb-time-col">{t('colTime')}</th>}
                 {header('address', t('colHome'))}
                 {header('price', t(kind === 'rent' ? 'colRent' : 'colPrice'), true)}
                 {header('area', t('colArea'), true)}
@@ -263,17 +309,38 @@ export function Homes(props: {
                 {tActive && header('travel', t('travelCol'), true)}
                 <th scope="col">{t('colTags')}</th>
                 <th scope="col" class="bb-note-col">{t('colNote')}</th>
-                {header('viewing', t('colViewing'))}
+                {!byViewing && header('viewing', t('colViewing'))}
                 <th scope="col" class="bb-act-col">
                   <span class="bb-sr">{t('actions')}</span>
                 </th>
               </tr>
             </thead>
-            <tbody>
-              {visible.map((r) => (
-                <HomeRow key={r.l.id} row={r} travel={travelOf(r.l)} settings={settings} selected={selected.includes(r.l.id)} onSelect={toggleSel} onToast={setToast} />
-              ))}
-            </tbody>
+            {byViewing ? (
+              byDay(visiblePlan).map(([day, items]) => (
+                <tbody key={day} class="bb-day">
+                  <DayHead day={day} items={items} now={now} cols={tActive ? 11 : 10} />
+                  {items.map((it) => (
+                    <HomeRow
+                      key={`${it.listing.id}-${it.startMs}`}
+                      row={rowById.get(it.listing.id)!}
+                      plan={it}
+                      now={now}
+                      travel={travelOf(it.listing)}
+                      settings={settings}
+                      selected={selected.includes(it.listing.id)}
+                      onSelect={toggleSel}
+                      onToast={setToast}
+                    />
+                  ))}
+                </tbody>
+              ))
+            ) : (
+              <tbody>
+                {visible.map((r) => (
+                  <HomeRow key={r.l.id} row={r} travel={travelOf(r.l)} settings={settings} selected={selected.includes(r.l.id)} onSelect={toggleSel} onToast={setToast} />
+                ))}
+              </tbody>
+            )}
           </table>
           {hasMore && <div ref={more} class="bb-more" aria-hidden="true" />}
         </div>
@@ -311,7 +378,10 @@ export function Homes(props: {
           )}
         </div>
       )}
-      <p class="bb-count bb-muted bb-small">{tn('countHomesOne', 'countHomes', rows.length)}</p>
+      {byViewing && planItems.length > 0 && withoutViewing > 0 && <p class="bb-small bb-muted bb-plan-foot">{noViewingLine(withoutViewing)}</p>}
+      <p class="bb-count bb-muted bb-small">
+        {byViewing && planItems.length > 0 ? tn('countViewingsOne', 'countViewings', planItems.length) : tn('countHomesOne', 'countHomes', rows.length)}
+      </p>
       <Toast toast={toast} onDone={() => setToast(undefined)} />
     </section>
   );
@@ -325,6 +395,9 @@ interface RowProps {
   selected: boolean;
   onSelect: (id: string) => void;
   onToast: (t: ToastState) => void;
+  /** In the viewing view: the viewing this row stands for. */
+  plan?: PlanItem;
+  now?: number;
 }
 
 /**
@@ -334,7 +407,7 @@ interface RowProps {
 class HomeRow extends Component<RowProps> {
   override shouldComponentUpdate(b: RowProps) {
     const a = this.props;
-    return !(travelSig(a.travel) === travelSig(b.travel) && a.row.l === b.row.l && a.row.group === b.row.group && a.settings === b.settings && a.selected === b.selected && a.onSelect === b.onSelect && a.onToast === b.onToast);
+    return !(travelSig(a.travel) === travelSig(b.travel) && a.row.l === b.row.l && a.row.group === b.row.group && a.settings === b.settings && a.selected === b.selected && a.onSelect === b.onSelect && a.onToast === b.onToast && a.plan === b.plan && a.now === b.now);
   }
   override render() {
     return <HomeRowImpl {...this.props} />;
@@ -350,6 +423,7 @@ function HomeRowImpl(props: RowProps) {
   const trend = priceTrend(l);
   const place = placeLine(f.localArea, f.city);
   const viewing = nextViewing(f.viewings);
+  const plan = props.plan;
   const tagCell = useRef<HTMLTableCellElement>(null);
   const tagPop = useRef<HTMLDivElement>(null);
   const [popPos, setPopPos] = useState<{ top: number; left: number }>();
@@ -394,7 +468,11 @@ function HomeRowImpl(props: RowProps) {
   }, [editing]);
 
   return (
-    <tr class={props.selected ? 'is-selected' : undefined} data-group={row.group}>
+    <tr
+      class={[props.selected && 'is-selected', plan?.clashes.length && 'is-clash'].filter(Boolean).join(' ') || undefined}
+      data-group={row.group}
+      data-bb-plan-item={plan ? l.id : undefined}
+    >
       <td class="bb-sel-col">
         <input
           type="checkbox"
@@ -407,6 +485,7 @@ function HomeRowImpl(props: RowProps) {
           }}
           aria-label={`${t('compare')}: ${f.address ?? l.id}`} />
       </td>
+      {plan && <TimeCell it={plan} now={props.now ?? Date.now()} settings={settings} onToast={props.onToast} />}
       <td class="bb-home-cell">
         <div class="bb-home">
           {finnImage(act.coverImage(l), 240) ? (
@@ -428,6 +507,7 @@ function HomeRowImpl(props: RowProps) {
                 {l.rejected.reason ? ` · ${l.rejected.reason}` : ''}
               </span>
             )}
+            {plan && <PlanNotes it={plan} />}
           </div>
         </div>
       </td>
@@ -509,10 +589,10 @@ function HomeRowImpl(props: RowProps) {
           </button>
         )}
       </td>
-      <td class="bb-viewing-col">
+      {!plan && <td class="bb-viewing-col">
         {viewing ? (
           <span class="bb-viewing-cell">
-            <span>{weekdayTime(viewing.start)}</span>
+            <ViewingWhen start={viewing.start} />
             {row.group === 'current' && (
               <CalendarAction
                 icon
@@ -528,7 +608,7 @@ function HomeRowImpl(props: RowProps) {
         ) : (
           <span class="bb-muted">–</span>
         )}
-      </td>
+      </td>}
       <td class="bb-act-col">
         <div class="bb-row-acts">
           <a class="bb-icon-btn" href={listingUrl(l.id, l.url)} target="_blank" rel="noopener" title={t('openOnFinn')} aria-label={t('openOnFinn')}>

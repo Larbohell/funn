@@ -11,7 +11,6 @@ import { MapView } from './MapView';
 import { Money } from './Money';
 import { SettingsView } from './SettingsView';
 import { BookPhotosHost } from './BookPhotos';
-import { Viewings } from './Viewings';
 
 const FINN_ORIGIN = 'https://www.finn.no/*';
 
@@ -26,7 +25,10 @@ function parseHash(): Route {
   const h = location.hash.replace(/^#/, '');
   const [view, rest] = h.split('=');
   if (view === 'compare') return { view, ids: (rest ?? '').split(',').filter((x) => /^\d+$/.test(x)) };
-  if (view === 'money' || view === 'settings' || view === 'viewings' || view === 'map') return { view, ids: [] };
+  if (view === 'money' || view === 'settings' || view === 'map') return { view, ids: [] };
+  // Viewings used to be a tab of its own; it is now a view inside Homes, and
+  // older links and bookmarks open that view.
+  if (view === 'viewings') return { view, ids: [] };
   // Older links and bookmarks: loan offers now live under Money.
   if (view === 'offers') return { view: 'money', ids: [] };
   return { view: 'homes', ids: [] };
@@ -77,12 +79,12 @@ export function App() {
 
   if (!settings || !book) return null;
   const counts = countKinds(book);
+  const onHomes = route.view === 'homes' || route.view === 'viewings';
 
   const nav: [View, string][] = [
     ['homes', t('homes')],
     ['map', t('map')],
     ['compare', t('compare')],
-    ['viewings', t('viewings')],
     ['money', t('money')],
     ['settings', t('settings')],
   ];
@@ -99,7 +101,7 @@ export function App() {
           </h1>
           <nav class="bb-nav" aria-label={BRAND.name}>
             {nav.map(([v, label]) => (
-              <a key={v} href={`#${v}`} aria-current={route.view === v ? 'page' : undefined} onClick={(e) => (e.preventDefault(), go(v, v === 'compare' && selected.length <= 5 ? selected : []))}>
+              <a key={v} href={`#${v}`} aria-current={route.view === v || (v === 'homes' && route.view === 'viewings') ? 'page' : undefined} onClick={(e) => (e.preventDefault(), go(v, v === 'compare' && selected.length <= 5 ? selected : []))}>
                 {label}
               </a>
             ))}
@@ -119,8 +121,8 @@ export function App() {
             </button>
           </div>
         )}
-        {route.view === 'homes' && <Changes book={book} settings={settings} />}
-        {(route.view === 'homes' || route.view === 'map') && book.size > 0 && (
+        {onHomes && <Changes book={book} settings={settings} />}
+        {(onHomes || route.view === 'map') && book.size > 0 && (
           <div class="bb-kind" role="tablist" aria-label={`${t('buy')} / ${t('rent')}`}>
             {(['buy', 'rent'] as const).map((k) => (
               <button
@@ -139,12 +141,11 @@ export function App() {
             ))}
           </div>
         )}
-        {route.view === 'homes' && <Homes book={book} settings={settings} kind={kind} selected={selected} setSelected={setSelected} />}
+        {onHomes && <Homes book={book} settings={settings} kind={kind} selected={selected} setSelected={setSelected} mode={route.view === 'viewings' ? 'viewings' : 'list'} />}
         {route.view === 'map' && <MapView book={book} settings={settings} kind={kind} />}
         {route.view === 'compare' && (
           <Compare book={book} settings={settings} ids={route.ids.length ? route.ids : selected.length <= 5 ? selected : []} kind={kind} />
         )}
-        {route.view === 'viewings' && <Viewings book={book} settings={settings} />}
         {route.view === 'money' && <Money book={book} settings={settings} />}
         {route.view === 'settings' && <SettingsView book={book} settings={settings} />}
       </main>
