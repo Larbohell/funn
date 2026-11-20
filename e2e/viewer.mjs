@@ -122,6 +122,45 @@ if (await nextArrow.count()) {
   check("Finn's carousel arrow is not taken over", (await ui.loc('.bb-g').count()) === 0);
 }
 
+// ---------------- Book: every listing picture opens the viewer ----------------
+const extId = new URL(sw.url()).host;
+const SECOND = process.env.SECOND ?? '481331672';
+await page.goto(`https://www.finn.no/realestate/homes/ad.html?finnkode=${SECOND}`, { waitUntil: 'domcontentloaded' });
+await page.waitForTimeout(4000);
+await ui.loc('.bb-panel button', { hasText: 'Kanskje' }).click();
+await page.waitForTimeout(800);
+const dash = await ctx.newPage();
+dash.on('pageerror', (e) => errors.push(`book: ${e.message}`));
+const D = (sel) => dash.locator(sel);
+async function bookViewer(where) {
+  check(`${where}: picture opens the viewer`, await until(async () => (await D('.bb-g .bb-g-viewer').count()) === 1));
+  const all = await until(async () => /\/ (\d+)/.exec(await D('.bb-g .bb-g-viewer-foot .bb-num').innerText())?.[1] > 5 && (await D('.bb-g .bb-g-viewer-foot .bb-num').innerText()), 6000);
+  check(`${where}: the full photo list is read from Finn`, !!all, await D('.bb-g .bb-g-viewer-foot .bb-num').innerText().catch(() => ''));
+  const before = await D('.bb-g .bb-g-viewer-foot .bb-num').innerText();
+  await dash.keyboard.press('ArrowRight');
+  check(`${where}: arrow key steps`, await until(async () => (await D('.bb-g .bb-g-viewer-foot .bb-num').innerText()) !== before));
+  await dash.keyboard.press('Escape');
+  await dash.keyboard.press('Escape');
+  check(`${where}: Escape closes`, await until(async () => (await D('.bb-g').count()) === 0));
+}
+await dash.goto(`chrome-extension://${extId}/dashboard.html#homes`);
+await dash.waitForTimeout(1500);
+await D(`tr:has(a[href*="${LISTING}"]) .bb-photo-open`).first().click();
+await bookViewer('homes');
+await dash.goto(`chrome-extension://${extId}/dashboard.html#viewings`);
+await dash.waitForTimeout(1500);
+if (await D(`[data-bb-plan-item="${LISTING}"] .bb-photo-open`).count()) {
+  await D(`[data-bb-plan-item="${LISTING}"] .bb-photo-open`).first().click();
+  await bookViewer('viewings');
+} else console.log('skip viewings: the listing has no upcoming viewing');
+await dash.goto(`chrome-extension://${extId}/dashboard.html#compare=${LISTING},${SECOND}`);
+await dash.waitForTimeout(1500);
+if (await D('.bb-cmp-head .bb-photo-open').count()) {
+  await D('.bb-cmp-head .bb-photo-open').first().click();
+  await bookViewer('compare');
+} else console.log('skip compare: no column picture');
+await dash.screenshot({ path: 'e2e/out/viewer-book.png' });
+
 check('no page errors from us', !errors.some((m) => /boligbok|chrome-extension/i.test(m)), errors.join(' | '));
 await ctx.close();
 console.log(failed ? `\n${failed} failed` : '\nall passed');

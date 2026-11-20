@@ -10,6 +10,7 @@ import { Homes } from './Homes';
 import { MapView } from './MapView';
 import { Money } from './Money';
 import { SettingsView } from './SettingsView';
+import { BookPhotosHost } from './BookPhotos';
 import { Viewings } from './Viewings';
 
 const FINN_ORIGIN = 'https://www.finn.no/*';
@@ -147,6 +148,7 @@ export function App() {
         {route.view === 'money' && <Money book={book} settings={settings} />}
         {route.view === 'settings' && <SettingsView book={book} settings={settings} />}
       </main>
+      <BookPhotosHost />
       <footer class="bb-foot">
         <p>{t('aboutBody')}</p>
       </footer>

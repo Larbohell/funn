@@ -18,6 +18,7 @@ import { go } from './App';
 import { hasCoord, lookup } from '../lib/travel';
 import { minutesLabel, travelActive, useTravel } from '../ui/travel';
 import { OfferNudge } from './OfferNudge';
+import { PhotoButton } from './BookPhotos';
 
 interface Col {
   l: TrackedListing;
@@ -179,6 +180,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
               {cols.map((c) => (
                 <th scope="col" key={c.l.id} class="bb-cmp-head">
                   {finnImage(coverImage(c.l), 480) && (
+                    <PhotoButton listing={c.l} class="bb-cmp-img-btn">
                     <img
                       src={finnImage(coverImage(c.l), 480)}
                       srcset={`${finnImage(coverImage(c.l), 480)} 480w, ${finnImage(coverImage(c.l), 960)} 960w`}
@@ -187,6 +189,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
                       class="bb-cmp-img"
                       decoding="async"
                     />
+                    </PhotoButton>
                   )}
                   <a href={listingUrl(c.l.id, c.l.url)} target="_blank" rel="noopener" class="bb-cmp-addr bb-serif">
                     {c.l.facts.address || c.l.facts.title || c.l.id}

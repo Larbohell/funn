@@ -11,6 +11,9 @@ import * as act from '../ui/actions';
 import { downloadIcs, eventsIcs, viewingEvent } from '../ui/calendar';
 import { addedMessage, CalendarAction } from '../ui/CalendarAction';
 import { TagMarks, Toast, type ToastState } from '../ui/components';
+import { PhotoButton } from './BookPhotos';
+import { photoKey } from '../lib/finn/media';
+import { safeImageUrl } from '../lib/sanitize';
 
 
 function dayHeading(day: string): string {
@@ -119,7 +122,11 @@ function PlanRow({ it, settings, onToast }: { it: PlanItem; settings: Settings; 
           {clock(it.endMs)}
         </span>
       </div>
-      {img ? <img class="bb-thumb" src={img} alt="" width={72} height={52} loading="lazy" decoding="async" /> : <span class="bb-thumb bb-thumb--none">{l.kind === 'rent' ? <KeyRound /> : <House />}</span>}
+      {img ? (
+        <PhotoButton listing={l} uri={photoKey(safeImageUrl(f.imageUrl) ?? '')}>
+          <img class="bb-thumb" src={img} alt="" width={72} height={52} loading="lazy" decoding="async" />
+        </PhotoButton>
+      ) : <span class="bb-thumb bb-thumb--none">{l.kind === 'rent' ? <KeyRound /> : <House />}</span>}
       <div class="bb-plan-home">
         <a class="bb-home-addr" href={listingUrl(l.id, l.url)} target="_blank" rel="noopener">
           {homeName(l)}
