@@ -145,6 +145,8 @@ function photoList(v: unknown, max: number): Photo[] {
 function condition(v: unknown): ConditionFacts | undefined {
   if (!isObj(v)) return undefined;
   const out: ConditionFacts = {};
+  const ver = num(v.v, 1, 1000);
+  if (ver !== undefined) out.v = Math.round(ver);
   for (const k of ['tg3', 'tg2'] as const) {
     const n = num(v[k], 0, 999);
     if (n !== undefined) out[k] = Math.round(n);

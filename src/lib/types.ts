@@ -40,6 +40,8 @@ export interface Photo {
 /** The condition report summary as the agent wrote it in the listing.
  *  See lib/finn/condition.ts: only set when it could be read with confidence. */
 export interface ConditionFacts {
+  /** Parser version (lib/finn/condition.ts CONDITION_VERSION). */
+  v?: number;
   tg3?: number;
   tg2?: number;
   tg3Pct?: number;

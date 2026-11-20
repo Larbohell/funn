@@ -19,7 +19,22 @@
  * Two readings that disagree cancel each other out.
  */
 
+/**
+ * Bumped whenever the parser changes what it would read from the same text.
+ * Summaries stored by an older parser are ignored (see readCondition), so a
+ * count we no longer stand behind doesn't linger in someone's book.
+ * v2 (20 Nov 2026): repeated lists counted once, split parts not counted.
+ */
+export const CONDITION_VERSION = 2;
+
+/** The stored summary, if the current parser wrote it. */
+export function readCondition<T extends { v?: number }>(c: T | undefined): T | undefined {
+  return c?.v === CONDITION_VERSION ? c : undefined;
+}
+
 export interface ConditionSummary {
+  /** Parser version, see CONDITION_VERSION. */
+  v?: number;
   /** Number of items graded TG3 (big or serious deviations). */
   tg3?: number;
   /** Number of items graded TG2 (deviations that may need work). */
@@ -286,6 +301,7 @@ export function parseCondition(sections: string[]): ConditionSummary | undefined
     }
   }
   if (out.tg3 === undefined && out.tg3Pct === undefined) return undefined;
+  out.v = CONDITION_VERSION;
   // Quote the list only when it is the whole list: its length is the count.
   if (items?.length && items.length <= MAX_QUOTED && (out.tg3 === undefined || out.tg3 === items.length) && (out.tg3 ?? 1) > 0) out.tg3Items = items;
   return out;

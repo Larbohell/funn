@@ -3,6 +3,7 @@ import { finnImage, safeLinkUrl } from '../lib/sanitize';
 import { ExternalLink, FileText, House, KeyRound, X } from 'lucide-preact';
 import { useState } from 'preact/hooks';
 import { coverImage } from '../ui/actions';
+import { readCondition } from '../lib/finn/condition';
 import { FinnPhoto, GalleryDialog } from '../ui/Gallery';
 import { Fragment, type ComponentChildren } from 'preact';
 import { monthlyCost, pricePerSqm, type MonthlyCost } from '../lib/cost';
@@ -98,9 +99,9 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
         { label: t('energy'), value: () => undefined, show: (c) => c.l.facts.energyLabel ?? '–', group: 'home' },
         {
           label: t('tg3Row'),
-          value: (c) => c.l.facts.condition?.tg3,
+          value: (c) => readCondition(c.l.facts.condition)?.tg3,
           show: (c) => {
-            const k = c.l.facts.condition;
+            const k = readCondition(c.l.facts.condition);
             if (k?.tg3 != null) return amount(k.tg3);
             if (k?.tg3Pct != null) return t('tg3RowShare', { pct: `${amount(k.tg3Pct)} %` });
             return '–';

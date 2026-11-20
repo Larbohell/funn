@@ -1,7 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { htmlToLines, parseCondition } from '../src/lib/finn/condition';
+import { CONDITION_VERSION, htmlToLines, parseCondition as parseWithVersion, readCondition } from '../src/lib/finn/condition';
+
+/** The summary without its parser version stamp, to keep expectations short. */
+function parseCondition(sections: string[]) {
+  const c = parseWithVersion(sections);
+  if (!c) return c;
+  expect(c.v).toBe(CONDITION_VERSION);
+  const { v: _, ...rest } = c;
+  return rest;
+}
 import { parseListing } from '../src/lib/finn/parse-listing';
 
 /**
@@ -191,6 +200,14 @@ describe('parseCondition on hand-written phrasings', () => {
 
   it('does not count "Ingen avvik" text as zero TG2 when TG2 is not named', () => {
     expect(p('Ingen avvik fra godkjente tegninger.')).toBeUndefined();
+  });
+});
+
+describe('stored summaries from an older parser', () => {
+  it('are ignored, so a count we no longer stand behind disappears', () => {
+    expect(readCondition({ tg3: 18 })).toBeUndefined();
+    expect(readCondition({ v: 1, tg3: 18 })).toBeUndefined();
+    expect(readCondition({ v: CONDITION_VERSION, tg3: 2 })).toEqual({ v: CONDITION_VERSION, tg3: 2 });
   });
 });
 

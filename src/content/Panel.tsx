@@ -20,6 +20,7 @@ import { finnPhotoClicks } from './photoClicks';
 import { finnImage, safeLinkUrl } from '../lib/sanitize';
 import { holdKeys } from './keys';
 import type { ConditionFacts } from '../lib/types';
+import { readCondition } from '../lib/finn/condition';
 import { splitMonthly } from '../lib/finance';
 import { meLabel, partnerLabel } from '../ui/names';
 import { useListing } from '../ui/state';
@@ -157,7 +158,7 @@ export function Panel({ ctx, settings, gallery, peek }: { ctx: ListingContext; s
 
   const pinned = listing?.photos?.pinned ?? [];
   const prospectus = safeLinkUrl(facts.prospectusUrl);
-  const condition = ctx.kind === 'buy' ? facts.condition : undefined;
+  const condition = ctx.kind === 'buy' ? readCondition(facts.condition) : undefined;
 
   const doStrike = async (reason?: string) => {
     setStriking(false);
