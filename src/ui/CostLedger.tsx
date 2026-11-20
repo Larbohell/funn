@@ -128,9 +128,6 @@ function BuyLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'bu
         <Line k="municipal" x={x} label={t('municipal')} hint={hint(c.municipal.source, t('municipalHint'))}>
           <Editable label={t('municipal')} value={c.municipal.amount} source={c.municipal.source} onSave={(n) => onOverride({ municipalMonthly: n })} />
         </Line>
-        <Line k="buyExtras" x={x} label={t('extras')} hint={hint(c.extras.source === 'default' ? 'finn' : c.extras.source, t('extrasHintBuy'))}>
-          <Editable label={t('extras')} value={c.extras.amount} source={c.extras.source === 'default' ? undefined : c.extras.source} onSave={(n) => onOverride({ extrasMonthly: n })} />
-        </Line>
         <div class="bb-l-total">
           <span class="bb-l-total-label">{t('monthlyShort')}</span>
           <span class="bb-l-total-value">{c.incomplete ? '–' : kr(c.monthly, { round: 10 })}</span>
@@ -180,11 +177,8 @@ function RentLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'r
       {c.incomplete && <p class="bb-callout bb-callout--warn">{t('missingRent')}</p>}
       <div class="bb-ledger">
         <Sub>{t('everyMonth')}</Sub>
-        <Line label={t('rentLine')} hint={hint(c.rentSource)}>
+        <Line label={t('rentLine')} hint={facts.rentIncludes && c.rentSource !== 'you' ? `${t('rentIncludes')}: ${clip(facts.rentIncludes, 80)}` : hint(c.rentSource)}>
           <Editable label={t('rentLine')} value={c.rent} source={c.rentSource} onSave={(n) => onOverride({ rentMonthly: n })} />
-        </Line>
-        <Line k="rentExtras" x={x} label={t('extras')} hint={facts.rentIncludes ? `${t('rentIncludes')}: ${clip(facts.rentIncludes, 80)}` : t('extrasHintRent')}>
-          <Editable label={t('extras')} value={c.extras.amount} source={c.extras.source === 'default' ? undefined : c.extras.source} onSave={(n) => onOverride({ extrasMonthly: n })} />
         </Line>
         <div class="bb-l-total">
           <span class="bb-l-total-label">{t('monthlyShort')}</span>

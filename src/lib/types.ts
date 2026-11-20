@@ -141,8 +141,6 @@ export interface CostOverrides {
   municipalMonthly?: number;
   rentMonthly?: number;
   deposit?: number;
-  /** Other monthly costs (power, insurance, internet). */
-  extrasMonthly?: number;
 }
 
 /** The user's own photo pick for a listing. */
@@ -220,10 +218,6 @@ export interface Settings {
   theme: 'system' | 'light' | 'dark';
   /** Egenkapital available, kr. */
   equity: number;
-  /** Estimated other monthly costs when owning (power, insurance). */
-  buyExtrasMonthly: number;
-  /** Estimated other monthly costs when renting (power, internet). */
-  rentExtrasMonthly: number;
   /** Net monthly income, used to show cost as a share of income. 0 = off. */
   incomeMonthly: number;
   /** Most you want to pay a month for a home, all in. 0 = not set. */

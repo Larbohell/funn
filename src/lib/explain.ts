@@ -16,14 +16,6 @@ const NOTES = {
     'Pengene du selv legger i kjøpet: sparepenger, BSU og det familien eventuelt gir deg. Banken vil at du har minst 10 % av prisen selv, og omkostningene kommer i tillegg. En gave teller som egenkapital, et lån fra familien teller som gjeld.',
     'The money you put into the purchase yourself: savings, BSU and anything family gives you. Banks want at least 10 % of the price from you, with purchase costs on top. A gift counts as equity; a loan from family counts as debt.',
   ],
-  buyExtras: [
-    'Det som koster å bo i en bolig du eier, men som ikke står i annonsen: strøm, innboforsikring, internett og litt til vedlikehold. Et anslag holder.',
-    'What it costs to live in a home you own that the listing leaves out: power, contents insurance, internet and a little for upkeep. A rough figure is fine.',
-  ],
-  rentExtras: [
-    'Strøm, internett og innboforsikring, når det ikke er med i husleien. Står det i annonsen hva leien dekker, ser du det i regnestykket.',
-    'Power, internet and contents insurance when the rent doesn’t cover them. When the listing says what the rent includes, you’ll see it in the breakdown.',
-  ],
   income: [
     'Det du får utbetalt hver måned, etter skatt. Vi bruker det bare til å vise hvor stor del av inntekten boligen tar.',
     'What you are paid each month, after tax. It is only used to show how much of your income the home would take.',
@@ -93,8 +85,8 @@ const NOTES = {
     'The loan can be at most 90 % of the price, shared debt included. So you need 10 % yourself, plus the purchase costs.',
   ],
   budget: [
-    'Det høyeste du vil bruke på boligen hver måned, alt regnet med: lån, felleskostnader, kommunale avgifter og strøm. For leie: husleie og strøm.',
-    'The most you want to spend on the home each month, all in: loan, shared costs, municipal fees and power. For renting: rent and power.',
+    'Det høyeste du vil bruke på boligen hver måned: lån, felleskostnader og kommunale avgifter. For leie: husleien.',
+    'The most you want to spend on the home each month: loan, shared costs and municipal fees. For renting: the rent.',
   ],
 } satisfies Record<string, Pair>;
 

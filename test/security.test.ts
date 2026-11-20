@@ -45,7 +45,7 @@ describe('imported listings', () => {
       note: 42,
       tags: ['strong', '<b>', 'strong', { x: 1 }],
       rejected: { at: 5, reason: 'too dark' },
-      overrides: { price: 4e6, extrasMonthly: -1, bogus: 1 },
+      overrides: { price: 4e6, sharedCostMonthly: -1, extrasMonthly: 1500, bogus: 1 },
       changes: [
         { at: 1, field: 'askingPrice', from: 1, to: 2 },
         { at: 1, field: '__proto__', from: 1, to: 2 },

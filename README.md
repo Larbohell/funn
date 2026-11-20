@@ -11,7 +11,7 @@ A private notebook for house hunting on finn.no. Works for homes for sale and ho
 - **Compare from search**: tick up to five cards and a tray at the bottom shows them side by side (cost a month, kr per m², size, viewing) with the best value underlined; "Open in the book" saves them and opens Compare.
 - **Finn's ads stay visible**: the quick look, key card and tray stay inside Finn's results layout and keep clear of Finn's ads (`src/content/ads.ts`): the quick look starts below the banner ad and ends above ads in the list, and the tray and key card step aside while an ad scrolls past behind them.
 - **Controls on search results**: tag, note, rule out or add the viewing to a calendar right on each card. One quiet money mark per card when a home is over what you can buy for or over your monthly budget, with a short scale against the budget. A second line says when a viewing clashes with one in your calendar, the price dropped since you followed it, or you opened it before. Homes you ruled out fold into a thin line in later searches, and are greyed and crossed through wherever else Finn shows them. Undo everywhere.
-- **Monthly cost**: for buying, the annuity loan from your equity and the loan offer you chose, plus shared costs, municipal fees and property tax, and other running costs, with the interest deduction and the 10 % equity rule. For renting, rent plus running costs, and the deposit and first month when you move in. Buying or renting together splits the cost per person (by ownership share, income or equally when buying; by income or equally when renting).
+- **Monthly cost**: for buying, the annuity loan from your equity and the loan offer you chose, plus shared costs, municipal fees and property tax, with the interest deduction and the 10 % equity rule. For renting, the rent, and the deposit and first month when you move in. Buying or renting together splits the cost per person (by ownership share, income or equally when buying; by income or equally when renting).
 - **Finances**: a skippable step-by-step walk-through, a plain-language note behind every term, what you can buy for (what the bank lends you plus your equity), and loan offers compared by effective rate and total cost of credit, with a link to Finansportalen.
 - **The book** (click the toolbar icon): every home you follow in a sortable, searchable table with inline editing, side-by-side comparison of 2 to 5 homes including floor plans, a day-by-day viewing plan that flags clashes and exports one .ics, and a map of followed homes with opt-in travel time by public transport.
 
@@ -62,7 +62,7 @@ entrypoints/        WXT entrypoints: background, content script, dashboard page
 src/brand.ts        product name and ids
 src/lib/            data model, storage, cost and loan math, Finn parsers, i18n
 src/content/        listing sidebar and search card controls (Preact in shadow roots)
-src/dashboard/      the book: homes, compare, finances (financing, running costs, loan offers), settings
+src/dashboard/      the book: homes, compare, finances (financing, budget, loan offers), settings
 src/ui/             shared components and hooks
 src/styles/         design tokens (ui.css), injected UI, dashboard
 ```

@@ -13,7 +13,7 @@ import { Guide } from './Guide';
 import { Offers } from './Offers';
 
 /**
- * Your own numbers: what you bring to the purchase, what living costs you,
+ * Your own numbers: what you bring to the purchase, your budget and income,
  * and the loan offers you have. All of it feeds the monthly cost of every
  * home, so it lives together and apart from the extension's settings.
  */
@@ -68,18 +68,6 @@ export function Money({ book, settings }: { book: Map<string, TrackedListing>; s
           </dl>
         </div>
 
-        <div class="bb-set-group">
-          <h2 class="bb-serif">{t('livingCosts')}</h2>
-          <p class="bb-muted">{t('livingCostsHint')}</p>
-          <dl class="bb-set-list">
-            <Row label={t('buyExtras')} hint={t('extrasHintBuy')} k="buyExtras" x={x}>
-              <Editable label={t('buyExtras')} value={settings.buyExtrasMonthly} format={(n) => kr(n)} onSave={(n) => n != null && set({ buyExtrasMonthly: n })} />
-            </Row>
-            <Row label={t('rentExtras')} hint={t('extrasHintRent')} k="rentExtras" x={x}>
-              <Editable label={t('rentExtras')} value={settings.rentExtrasMonthly} format={(n) => kr(n)} onSave={(n) => n != null && set({ rentExtrasMonthly: n })} />
-            </Row>
-          </dl>
-        </div>
       </div>
 
       <div class="bb-money-offers" id="offers">
