@@ -133,7 +133,9 @@ export function Buyers({ settings }: { settings: Settings }) {
 function splitSentence(s: Settings, me: string, other: string, share: number): string {
   const diff = s.equity - s.partner.equity;
   const p = (n: number) => pct(n, 0).replace(' ', '\u00a0');
-  const pays = `${me} ${p(share * 100)}, ${other} ${p((1 - share) * 100)}`;
+  // Mid-sentence, the stand-in names ("Du", "Den andre") are not capitalised.
+  const mid = (name: string, typed: string) => (typed ? name : name.toLowerCase());
+  const pays = `${mid(me, s.myName)} ${p(share * 100)}, ${mid(other, s.partner.name)} ${p((1 - share) * 100)}`;
   const equityLine =
     Math.abs(diff) >= 10_000
       ? pick([

@@ -190,7 +190,7 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
               {cost.kind === 'buy' && cost.equityShortfall > 0 && (
                 <p class="bb-callout bb-callout--warn">
                   <TriangleAlert aria-hidden="true" />
-                  <span>{t('equityShort', { amount: kr(cost.equityShortfall) })}</span>
+                  <span>{t(settings.together ? 'equityShortTogether' : 'equityShort', { amount: kr(cost.equityShortfall) })}</span>
                 </p>
               )}
             </>

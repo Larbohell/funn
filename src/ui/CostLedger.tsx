@@ -85,8 +85,15 @@ function BuyLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'bu
         <Line k="salesCosts" x={x} label={t('salesCosts')} hint={hint(c.salesCostsSource)}>
           <Editable label={t('salesCosts')} value={c.salesCosts} source={c.salesCostsSource} onSave={(n) => onOverride({ salesCosts: n })} />
         </Line>
-        <Line k="equity" x={x} label={t('equity')} hint={t('sourceSettings')}>
-          −<Editable label={t('equity')} value={s.equity} onSave={(n) => n != null && onSettings({ equity: n })} />
+        <Line k="equity" x={x} label={s.together ? t('equityTogether') : t('equity')} hint={t('sourceSettings')}>
+          {s.together ? (
+            // Both buyers' equity; each person's part is edited in Finances.
+            `−${amount(s.household?.equity ?? s.equity)}`
+          ) : (
+            <>
+              −<Editable label={t('equity')} value={s.equity} onSave={(n) => n != null && onSettings({ equity: n })} />
+            </>
+          )}
         </Line>
         <Line label={t('loan')}>{amount(c.loan)}</Line>
 
@@ -139,7 +146,7 @@ function BuyLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'bu
         {!c.incomplete && <SplitLine settings={props.settings} monthly={c.monthly} />}
         {c.incomeShare != null && !c.incomplete && (
           <div class="bb-l-after">
-            <span>{t('incomeShare', { pct: pct(c.incomeShare * 100, 0) })}</span>
+            <span>{t(props.settings.together ? 'incomeShareTogether' : 'incomeShare', { pct: pct(c.incomeShare * 100, 0) })}</span>
           </div>
         )}
       </div>
@@ -148,7 +155,7 @@ function BuyLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'bu
           <p class="bb-callout bb-callout--warn">
             <TriangleAlert aria-hidden="true" />
             <span>
-              {t('equityShort', { amount: kr(c.equityShortfall) })}
+              {t(s.together ? 'equityShortTogether' : 'equityShort', { amount: kr(c.equityShortfall) })}
               <br />
               <span class="bb-muted">{t('equityRuleExplained', { amount: kr(c.equityNeeded) })}</span>
               <WhatIs k="equityNeeded" label={t('equityNeeded')} x={x} />
@@ -158,7 +165,7 @@ function BuyLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'bu
         ) : (
           <p class="bb-callout bb-callout--good">
             <CircleCheck aria-hidden="true" />
-            <span>{t('equityOk')}</span>
+            <span>{t(s.together ? 'equityOkTogether' : 'equityOk')}</span>
           </p>
         ))}
     </div>
@@ -186,7 +193,7 @@ function RentLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'r
         {!c.incomplete && <SplitLine settings={props.settings} monthly={c.monthly} />}
         {c.incomeShare != null && !c.incomplete && (
           <div class="bb-l-after">
-            <span>{t('incomeShare', { pct: pct(c.incomeShare * 100, 0) })}</span>
+            <span>{t(props.settings.together ? 'incomeShareTogether' : 'incomeShare', { pct: pct(c.incomeShare * 100, 0) })}</span>
           </div>
         )}
         <Sub>{t('movingIn')}</Sub>

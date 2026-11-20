@@ -337,7 +337,7 @@ function HomeRowImpl(props: RowProps) {
               {f.address || f.title || l.id}
             </a>
             <span class="bb-home-place">
-              {[place, f.propertyType, f.bedrooms != null ? `${f.bedrooms} ${t('bedroomsShort')}` : null].filter(Boolean).join(' · ')}
+              {[place, f.propertyType, f.bedrooms ? `${f.bedrooms} ${t('bedroomsShort')}` : null].filter(Boolean).join(' · ')}
             </span>
             {row.group === 'gone' && <span class="bb-gone-stamp">{t(f.status === 'rented' ? 'statusRented' : f.status === 'sold' ? 'statusSold' : 'statusInactive')}</span>}
             {l.rejected && (

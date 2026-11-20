@@ -30,6 +30,9 @@ export function Afford({ settings }: { settings: Settings }) {
     years: settings.loan?.years,
   });
   const set = (p: Partial<Settings>) => saveSettings(p);
+  // Norwegian says "dere" when two people buy together; English "you" covers both.
+  const we = settings.together;
+  const nb = (alone: string, together: string) => (we ? together : alone);
   const sameCeiling = a && a.coop - a.freehold < 50_000;
   const since = new Date(LENDING_RULES.since);
   const sinceText = since.toLocaleDateString(pick(['nb-NO', 'en-GB']), { day: 'numeric', month: 'long', year: 'numeric' });
@@ -37,11 +40,11 @@ export function Afford({ settings }: { settings: Settings }) {
   return (
     <section class="bb-afford" aria-labelledby="bb-afford-h">
       <h2 id="bb-afford-h" class="bb-serif">
-        {pick(['Hva kan du kjøpe for?', 'What can you afford?'])}
+        {pick([nb('Hva kan du kjøpe for?', 'Hva kan dere kjøpe for?'), 'What can you afford?'])}
       </h2>
       <p class="bb-muted">
         {pick([
-          'Bankene følger de samme reglene for hvor mye de kan låne ut. Med inntekten og gjelden din kan vi regne ut omtrent hvor grensen går.',
+          nb('Bankene følger de samme reglene for hvor mye de kan låne ut. Med inntekten og gjelden din kan vi regne ut omtrent hvor grensen går.', 'Bankene følger de samme reglene for hvor mye de kan låne ut. Med inntektene og gjelden deres kan vi regne ut omtrent hvor grensen går.'),
           'Banks follow the same rules on how much they may lend. With your income and debt we can work out roughly where your limit is.',
         ])}
       </p>
@@ -102,18 +105,18 @@ export function Afford({ settings }: { settings: Settings }) {
             <p class="bb-afford-answer bb-serif">
               {sameCeiling
                 ? pick([
-                    end(`Du kan trolig kjøpe en bolig med totalpris opptil ${mill(a.freehold)}`),
+                    end(`${nb('Du', 'Dere')} kan trolig kjøpe en bolig med totalpris opptil ${mill(a.freehold)}`),
                     end(`You can likely buy a home with a total price up to ${mill(a.freehold)}`),
                   ])
                 : pick([
-                    end(`Du kan trolig kjøpe en selveierbolig med totalpris opptil ${mill(a.freehold)}, eller i borettslag opptil ${mill(a.coop)}`),
+                    end(`${nb('Du', 'Dere')} kan trolig kjøpe en selveierbolig med totalpris opptil ${mill(a.freehold)}, eller i borettslag opptil ${mill(a.coop)}`),
                     end(`You can likely buy a freehold home with a total price up to ${mill(a.freehold)}, or a co-op home up to ${mill(a.coop)}`),
                   ])}
             </p>
             <div class="bb-ledger">
               <Row label={pick(['Fem ganger inntekten', 'Five times your income'])} value={amount(a.debtCap)} />
-              {hh.otherDebt > 0 && <Row label={pick(['Gjeld du har fra før', 'Debt you already have'])} value={`−${amount(hh.otherDebt)}`} />}
-              <Row label={pick(['Du kan låne opptil', 'You can borrow up to'])} value={amount(a.loanCap)} strong />
+              {hh.otherDebt > 0 && <Row label={pick([nb('Gjeld du har fra før', 'Gjeld dere har fra før'), 'Debt you already have'])} value={`−${amount(hh.otherDebt)}`} />}
+              <Row label={pick([nb('Du kan låne opptil', 'Dere kan låne opptil'), 'You can borrow up to'])} value={amount(a.loanCap)} strong />
               <Row label={pick(['Egenkapital', 'Equity'])} value={`+${amount(hh.equity)}`} />
               <Row label={pick(['Inntekten holder til', 'Your income stretches to'])} value={amount(Math.floor(a.byIncome / 10_000) * 10_000)} />
               <Row
@@ -131,7 +134,7 @@ export function Afford({ settings }: { settings: Settings }) {
                 : pick(['Det er inntekten som setter grensen.', 'Your income sets the limit.'])}{' '}
               {a.loan > 0 &&
                 pick([
-                  `Banken sjekker også at du tåler en rente på ${pct(a.stressRatePct, 1)}: da blir et lån på ${kr(Math.round(a.loan / 10_000) * 10_000)} om lag ${kr(Math.round(a.stressMonthly / 100) * 100)} i måneden, og du må ha nok igjen til å leve. Har du høye faste utgifter, kan grensen bli lavere.`,
+                  `Banken sjekker også at ${nb('du', 'dere')} tåler en rente på ${pct(a.stressRatePct, 1)}: da blir et lån på ${kr(Math.round(a.loan / 10_000) * 10_000)} om lag ${kr(Math.round(a.stressMonthly / 100) * 100)} i måneden, og ${nb('du', 'dere')} må ha nok igjen til å leve. Har ${nb('du', 'dere')} høye faste utgifter, kan grensen bli lavere.`,
                   `The bank also checks you could pay at ${pct(a.stressRatePct, 1)}: a loan of ${kr(Math.round(a.loan / 10_000) * 10_000)} would then cost about ${kr(Math.round(a.stressMonthly / 100) * 100)} a month, with enough left to live on. High fixed costs can lower the limit.`,
                 ])}
             </p>

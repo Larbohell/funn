@@ -107,7 +107,7 @@ function PlanRow({ it, settings, onToast }: { it: PlanItem; settings: Settings; 
   const f = l.facts;
   const cost = monthlyCost(l.kind, f, l.overrides, settings);
   const img = finnImage(f.imageUrl, 240);
-  const details = [placeLine(f.localArea, f.city), f.propertyType, f.bedrooms != null ? `${f.bedrooms} ${t('bedroomsShort')}` : null, l.kind === 'rent' ? t('rent') : null]
+  const details = [placeLine(f.localArea, f.city), f.propertyType, f.bedrooms ? `${f.bedrooms} ${t('bedroomsShort')}` : null, l.kind === 'rent' ? t('rent') : null]
     .filter(Boolean)
     .join(' · ');
   return (

@@ -289,6 +289,8 @@ a.bb-btn {
 /* ---------- Table ---------- */
 
 .bb-table-wrap {
+  /* Contain visually hidden labels, or they widen the whole page. */
+  position: relative;
   overflow-x: auto;
   margin: 0 -8px;
   padding: 0 8px;
@@ -375,7 +377,7 @@ a.bb-btn {
 .bb-home {
   display: flex;
   gap: 12px;
-  min-width: 280px;
+  min-width: 250px;
 }
 
 .bb-thumb {
@@ -502,7 +504,7 @@ tr:hover .bb-placeholder,
 }
 
 .bb-note-col {
-  min-width: 220px;
+  min-width: 180px;
   max-width: 320px;
 }
 
@@ -945,6 +947,19 @@ tr:hover .bb-row-acts,
   }
   .bb-tagline {
     display: none;
+  }
+  /* Six tabs don't fit a phone-width window: let them scroll, not the page. */
+  .bb-mast-inner {
+    max-width: 100%;
+  }
+  .bb-nav {
+    max-width: 100%;
+    gap: 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .bb-nav a {
+    white-space: nowrap;
   }
 }
 
