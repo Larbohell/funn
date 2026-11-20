@@ -154,6 +154,7 @@ const STRINGS = {
   openPhoto: ['Vis stort: {caption}', 'View large: {caption}'],
   openPinned: ['Vis stort', 'View large'],
   allPhotos: ['Alle bilder', 'All photos'],
+  tipAllPhotos: ['Se alle bildene samlet. Tast G.', 'See every photo at once. Key: G.'],
   previousPhoto: ['Forrige bilde', 'Previous photo'],
   nextPhoto: ['Neste bilde', 'Next photo'],
   photoViewer: ['bildevisning', 'photo viewer'],

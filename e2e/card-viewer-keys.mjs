@@ -97,10 +97,12 @@ const py = c.photo.y + c.photo.height / 3;
 await page.mouse.move(px, py);
 await page.mouse.click(px, py);
 check('a first click straight onto a card photo opens the viewer', !!(await until(viewerOpen, 4000)), page.url());
+// Lars 2026-11-20: one Escape closes a viewer opened from a photo, never
+// the all-photos grid first. Hover the photo first, so a note under the
+// pointer (behind the dialog) can't swallow the key either.
+await page.waitForTimeout(800);
 await page.keyboard.press('Escape');
-await page.waitForTimeout(300);
-if (await viewerOpen()) await page.keyboard.press('Escape');
-await until(async () => (await viewerOpen()) === 0, 2000);
+check('one Escape closes the viewer opened from a card photo', !!(await until(async () => (await viewerOpen()) === 0, 1500)), `grid: ${await ui.loc('.bb-g .bb-g-tile', { host: OVER }).count()}`);
 await page.mouse.move(px, py, { steps: 3 });
 await page.waitForTimeout(300);
 check('magnifier over the photo', (await cursorAt(px, py)) === 'zoom-in', await cursorAt(px, py));
@@ -132,10 +134,26 @@ check('no sideways scroll with the viewer open', sw1[0] <= sw1[1], String(sw1));
 await page.keyboard.press('ArrowDown');
 await page.waitForTimeout(300);
 check('Down in the viewer does not move to another home', (await page.locator('article[data-bb-kbd]').count()) === 0);
+// The grid stays one press away: G, or the "Alle bilder" button.
+const tiles = () => ui.loc('.bb-g .bb-g-tile', { host: OVER }).count();
+check('the viewer shows "Alle bilder" with an icon', (await ui.loc('.bb-g .bb-g-all svg', { host: OVER }).count()) === 1);
+await page.keyboard.press('g');
+check('G opens the all-photos grid', !!(await until(async () => (await tiles()) > 0, 2000)));
+await ui.loc('.bb-g .bb-g-tile', { host: OVER }).first().click();
+check('a photo from the grid opens large', !!(await until(() => ui.loc('.bb-g .bb-g-viewer', { host: OVER }).count(), 2000)));
 await page.keyboard.press('Escape');
+check('Escape from a photo picked in the grid goes back to the grid', !!(await until(async () => (await tiles()) > 0, 2000)) && (await viewerOpen()) === 1);
+await page.keyboard.press('Escape');
+check('Esc then closes the viewer', !!(await until(async () => (await viewerOpen()) === 0, 2000)));
+await page.mouse.click(px, py);
+await until(viewerOpen, 5000);
+await page.waitForTimeout(400);
+await page.keyboard.press('ArrowRight');
 await page.waitForTimeout(300);
-if (await viewerOpen()) await page.keyboard.press('Escape');
-check('Esc closes the viewer', !!(await until(async () => (await viewerOpen()) === 0, 2000)));
+await ui.loc('.bb-g .bb-g-all', { host: OVER }).click();
+check('"Alle bilder" opens the grid', !!(await until(async () => (await tiles()) > 0, 2000)));
+await page.keyboard.press('Escape');
+check('Esc closes from the grid', !!(await until(async () => (await viewerOpen()) === 0, 2000)));
 check('the list stays where it was', (await page.evaluate(() => scrollY)) === y0, `${y0} -> ${await page.evaluate(() => scrollY)}`);
 await page.screenshot({ path: `${out}/after-viewer.png` });
 

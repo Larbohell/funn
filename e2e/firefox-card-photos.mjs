@@ -165,10 +165,14 @@ try {
   check('a click on the photo opens the photo viewer', (await pageShot()) !== beforeViewer);
   check('…and does not open the listing', page.url() === url1, page.url());
   await page.screenshot({ path: `${out}/5-viewer.png` });
-  await page.keyboard.press('Escape');
-  await sleep(300);
-  await page.keyboard.press('Escape');
+  // One Escape closes it (Lars 2026-11-20): no stop at the all-photos grid,
+  // also after stepping on with the arrow key.
+  await page.keyboard.press('ArrowRight');
   await sleep(500);
+  check('the right arrow key steps the photo in the viewer', (await pageShot()) !== Buffer.from(readFileSync(`${out}/5-viewer.png`)).toString('base64'));
+  await page.keyboard.press('Escape');
+  await sleep(600);
+  check('one Escape closes the viewer', (await pageShot()) === beforeViewer);
   const y2 = await page.evaluate(() => scrollY);
   check('the list stays where it was under the viewer and after it', y1 === y0 && y2 === y0, `${y0} -> ${y1} -> ${y2}`);
   const title = await page.evaluate((i) => {

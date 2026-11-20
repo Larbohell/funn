@@ -96,8 +96,54 @@ for (let i = 0; i < 3; i++) {
   check(`photo stays inside the stage (${i + 1})`, fit);
 }
 await page.screenshot({ path: 'e2e/out/viewer-short-window.png' });
+// Opened from Finn's photo: one Escape closes it all, page scroll kept.
+const yv = await page.evaluate(() => scrollY);
 await page.keyboard.press('Escape');
-check('Escape goes back to the grid', await until(async () => (await ui.loc('.bb-g .bb-g-tile').count()) > 5));
+check('one Escape closes a viewer opened from a photo', await until(async () => (await ui.loc('.bb-g').count()) === 0, 1500));
+check('the page stays where it was', (await page.evaluate(() => scrollY)) === yv);
+await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+await until(async () => (await ui.loc('.bb-g .bb-g-viewer').count()) === 1);
+await page.waitForTimeout(300);
+// Lars 2026-11-20: the caption bar keeps one height whatever the caption,
+// and the photo area never shows a focus ring while stepping, by key or click.
+{
+  const heights = new Set();
+  const caps = new Set();
+  const rings = [];
+  const ring = () => ui.loc('.bb-g .bb-g-stage').evaluate((s) => getComputedStyle(s).outlineStyle);
+  for (let i = 0; i < 16; i++) {
+    const before = await pos();
+    if (i % 2) await ui.loc('.bb-g .bb-g-next').click();
+    else await page.keyboard.press('ArrowRight');
+    await until(async () => (await pos()) !== before);
+    await page.waitForTimeout(200);
+    heights.add(Math.round(await ui.loc('.bb-g .bb-g-viewer-foot').evaluate((f) => f.getBoundingClientRect().height)));
+    caps.add(await ui.loc('.bb-g .bb-g-caption').evaluate((c) => Math.round(c.scrollHeight / parseFloat(getComputedStyle(c).lineHeight))));
+    if ((await ring()) !== 'none') rings.push(i);
+    if (i === 0) await page.screenshot({ path: 'e2e/out/viewer-stepping.png' });
+  }
+  check('caption bar keeps one height while stepping', heights.size === 1, `heights ${[...heights]}, caption lines ${[...caps]}`);
+  check('no focus ring on the photo while stepping', rings.length === 0, rings.join(','));
+  // This listing's captions are short; try none, one line and five lines.
+  const footFor = (text) => ui.loc('.bb-g .bb-g-caption > span').evaluate((c, text) => {
+    const was = c.textContent;
+    c.textContent = text;
+    const h = c.closest('.bb-g-viewer-foot').getBoundingClientRect().height;
+    c.textContent = was;
+    return Math.round(h);
+  }, text);
+  const long = 'Flere fine grep ble gjort i 2019, med fornyede overflater, slipte gulv, ny peis og åpning mellom stue og kjøkken. '.repeat(5);
+  const hs = [await footFor(''), await footFor('Stue'), await footFor(long)];
+  check('caption bar is as tall with no caption as with a long one', new Set(hs).size === 1, hs.join(','));
+  await ui.loc('.bb-g .bb-g-caption > span').evaluate((c, long) => (c.textContent = long), long);
+  await page.screenshot({ path: 'e2e/out/viewer-long-caption.png' });
+}
+await ui.loc('.bb-g .bb-g-all').click();
+check('"Alle bilder" goes to the grid', await until(async () => (await ui.loc('.bb-g .bb-g-tile').count()) > 5));
+await ui.loc('.bb-g .bb-g-tile').nth(1).click();
+await until(async () => (await ui.loc('.bb-g .bb-g-viewer').count()) === 1);
+await page.keyboard.press('Escape');
+check('Escape from a photo picked in the grid goes back to the grid', await until(async () => (await ui.loc('.bb-g .bb-g-tile').count()) > 5));
 
 // Hide all, then show all again
 const n = await ui.loc('.bb-g .bb-g-sec .bb-g-tile').count();
