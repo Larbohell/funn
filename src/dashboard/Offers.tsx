@@ -10,7 +10,8 @@ import { saveOffers } from '../lib/store';
 import type { LoanOffer, Settings, TrackedListing } from '../lib/types';
 import { Editable } from '../ui/components';
 import { ExplainNote, useExplain, WhatIs } from '../ui/Explain';
-import { why, type ExplainKey } from '../lib/explain';
+import { pick, why, type ExplainKey } from '../lib/explain';
+import { ExternalLink } from 'lucide-preact';
 import { useOffers } from '../ui/state';
 import { groupOf } from './Homes';
 
@@ -89,6 +90,18 @@ export function Offers(props: { book: Map<string, TrackedListing>; settings: Set
   return (
     <section class="bb-offers">
       <p class="bb-lede">{t('offersIntro')}</p>
+      <p class="bb-fp">
+        <a href={FINANSPORTALEN} target="_blank" rel="noopener">
+          {pick(['Sammenlign boliglån hos Finansportalen', 'Compare mortgages at Finansportalen'])}
+          <ExternalLink aria-hidden="true" />
+        </a>
+        <span class="bb-muted">
+          {pick([
+            ' Finansportalen drives av Forbrukerrådet, og alle bankene må melde inn prisene sine der. Mange andre «sammenlign lån»-sider får betalt av bankene eller selger kontaktinformasjonen din videre.',
+            ' Finansportalen is run by the Norwegian Consumer Council, and every bank must report its prices there. Many other “compare loans” sites are paid by the banks or sell your contact details.',
+          ])}
+        </span>
+      </p>
       <p class="bb-loan-amount">
         <span>{t('loanAmount')}</span>
         <WhatIs k="loanAmount" label={t('loanAmount')} x={x} />{' '}
@@ -197,11 +210,11 @@ export function Offers(props: { book: Map<string, TrackedListing>; settings: Set
       <form class="bb-offer-form" onSubmit={add}>
         <h3 class="bb-h">{t('addOffer')}</h3>
         <div class="bb-fields">
-          <Field label={t('bank')} value={draft.bank} placeholder={t('bankPlaceholder')} onInput={(v) => setDraft({ ...draft, bank: v })} wide required />
-          <Field label={`${t('nominalRate')} (%)`} value={draft.rate} placeholder="4,89" onInput={(v) => setDraft({ ...draft, rate: v })} numeric required pattern="\s*\d+([.,]\d+)?\s*" />
-          <Field label={`${t('loanFee')} (kr)`} value={draft.fee} placeholder="50" onInput={(v) => setDraft({ ...draft, fee: v })} numeric />
-          <Field label={`${t('setupFee')} (kr)`} value={draft.setup} placeholder="0" onInput={(v) => setDraft({ ...draft, setup: v })} numeric />
-          <Field label={`${t('term')} (${t('years')})`} value={draft.years} placeholder={String(DEFAULT_YEARS)} onInput={(v) => setDraft({ ...draft, years: v })} numeric />
+          <Field label={t('bank')} hint={pick(['Banken, eller «Mitt anslag» om du gjetter', 'The bank, or “My estimate” if guessing'])} value={draft.bank} placeholder={t('bankPlaceholder')} onInput={(v) => setDraft({ ...draft, bank: v })} wide required />
+          <Field label={`${t('nominalRate')} (%)`} hint={pick(['Står i tilbudet, før gebyrer', 'In the offer, before fees'])} value={draft.rate} placeholder="4,89" onInput={(v) => setDraft({ ...draft, rate: v })} numeric required pattern="\s*\d+([.,]\d+)?\s*" />
+          <Field label={`${t('loanFee')} (kr)`} hint={pick(['Fast gebyr hver måned', 'Fixed fee each month'])} value={draft.fee} placeholder="50" onInput={(v) => setDraft({ ...draft, fee: v })} numeric />
+          <Field label={`${t('setupFee')} (kr)`} hint={pick(['Én gang, når lånet opprettes', 'Once, when the loan is set up'])} value={draft.setup} placeholder="0" onInput={(v) => setDraft({ ...draft, setup: v })} numeric />
+          <Field label={`${t('term')} (${t('years')})`} hint={pick(['Hvor lenge du betaler ned', 'How long you pay it back'])} value={draft.years} placeholder={String(DEFAULT_YEARS)} onInput={(v) => setDraft({ ...draft, years: v })} numeric />
           <button type="submit" class="bb-btn bb-btn--primary">
             <Plus aria-hidden="true" />
             {t('add')}
@@ -213,7 +226,10 @@ export function Offers(props: { book: Map<string, TrackedListing>; settings: Set
   );
 }
 
-function Field(props: { label: string; value: string; placeholder?: string; onInput: (v: string) => void; numeric?: boolean; wide?: boolean; required?: boolean; pattern?: string }) {
+/** Forbrukerrådet's comparison of every bank's mortgage prices. */
+export const FINANSPORTALEN = 'https://www.finansportalen.no/bank/boliglan/';
+
+function Field(props: { label: string; hint?: string; value: string; placeholder?: string; onInput: (v: string) => void; numeric?: boolean; wide?: boolean; required?: boolean; pattern?: string }) {
   return (
     <label class={`bb-field${props.wide ? ' bb-field--wide' : ''}`}>
       <span>{props.label}</span>
@@ -226,6 +242,7 @@ function Field(props: { label: string; value: string; placeholder?: string; onIn
         pattern={props.pattern}
         onInput={(e) => props.onInput((e.target as HTMLInputElement).value)}
       />
+      {props.hint && <small class="bb-field-hint">{props.hint}</small>}
     </label>
   );
 }

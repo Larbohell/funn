@@ -1454,3 +1454,38 @@ tr:hover .bb-row-acts,
 .bb-buyers > .bb-explain {
   max-width: 70ch;
 }
+
+/* ---------- Loan offers: Finansportalen and field hints ---------- */
+
+.bb-fp {
+  max-width: 70ch;
+  font-size: 13px;
+  margin: -4px 0 18px;
+}
+
+.bb-fp a {
+  color: var(--ink);
+  font-weight: 500;
+  text-underline-offset: 3px;
+}
+
+.bb-fp a svg {
+  width: 12px;
+  height: 12px;
+  margin-left: 3px;
+  vertical-align: -1px;
+}
+
+.bb-field-hint {
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: var(--ink-3);
+}
+
+.bb-offer-form .bb-fields {
+  align-items: flex-start;
+}
+
+.bb-offer-form .bb-fields > button {
+  margin-top: 16px;
+}
