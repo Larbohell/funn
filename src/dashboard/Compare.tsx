@@ -1,6 +1,9 @@
 import { listingUrl } from '../lib/finn/url';
-import { finnImage } from '../lib/sanitize';
-import { ExternalLink, X } from 'lucide-preact';
+import { finnImage, safeLinkUrl } from '../lib/sanitize';
+import { ExternalLink, FileText, X } from 'lucide-preact';
+import { useState } from 'preact/hooks';
+import { coverImage } from '../ui/actions';
+import { FinnPhoto, GalleryDialog } from '../ui/Gallery';
 import { Fragment, type ComponentChildren } from 'preact';
 import { monthlyCost, pricePerSqm, type MonthlyCost } from '../lib/cost';
 import { amount, kr, placeLine, sqm, weekdayTime } from '../lib/format';
@@ -92,6 +95,18 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
         { label: t('plotArea'), value: (c) => c.l.facts.plotArea, show: (c) => n(c.l.facts.plotArea, sqm), group: 'home' },
         { label: t('ownership'), value: () => undefined, show: (c) => c.l.facts.ownershipType ?? '–', group: 'home' },
         { label: t('energy'), value: () => undefined, show: (c) => c.l.facts.energyLabel ?? '–', group: 'home' },
+        {
+          label: t('tg3Row'),
+          value: (c) => c.l.facts.condition?.tg3,
+          show: (c) => {
+            const k = c.l.facts.condition;
+            if (k?.tg3 != null) return amount(k.tg3);
+            if (k?.tg3Pct != null) return t('tg3RowShare', { pct: `${amount(k.tg3Pct)} %` });
+            return '–';
+          },
+          better: 'low',
+          group: 'home',
+        },
       ];
 
   // Travel time (opt-in) leads the home group: one row per saved place.
@@ -146,6 +161,11 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
     );
   };
 
+  const [plans, setPlans] = useState<{ id: string; open: string }>();
+  const plansOf = plans && cols.find((c) => c.l.id === plans.id)?.l;
+  const anyPlans = cols.some((c) => c.l.facts.floorPlans?.length);
+  const anyProspectus = cols.some((c) => safeLinkUrl(c.l.facts.prospectusUrl));
+
   const remove = (id: string) => go('compare', cols.map((c) => c.l.id).filter((x) => x !== id));
 
   return (
@@ -158,10 +178,10 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
               <th scope="col" class="bb-cmp-label" />
               {cols.map((c) => (
                 <th scope="col" key={c.l.id} class="bb-cmp-head">
-                  {finnImage(c.l.facts.imageUrl, 480) && (
+                  {finnImage(coverImage(c.l), 480) && (
                     <img
-                      src={finnImage(c.l.facts.imageUrl, 480)}
-                      srcset={`${finnImage(c.l.facts.imageUrl, 480)} 480w, ${finnImage(c.l.facts.imageUrl, 960)} 960w`}
+                      src={finnImage(coverImage(c.l), 480)}
+                      srcset={`${finnImage(coverImage(c.l), 480)} 480w, ${finnImage(coverImage(c.l), 960)} 960w`}
                       sizes={`calc((100vw - 260px) / ${cols.length})`}
                       alt=""
                       class="bb-cmp-img"
@@ -191,6 +211,59 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
                 {rows.filter((r) => r.group === g).map(cmpRow)}
               </Fragment>
             ))}
+            {(anyPlans || anyProspectus) && (
+              <tr class="bb-cmp-group">
+                <th scope="rowgroup" colSpan={cols.length + 1}>
+                  {t('groupDocuments')}
+                </th>
+              </tr>
+            )}
+            {anyPlans && (
+              <tr class="bb-cmp-plans-row">
+                <th scope="row" class="bb-cmp-label">
+                  {t('floorPlans')}
+                </th>
+                {cols.map((c) => (
+                  <td key={c.l.id}>
+                    {c.l.facts.floorPlans?.length ? (
+                      <div class="bb-cmp-plans">
+                        {c.l.facts.floorPlans.map((p) => (
+                          <button key={p.uri} type="button" class="bb-cmp-plan" title={t('tapToEnlarge')} onClick={() => setPlans({ id: c.l.id, open: p.uri })}>
+                            <FinnPhoto photo={p} width={480} sizes={`calc((100vw - 260px) / ${cols.length})`} />
+                            {p.caption && <span class="bb-cmp-plan-cap">{p.caption}</span>}
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <span class="bb-muted">–</span>
+                    )}
+                  </td>
+                ))}
+              </tr>
+            )}
+            {anyProspectus && (
+              <tr>
+                <th scope="row" class="bb-cmp-label">
+                  {t('prospectusRow')}
+                </th>
+                {cols.map((c) => {
+                  const href = safeLinkUrl(c.l.facts.prospectusUrl);
+                  return (
+                    <td key={c.l.id}>
+                      {href ? (
+                        <a class="bb-prospectus-link" href={href} target="_blank" rel="noopener noreferrer" title={t('prospectusHint')}>
+                          <FileText aria-hidden="true" />
+                          {t('prospectusShort')}
+                          <ExternalLink aria-hidden="true" class="bb-ext" />
+                        </a>
+                      ) : (
+                        <span class="bb-muted">–</span>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            )}
             <tr class="bb-cmp-group">
               <th scope="rowgroup" colSpan={cols.length + 1}>
                 {t('groupYours')}
@@ -246,6 +319,15 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
         </table>
       </div>
       <p class="bb-small bb-muted">{t('bestExplained')}</p>
+      {plansOf && plans && (
+        <GalleryDialog
+          gallery={{ photos: [], floorPlans: plansOf.facts.floorPlans ?? [] }}
+          title={`${t('floorPlansOf')}: ${plansOf.facts.address || plansOf.facts.title || plansOf.id}`}
+          tab="plans"
+          open={plans.open}
+          onClose={() => setPlans(undefined)}
+        />
+      )}
     </section>
   );
 }

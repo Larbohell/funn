@@ -1,6 +1,6 @@
 import { listingUrl } from '../lib/finn/url';
-import { finnImage } from '../lib/sanitize';
-import { ArrowDown, ArrowUp, ExternalLink, House, KeyRound, Search, Trash2, Undo2, X } from 'lucide-preact';
+import { finnImage, safeLinkUrl } from '../lib/sanitize';
+import { ArrowDown, ArrowUp, ExternalLink, FileText, House, KeyRound, Search, Trash2, Undo2, X } from 'lucide-preact';
 import { Component } from 'preact';
 import { useCallback, useMemo, useRef, useState, useEffect } from 'preact/hooks';
 import { monthlyCost, pricePerSqm, type MonthlyCost } from '../lib/cost';
@@ -331,7 +331,7 @@ function HomeRowImpl(props: RowProps) {
       </td>
       <td class="bb-home-cell">
         <div class="bb-home">
-          {finnImage(f.imageUrl, 240) ? <img class="bb-thumb" src={finnImage(f.imageUrl, 240)} alt="" width={72} height={52} loading="lazy" decoding="async" /> : <span class="bb-thumb bb-thumb--none">{l.kind === 'rent' ? <KeyRound /> : <House />}</span>}
+          {finnImage(act.coverImage(l), 240) ? <img class="bb-thumb" src={finnImage(act.coverImage(l), 240)} alt="" width={72} height={52} loading="lazy" decoding="async" /> : <span class="bb-thumb bb-thumb--none">{l.kind === 'rent' ? <KeyRound /> : <House />}</span>}
           <div class="bb-home-text">
             <a class={`bb-home-addr${l.rejected ? ' bb-struck' : ''}`} href={listingUrl(l.id, l.url)} target="_blank" rel="noopener">
               {f.address || f.title || l.id}
@@ -434,6 +434,18 @@ function HomeRowImpl(props: RowProps) {
           <a class="bb-icon-btn" href={listingUrl(l.id, l.url)} target="_blank" rel="noopener" title={t('openOnFinn')} aria-label={t('openOnFinn')}>
             <ExternalLink />
           </a>
+          {safeLinkUrl(f.prospectusUrl) && (
+            <a
+              class="bb-icon-btn"
+              href={safeLinkUrl(f.prospectusUrl)}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={`${t('prospectusLink')}. ${t('prospectusHint')}`}
+              aria-label={`${t('prospectusLink')}. ${t('prospectusHint')}`}
+            >
+              <FileText />
+            </a>
+          )}
           {l.rejected ? (
             <button type="button" class="bb-icon-btn" title={t('restore')} aria-label={t('restore')} onClick={() => act.restore(ctx)}>
               <Undo2 />

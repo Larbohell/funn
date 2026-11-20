@@ -4,7 +4,7 @@
 
 Boligbok is a browser extension that adds a private notebook to home listings on finn.no.
 
-**What it stores.** The homes you tag, write notes on or rule out, the facts Boligbok reads from those listings (address, price, costs, area, viewing times and similar), your notes and tags, your loan settings and loan offers, and your display preferences. All of it is stored in your browser's own extension storage (`storage.local`) on your computer.
+**What it stores.** The homes you tag, write notes on or rule out, the facts Boligbok reads from those listings (address, price, costs, area, viewing times and similar), your notes and tags, the addresses of the photos you pin or hide (never the photos themselves), your loan settings and loan offers, and your display preferences. All of it is stored in your browser's own extension storage (`storage.local`) on your computer.
 
 **What it sends.** Boligbok has no server, no account, no analytics, no tracking and no ads. It never sends your data to the developer, and it does not sell data. The only data that ever leaves your browser goes to Entur, and only if you turn on travel time (below).
 
@@ -12,7 +12,7 @@ Boligbok is a browser extension that adds a private notebook to home listings on
 
 **Travel time (off unless you turn it on).** If you turn on travel time in the book, Boligbok asks Entur (Norway's national public transport service, `api.entur.io`) how long the journey by public transport takes from each home you follow or open to the one or two places you save, such as work. To do that it sends Entur: the position (coordinates) of those homes and of your saved places, and the text you type when you search for a place's address. It sends nothing else: no notes, tags, prices, finances or anything that names you. Entur also sees your IP address, as with any website. The times it gets back are kept in your browser for up to 30 days. Turning travel time off stops all requests to Entur and deletes the stored times; your saved places stay in your browser until you remove them. Entur's own privacy policy: https://entur.no/kundeservice/personvern.
 
-**What it reads.** Boligbok reads finn.no real estate pages you open, to show its panel and card controls. In the background it re-reads the finn.no listings you follow, at most a few an hour, to notice price changes and sold homes. These requests go only to `www.finn.no`, the same as when you open the page yourself. You can turn this off in the settings.
+**What it reads.** Boligbok reads finn.no real estate pages you open, to show its panel and card controls. In the background it re-reads the finn.no listings you follow, at most a few an hour, to notice price changes and sold homes. These requests go only to `www.finn.no`, the same as when you open the page yourself. You can turn this off in the settings. Listing photos and floor plans are shown straight from Finn's image server (`images.finncdn.no`), as on Finn's own pages. The link to an estate agent's sales prospectus opens the agent's website only when you click it.
 
 **Permissions.** `storage` (keep your notebook), `alarms` (schedule the background re-checks), and access to `https://www.finn.no/*` (read listings and show the panel). Nothing else. Map images and travel time need no extra permission; the extension's content security policy allows exactly `cache.kartverket.no` (images) and `api.entur.io` (travel time) besides finn.no. In Firefox, turning on travel time also asks for Firefox's optional consent to share location data.
 
@@ -30,7 +30,7 @@ Boligbok is not affiliated with FINN.no AS.
 
 Boligbok er en nettleserutvidelse som legger en privat notatbok til boligannonser på finn.no.
 
-**Hva den lagrer.** Boligene du merker, skriver notat om eller velger bort, fakta Boligbok leser fra annonsene (adresse, pris, kostnader, areal, visninger og lignende), notatene og merkelappene dine, låneoppsettet og lånetilbudene dine, og visningsvalgene dine. Alt lagres i nettleserens egen lagring for utvidelser (`storage.local`) på din datamaskin.
+**Hva den lagrer.** Boligene du merker, skriver notat om eller velger bort, fakta Boligbok leser fra annonsene (adresse, pris, kostnader, areal, visninger og lignende), notatene og merkelappene dine, adressene til bildene du fester eller skjuler (aldri selve bildene), låneoppsettet og lånetilbudene dine, og visningsvalgene dine. Alt lagres i nettleserens egen lagring for utvidelser (`storage.local`) på din datamaskin.
 
 **Hva den sender.** Boligbok har ingen server, ingen konto, ingen analyse, ingen sporing og ingen reklame. Dataene dine sendes aldri til utvikleren, og de selges ikke. Det eneste som noen gang forlater nettleseren din, går til Entur, og bare hvis du slår på reisetid (se under).
 
@@ -38,7 +38,7 @@ Boligbok er en nettleserutvidelse som legger en privat notatbok til boligannonse
 
 **Reisetid (av, med mindre du slår den på).** Slår du på reisetid i boken, spør Boligbok Entur (den nasjonale reiseplanleggeren for kollektivtransport, `api.entur.io`) hvor lang tid reisen med kollektivtransport tar fra hver bolig du følger eller åpner, til de ett eller to stedene du har lagt inn, for eksempel jobben. Da sender Boligbok til Entur: posisjonen (koordinatene) til boligene og stedene dine, og teksten du skriver når du søker etter adressen til et sted. Ingenting annet sendes: ingen notater, merkelapper, priser, økonomi eller noe som sier hvem du er. Entur ser også IP-adressen din, som med alle nettsider. Tidene som kommer tilbake, lagres i nettleseren din i opptil 30 dager. Slår du av reisetid, stopper alle forespørsler til Entur, og de lagrede tidene slettes. Stedene dine blir liggende i nettleseren til du fjerner dem. Enturs egen personvernerklæring: https://entur.no/kundeservice/personvern.
 
-**Hva den leser.** Boligbok leser boligsidene på finn.no som du åpner, for å vise panelet og knappene på kortene. I bakgrunnen leser den annonsene du følger på nytt, høyst noen få i timen, for å fange opp prisendringer og solgte boliger. Disse forespørslene går bare til `www.finn.no`, akkurat som når du åpner siden selv. Du kan slå dette av i innstillingene.
+**Hva den leser.** Boligbok leser boligsidene på finn.no som du åpner, for å vise panelet og knappene på kortene. I bakgrunnen leser den annonsene du følger på nytt, høyst noen få i timen, for å fange opp prisendringer og solgte boliger. Disse forespørslene går bare til `www.finn.no`, akkurat som når du åpner siden selv. Du kan slå dette av i innstillingene. Bilder og plantegninger vises rett fra Finns bildeserver (`images.finncdn.no`), slik som på Finns egne sider. Lenken til meglerens salgsoppgave åpner meglerens nettsted bare når du klikker på den.
 
 **Tillatelser.** `storage` (ta vare på notatboken), `alarms` (planlegge sjekkene i bakgrunnen) og tilgang til `https://www.finn.no/*` (lese annonser og vise panelet). Ikke noe annet. Kartet og reisetid trenger ingen ekstra tillatelse; utvidelsens sikkerhetsregler (CSP) tillater nøyaktig `cache.kartverket.no` (bilder) og `api.entur.io` (reisetid) i tillegg til finn.no. I Firefox ber Firefox i tillegg om ditt samtykke til å dele posisjonsdata når du slår på reisetid.
 

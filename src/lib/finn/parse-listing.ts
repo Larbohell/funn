@@ -9,6 +9,8 @@
  * DOMParser exists.
  */
 import type { ListingFacts, ListingKind, ListingStatus, Viewing } from '../types';
+import { parseCondition } from './condition';
+import { galleryFromRoute, MAX_FLOOR_PLANS, type Gallery } from './media';
 import { extractLoaderData, findKey } from './stream';
 
 type Json = Record<string, any>;
@@ -114,6 +116,8 @@ export function factsFromAdJson(ad: Json, meta: Json | undefined, kind: ListingK
     viewings: viewingsFrom(ad.viewings),
     broker: str(ad.contact?.[0]?.company) ?? str(ad.contact?.[0]?.name),
     status: statusFrom(ad, meta, kind),
+    prospectusUrl: str(ad.prospectusView),
+    condition: parseCondition(textSections(ad)),
   };
   if (kind === 'buy') {
     Object.assign(facts, {
@@ -138,6 +142,20 @@ export function factsFromAdJson(ad: Json, meta: Json | undefined, kind: ListingK
     });
   }
   return prune(facts);
+}
+
+/** The listing's free-text sections, as HTML strings. */
+function textSections(ad: Json): string[] {
+  const out: string[] = [];
+  for (const list of [ad.propertyInfo, ad.generalText]) {
+    if (!Array.isArray(list)) continue;
+    for (const s of list) {
+      const html = s?.textUnsafe ?? s?.content ?? s?.text;
+      if (typeof html === 'string') out.push(html);
+    }
+  }
+  if (typeof ad.description === 'string') out.push(ad.description);
+  return out;
 }
 
 function prune<T extends object>(o: T): T {
@@ -226,14 +244,41 @@ export function factsFromDom(doc: Document): ListingFacts {
   return prune(facts as ListingFacts);
 }
 
+/** The loader data of the listing route: the object that holds objectData. */
+function listingRoute(data: Json | undefined): Json | undefined {
+  const routes = data?.loaderData;
+  if (routes && typeof routes === 'object') {
+    for (const v of Object.values(routes as Json)) if (v && typeof v === 'object' && (v as Json).objectData) return v as Json;
+  }
+  const objectData = data ? findKey(data, 'objectData') : undefined;
+  return objectData ? { objectData } : undefined;
+}
+
+export interface ListingPage {
+  facts: ListingFacts;
+  /** Empty when the page's embedded data could not be read. */
+  gallery: Gallery;
+}
+
 /** Combines both sources; embedded JSON wins, the DOM fills gaps. */
 export function parseListing(html: string, kind: ListingKind, doc?: Document, expectedId?: string): ListingFacts {
+  return parseListingPage(html, kind, doc, expectedId).facts;
+}
+
+/** Facts plus the photo gallery, which we show but never store whole. */
+export function parseListingPage(html: string, kind: ListingKind, doc?: Document, expectedId?: string): ListingPage {
   const data = extractPageData(html);
-  let objectData = data ? findKey(data, 'objectData') : undefined;
+  let route = listingRoute(data);
+  let objectData = route?.objectData;
   // After in-app navigation the embedded data still describes the first page.
-  if (expectedId && objectData?.meta?.adId != null && String(objectData.meta.adId) !== expectedId) objectData = undefined;
+  if (expectedId && objectData?.meta?.adId != null && String(objectData.meta.adId) !== expectedId) {
+    objectData = undefined;
+    route = undefined;
+  }
   const ad = objectData?.ad;
+  const gallery = galleryFromRoute(route);
   const fromJson = ad && typeof ad === 'object' ? factsFromAdJson(ad, objectData?.meta, kind) : {};
+  if (gallery.floorPlans.length) fromJson.floorPlans = gallery.floorPlans.slice(0, MAX_FLOOR_PLANS);
   let dom: Document | undefined = doc;
   if (!dom && typeof DOMParser !== 'undefined') {
     dom = new DOMParser().parseFromString(html, 'text/html');
@@ -241,16 +286,20 @@ export function parseListing(html: string, kind: ListingKind, doc?: Document, ex
   const fromDom = dom ? factsFromDom(dom) : {};
   const merged = { ...fromDom, ...fromJson };
   if (!merged.status) merged.status = 'active';
-  return merged;
+  return { facts: merged, gallery };
 }
 
 /** Serialises the live document so the same parser can read it. */
 export function parseCurrentDocument(kind: ListingKind, id: string): ListingFacts {
+  return parseCurrentPage(kind, id).facts;
+}
+
+export function parseCurrentPage(kind: ListingKind, id: string): ListingPage {
   const scripts = Array.from(document.scripts)
     .filter((s) => !s.src && /streamController\.enqueue|window\.__remixContext/.test(s.textContent ?? ''))
     .map((s) => s.textContent)
     .join('\n');
-  return parseListing(scripts, kind, document, id);
+  return parseListingPage(scripts, kind, document, id);
 }
 
 /** True when the embedded data on this document describes listing `id`. */

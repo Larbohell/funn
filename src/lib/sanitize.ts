@@ -12,8 +12,11 @@ import { MAX_CHANGES } from './tracking';
 import {
   TRACKED_FIELDS,
   type ChangeEvent,
+  type ConditionFacts,
   type CostOverrides,
   type ListingFacts,
+  type Photo,
+  type PhotoPicks,
   type ListingStatus,
   type LoanOffer,
   type OffersState,
@@ -87,6 +90,84 @@ export function finnImage(v: unknown, width: 80 | 240 | 480 | 960 | 1280 | 1600)
   return safe?.replace(/\/dynamic\/[a-z0-9]+\//i, `/dynamic/${width}w/`);
 }
 
+/**
+ * An outbound link to an estate agent's page. Any host is fine (each agent
+ * has its own site), but only plain http(s), no credentials, no ports.
+ * It is only ever opened by the user's own click.
+ */
+export function safeLinkUrl(v: unknown): string | undefined {
+  if (typeof v !== 'string' || v.length > 800) return undefined;
+  try {
+    const u = new URL(v);
+    if ((u.protocol !== 'https:' && u.protocol !== 'http:') || u.username || u.password || u.port) return undefined;
+    if (!u.hostname.includes('.')) return undefined;
+    return u.href;
+  } catch {
+    return undefined;
+  }
+}
+
+const MAX_PHOTO_LIST = 200;
+const MAX_FLOOR_PLANS = 8;
+const MAX_PINNED = 30;
+const MAX_TG_ITEMS = 12;
+
+/** A Finn CDN photo reference in its size-neutral form. */
+export function sanitizePhoto(v: unknown): Photo | undefined {
+  const o = obj(v);
+  const safe = safeImageUrl(o.uri);
+  if (!safe) return undefined;
+  const p: Photo = { uri: safe.replace(/\/dynamic\/[a-z0-9]+\//i, '/dynamic/default/') };
+  const caption = text(o.caption, 300);
+  if (caption) p.caption = caption;
+  const w = num(o.w, 1, 20000);
+  const h = num(o.h, 1, 20000);
+  if (w && h) Object.assign(p, { w: Math.round(w), h: Math.round(h) });
+  return p;
+}
+
+function photoList(v: unknown, max: number): Photo[] {
+  if (!Array.isArray(v)) return [];
+  const out: Photo[] = [];
+  const seen = new Set<string>();
+  for (const x of v.slice(0, MAX_PHOTO_LIST)) {
+    const p = sanitizePhoto(x);
+    if (!p || seen.has(p.uri)) continue;
+    seen.add(p.uri);
+    out.push(p);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+function condition(v: unknown): ConditionFacts | undefined {
+  if (!isObj(v)) return undefined;
+  const out: ConditionFacts = {};
+  for (const k of ['tg3', 'tg2'] as const) {
+    const n = num(v[k], 0, 999);
+    if (n !== undefined) out[k] = Math.round(n);
+  }
+  for (const k of ['tg3Pct', 'tg2Pct'] as const) {
+    const n = num(v[k], 0, 100);
+    if (n !== undefined) out[k] = n;
+  }
+  if (Array.isArray(v.tg3Items)) {
+    const items = v.tg3Items.slice(0, MAX_TG_ITEMS).map((x) => text(x, 400)).filter((x): x is string => !!x);
+    if (items.length) out.tg3Items = items;
+  }
+  return out.tg3 !== undefined || out.tg3Pct !== undefined ? out : undefined;
+}
+
+function photoPicks(v: unknown): PhotoPicks | undefined {
+  if (!isObj(v)) return undefined;
+  const pinned = photoList(v.pinned, MAX_PINNED);
+  const keys = new Set(pinned.map((p) => p.uri));
+  const hidden = Array.isArray(v.hidden)
+    ? [...new Set(v.hidden.slice(0, MAX_PHOTO_LIST).map((x) => sanitizePhoto({ uri: x })?.uri).filter((x): x is string => !!x && !keys.has(x)))]
+    : [];
+  return pinned.length || hidden.length ? { pinned, hidden } : undefined;
+}
+
 const STATUSES: readonly ListingStatus[] = ['active', 'sold', 'rented', 'inactive'];
 const TEXT_FACTS = [
   'title',
@@ -155,6 +236,12 @@ export function sanitizeFacts(raw: unknown): ListingFacts {
   if (typeof f.petsAllowed === 'boolean') out.petsAllowed = f.petsAllowed;
   const status = oneOf(f.status, STATUSES);
   if (status) out.status = status;
+  const plans = photoList(f.floorPlans, MAX_FLOOR_PLANS);
+  if (plans.length) out.floorPlans = plans;
+  const prospectus = safeLinkUrl(f.prospectusUrl);
+  if (prospectus) out.prospectusUrl = prospectus;
+  const cond = condition(f.condition);
+  if (cond) out.condition = cond;
   return out as ListingFacts;
 }
 
@@ -213,6 +300,7 @@ export function sanitizeListing(raw: unknown, now = Date.now()): TrackedListing 
   const calendar = Array.isArray(l.calendar)
     ? [...new Set(l.calendar.slice(0, MAX_VIEWINGS).map(isoDate).filter((x): x is string => !!x))]
     : [];
+  const photos = photoPicks(l.photos);
   return {
     id: l.id,
     kind,
@@ -223,6 +311,7 @@ export function sanitizeListing(raw: unknown, now = Date.now()): TrackedListing 
     tags,
     ...(rejected ? { rejected } : {}),
     overrides: overrides(l.overrides),
+    ...(photos ? { photos } : {}),
     addedAt: num(l.addedAt, 0) ?? now,
     updatedAt: num(l.updatedAt, 0) ?? now,
     ...(checkedAt !== undefined ? { checkedAt } : {}),

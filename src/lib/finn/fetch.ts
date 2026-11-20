@@ -1,5 +1,5 @@
 import type { ListingFacts, ListingKind } from '../types';
-import { parseListing } from './parse-listing';
+import { parseListingPage, type ListingPage } from './parse-listing';
 
 /**
  * Reads a listing's own page from Finn and returns its facts. Used when a
@@ -8,6 +8,11 @@ import { parseListing } from './parse-listing';
  * page could not be read or did not look like a listing.
  */
 export async function fetchListingFacts(url: string, id: string, kind: ListingKind): Promise<ListingFacts | undefined> {
+  return (await fetchListingPage(url, id, kind))?.facts;
+}
+
+/** Like fetchListingFacts, plus the photo gallery for the listing page. */
+export async function fetchListingPage(url: string, id: string, kind: ListingKind): Promise<ListingPage | undefined> {
   if (!isFinnUrl(url)) return undefined;
   try {
     const res = await fetch(url, {
@@ -17,16 +22,17 @@ export async function fetchListingFacts(url: string, id: string, kind: ListingKi
     });
     // Finn redirects short URLs to the right section; anywhere else is not Finn.
     if (res.url && !isFinnUrl(res.url)) return undefined;
-    if (res.status === 404 || res.status === 410) return { status: 'inactive' };
+    if (res.status === 404 || res.status === 410) return { facts: { status: 'inactive' }, gallery: { photos: [], floorPlans: [] } };
     if (!res.ok) return undefined;
     if (!/text\/html/i.test(res.headers.get('content-type') ?? 'text/html')) return undefined;
     const declared = Number(res.headers.get('content-length') ?? 0);
     if (declared > MAX_BYTES) return undefined;
     const html = await res.text();
     if (html.length > MAX_BYTES) return undefined;
-    const facts = parseListing(html, kind, undefined, id);
+    const page = parseListingPage(html, kind, undefined, id);
+    const { facts } = page;
     if (facts.askingPrice == null && facts.rentMonthly == null && !facts.address && !facts.title) return undefined;
-    return facts;
+    return page;
   } catch {
     return undefined;
   }

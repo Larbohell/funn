@@ -1,0 +1,609 @@
+/*
+ * Photos and floor plans (ui/Gallery.tsx), the photo strip and condition
+ * report in the listing panel, and floor plans in Compare. Loaded on finn.no
+ * (inside our shadow roots) and in the book.
+ *
+ * Notebook language: photos are mounted on paper with little album corners
+ * when the user pins them; captions read like handwriting under a print.
+ */
+
+/* ---------- Dialog ---------- */
+
+.bb-g-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483600;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(31, 42, 46, 0.42);
+  animation: bb-g-fade 0.18s var(--ease);
+}
+
+@keyframes bb-g-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.bb-g {
+  display: flex;
+  flex-direction: column;
+  width: min(1180px, 100%);
+  height: min(860px, 100%);
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--rule-strong);
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.bb-g-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding: 12px 14px 0 22px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.bb-g-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Tabs are words underlined in ink, like a heading you're on. */
+.bb-g-tabs {
+  display: flex;
+  gap: 18px;
+  align-self: stretch;
+}
+
+.bb-g-tab {
+  padding: 10px 0 9px;
+  border-bottom: 2px solid transparent;
+  color: var(--ink-2);
+  font-weight: 550;
+}
+
+.bb-g-tab[aria-selected='true'] {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+
+.bb-g-tab:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.bb-g-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 220px;
+  max-width: 340px;
+  margin-left: auto;
+  border-bottom: 1px solid var(--rule-strong);
+  color: var(--ink-3);
+}
+
+.bb-g-search:focus-within {
+  border-bottom-color: var(--ink);
+}
+
+.bb-g-search svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.bb-g-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  outline: none;
+}
+
+.bb-g-close {
+  margin-left: auto;
+}
+
+.bb-g-search + .bb-g-close {
+  margin-left: 0;
+}
+
+.bb-g-body {
+  flex: 1;
+  overflow: auto;
+  padding: 16px 22px 28px;
+  overscroll-behavior: contain;
+}
+
+.bb-g-found,
+.bb-g-tip {
+  margin: 0 0 14px;
+}
+
+.bb-g-sec + .bb-g-sec {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+
+.bb-g-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 22px 18px;
+}
+
+/* ---------- One photo ---------- */
+
+.bb-g-tile {
+  position: relative;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bb-g-open {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--paper-2);
+  cursor: zoom-in;
+}
+
+.bb-g-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s var(--ease);
+}
+
+.bb-g-open:hover .bb-g-img {
+  transform: scale(1.02);
+}
+
+/* Floor plans are line drawings: show all of them, on paper. */
+.bb-g-tile.is-plan .bb-g-img,
+.bb-g-viewer.is-plan .bb-g-big {
+  object-fit: contain;
+  background: #fff;
+}
+
+.bb-g-tile.is-plan .bb-g-open:hover .bb-g-img {
+  transform: none;
+}
+
+/* Album corners hold the photos you pinned. */
+.bb-g-tile.is-pinned .bb-g-open {
+  overflow: visible;
+}
+
+.bb-g-tile.is-pinned .bb-g-open::before,
+.bb-g-tile.is-pinned .bb-g-open::after,
+.bb-pin::before,
+.bb-pin::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+}
+
+.bb-g-tile.is-pinned .bb-g-open::before,
+.bb-pin::before {
+  top: -3px;
+  left: -3px;
+  background: linear-gradient(135deg, var(--ink-2) 50%, transparent 50%);
+}
+
+.bb-g-tile.is-pinned .bb-g-open::after,
+.bb-pin::after {
+  bottom: -3px;
+  right: -3px;
+  background: linear-gradient(-45deg, var(--ink-2) 50%, transparent 50%);
+}
+
+.bb-g-tile figcaption {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.bb-g-acts {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: auto;
+  margin-left: -6px;
+}
+
+.bb-g-acts .bb-g-hide {
+  margin-left: auto;
+}
+
+.bb-g-acts .bb-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.bb-g-acts .bb-icon-btn:disabled:hover {
+  background: none;
+}
+
+.bb-g-hidden {
+  margin-top: 26px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+
+.bb-g-hidden summary {
+  cursor: pointer;
+  font-family: var(--serif);
+  font-weight: 600;
+  color: var(--ink-2);
+  margin-bottom: 14px;
+}
+
+.bb-g-tile.is-hidden .bb-g-img {
+  aspect-ratio: 4 / 3;
+  opacity: 0.55;
+  filter: grayscale(0.6);
+}
+
+/* A photo Finn no longer has: say so, keep the caption. */
+.bb-ph-gone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  min-height: 60px;
+  padding: 8px;
+  background: var(--paper-2);
+  color: var(--ink-3);
+  font-size: 12px;
+  text-align: center;
+}
+
+.bb-ph-gone svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- Large view ---------- */
+
+.bb-g-viewer {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.bb-g-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 14px 64px;
+  background: var(--paper-2);
+  outline: none;
+}
+
+.bb-g-big {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 2px;
+}
+
+.bb-g-stage .bb-ph-gone {
+  max-width: 420px;
+  aspect-ratio: 4 / 3;
+  height: auto;
+}
+
+.bb-g-step {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--rule-strong);
+}
+
+.bb-g-step:hover {
+  background: var(--paper-3);
+}
+
+.bb-g-step svg {
+  width: 20px;
+  height: 20px;
+}
+
+.bb-g-prev {
+  left: 12px;
+}
+
+.bb-g-next {
+  right: 12px;
+}
+
+.bb-g-viewer-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 10px 18px 12px;
+  border-top: 1px solid var(--rule);
+}
+
+.bb-g-caption {
+  flex: 1 1 300px;
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.bb-g-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+@media (max-width: 640px) {
+  .bb-g-backdrop {
+    padding: 0;
+  }
+  .bb-g {
+    height: 100%;
+    border-radius: 0;
+    border: 0;
+  }
+  .bb-g-head {
+    padding-left: 14px;
+  }
+  .bb-g-body {
+    padding: 14px;
+  }
+  .bb-g-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 12px;
+  }
+  .bb-g-stage {
+    padding: 8px;
+  }
+  .bb-g-step {
+    top: auto;
+    bottom: 10px;
+    translate: none;
+  }
+}
+
+/* ---------- Listing panel ---------- */
+
+.bb-pins {
+  display: flex;
+  gap: 10px;
+  margin: 2px 0 10px;
+  padding: 3px 3px 6px;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.bb-pins li {
+  flex: none;
+}
+
+.bb-pin {
+  position: relative;
+  display: block;
+  width: 92px;
+  height: 69px;
+  border-radius: 2px;
+  background: var(--paper-2);
+  cursor: zoom-in;
+}
+
+.bb-pin-img,
+.bb-pin .bb-ph-gone {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 2px;
+}
+
+.bb-pin .bb-ph-gone span {
+  display: none;
+}
+
+.bb-photo-btns {
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  margin-left: -12px;
+}
+
+/* Condition report */
+.bb-tg-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 0 0 4px;
+  font-size: 19px;
+  line-height: 1.3;
+}
+
+.bb-tg-3 {
+  color: var(--pen);
+}
+
+.bb-tg-lead {
+  margin: 10px 0 4px;
+  color: var(--ink-2);
+}
+
+.bb-tg-items {
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.bb-tg-items li {
+  padding: 6px 0;
+  font-family: var(--serif);
+  font-size: 13px;
+  color: var(--ink-2);
+  border-bottom: 1px dotted var(--rule-strong);
+}
+
+.bb-tg-part {
+  display: block;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.bb-tg-items q {
+  quotes: '«' '»' '‹' '›';
+  font-style: italic;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.bb-tg-items li:last-child {
+  border-bottom: 0;
+}
+
+
+.bb-tg-source {
+  margin: 8px 0 0;
+}
+
+.bb-prospectus {
+  margin-top: 12px;
+}
+
+.bb-tg + .bb-prospectus {
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+}
+
+.bb-prospectus p {
+  margin: 2px 0 0 24px;
+}
+
+.bb-prospectus-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-weight: 550;
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 3px;
+}
+
+.bb-prospectus-link:hover {
+  text-decoration-color: currentColor;
+}
+
+.bb-prospectus-link svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.bb-prospectus-link .bb-ext {
+  width: 13px;
+  height: 13px;
+  color: var(--ink-3);
+}
+
+/* ---------- Compare ---------- */
+
+.bb-cmp-plans {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bb-cmp-plan {
+  display: block;
+  width: 100%;
+  padding: 0;
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  cursor: zoom-in;
+}
+
+.bb-cmp-plan img,
+.bb-cmp-plan .bb-ph-gone {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 260px;
+  object-fit: contain;
+}
+
+.bb-cmp-plans-row th,
+.bb-cmp-plans-row td {
+  vertical-align: top;
+}
+
+.bb-cmp-plan-cap {
+  display: block;
+  padding: 4px 6px;
+  font-size: 12px;
+  color: var(--ink-3);
+  text-align: left;
+  border-top: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-g-backdrop {
+    animation: none;
+  }
+  .bb-g-img {
+    transition: none;
+  }
+}

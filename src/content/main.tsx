@@ -4,8 +4,9 @@ import { useEffect, useState } from 'preact/hooks';
 import type { ContentScriptContext } from 'wxt/utils/content-script-context';
 import { BRAND } from '../brand';
 import { CARD_SELECTOR, cardId, cardUrl, factsFromCard, factsFromSearchJson } from '../lib/finn/parse-card';
-import { fetchListingFacts } from '../lib/finn/fetch';
-import { factsFromDom, hasEmbeddedData, parseCurrentDocument } from '../lib/finn/parse-listing';
+import { fetchListingPage } from '../lib/finn/fetch';
+import type { Gallery } from '../lib/finn/media';
+import { factsFromDom, hasEmbeddedData, parseCurrentPage, type ListingPage } from '../lib/finn/parse-listing';
 import { classifyUrl, kindFromUrl, listingUrl, type FinnPage } from '../lib/finn/url';
 import { recordFacts, type ListingContext } from '../lib/store';
 import type { ListingFacts, ListingKind } from '../lib/types';
@@ -14,8 +15,9 @@ import { Cards, type CardSlot } from './Cards';
 import { Panel } from './Panel';
 import uiCss from '../styles/ui.css?inline';
 import contentCss from '../styles/content.css?inline';
+import galleryCss from '../styles/gallery.css?inline';
 
-const CSS = uiCss + '\n' + contentCss;
+const CSS = uiCss + '\n' + contentCss + '\n' + galleryCss;
 const ATTR = `data-${BRAND.slug}`;
 
 /**
@@ -77,27 +79,31 @@ function pageStyle(): HTMLStyleElement {
 
 /* ---------------- Listing pages ---------------- */
 
-async function listingFacts(id: string, kind: ListingKind): Promise<ListingFacts> {
+const NO_GALLERY: Gallery = { photos: [], floorPlans: [] };
+
+async function listingPage(id: string, kind: ListingKind): Promise<ListingPage> {
   const inline = Array.from(document.scripts)
     .filter((s) => !s.src && (s.textContent ?? '').includes('streamController.enqueue'))
     .map((s) => s.textContent)
     .join('\n');
-  if (hasEmbeddedData(inline, id)) return parseCurrentDocument(kind, id);
+  if (hasEmbeddedData(inline, id)) return parseCurrentPage(kind, id);
   // We got here by in-app navigation; the embedded data describes another
   // page. Fetch this listing's own page (same origin, nothing leaves Finn).
-  const fetched = await fetchListingFacts(location.href, id, kind);
-  if (fetched) return { ...factsFromDom(document), ...fetched };
-  return factsFromDom(document);
+  const fetched = await fetchListingPage(location.href, id, kind);
+  if (fetched) return { facts: { ...factsFromDom(document), ...fetched.facts }, gallery: fetched.gallery };
+  return { facts: factsFromDom(document), gallery: NO_GALLERY };
 }
 
 function ListingApp({ page }: { page: Extract<FinnPage, { type: 'listing' }> }) {
   const settings = useSettings();
   const [ctx, setCtx] = useState<ListingContext>();
+  const [gallery, setGallery] = useState<Gallery>(NO_GALLERY);
   useEffect(() => {
     let alive = true;
-    listingFacts(page.id, page.kind).then((facts) => {
+    listingPage(page.id, page.kind).then(({ facts, gallery }) => {
       if (!alive) return;
       setCtx({ id: page.id, kind: page.kind, url: listingUrl(page.id, location.href), facts });
+      setGallery(gallery);
       recordFacts(page.id, facts, true);
     });
     return () => {
@@ -105,7 +111,7 @@ function ListingApp({ page }: { page: Extract<FinnPage, { type: 'listing' }> }) 
     };
   }, [page.id]);
   if (!settings || !ctx) return null;
-  return <Panel ctx={ctx} settings={settings} />;
+  return <Panel ctx={ctx} settings={settings} gallery={gallery} />;
 }
 
 /* ---------------- Search pages ---------------- */

@@ -1,4 +1,4 @@
-import { BookOpen, Landmark, ChevronRight, PanelRightClose, TriangleAlert, TrendingDown, TrendingUp, Undo2, X } from 'lucide-preact';
+import { BookOpen, Landmark, ChevronRight, DraftingCompass, ExternalLink, FileText, Images, PanelRightClose, TriangleAlert, TrendingDown, TrendingUp, Undo2, X } from 'lucide-preact';
 import { useEffect, useState } from 'preact/hooks';
 import { finnTopInset, watchTopInset } from './finnChrome';
 import { BRAND } from '../brand';
@@ -14,6 +14,10 @@ import { addedMessage, CalendarAction } from '../ui/CalendarAction';
 import { isInCalendar } from '../lib/viewings';
 import { NoteField, StrikeForm, TagPicker, Toast, type ToastState } from '../ui/components';
 import { CostLedger } from '../ui/CostLedger';
+import { FinnPhoto, GalleryDialog, type GalleryTab, type PhotoActions } from '../ui/Gallery';
+import type { Gallery } from '../lib/finn/media';
+import { safeLinkUrl } from '../lib/sanitize';
+import type { ConditionFacts } from '../lib/types';
 import { useListing } from '../ui/state';
 import { useTravel } from '../ui/travel';
 import { TravelLines } from '../ui/TravelLines';
@@ -28,9 +32,10 @@ const FIELD_LABEL: Record<ChangeEvent['field'], StringKey> = {
   status: 'status',
 };
 
-export function Panel({ ctx, settings }: { ctx: ListingContext; settings: Settings }) {
+export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; settings: Settings; gallery?: Gallery }) {
   const stored = useListing(ctx.id);
   const [striking, setStriking] = useState(false);
+  const [showGallery, setShowGallery] = useState<{ tab: GalleryTab; open?: string }>();
   const [toast, setToast] = useState<ToastState>();
   const open = settings.panelOpen;
   useEffect(() => {
@@ -76,6 +81,19 @@ export function Panel({ ctx, settings }: { ctx: ListingContext; settings: Settin
   const place = placeLine(facts.localArea, facts.city);
   const needsOffer = cost.kind === 'buy' && cost.missing === 'offer';
   const ledgerOpen = settings.ledgerOpen || (cost.incomplete && !needsOffer);
+
+  const photoActions: PhotoActions = {
+    pin: (p) => act.pinPhoto(ctx, p),
+    unpin: (uri) => act.unpinPhoto(ctx, uri),
+    move: (uri, by) => act.movePinned(ctx, uri, by),
+    hide: (uri) => act.hidePhoto(ctx, uri),
+    unhide: (uri) => act.unhidePhoto(ctx, uri),
+  };
+  const photos = gallery?.photos ?? [];
+  const plans = gallery?.floorPlans.length ? gallery.floorPlans : (facts.floorPlans ?? []);
+  const pinned = listing?.photos?.pinned ?? [];
+  const prospectus = safeLinkUrl(facts.prospectusUrl);
+  const condition = ctx.kind === 'buy' ? facts.condition : undefined;
 
   const doStrike = async (reason?: string) => {
     setStriking(false);
@@ -203,6 +221,39 @@ export function Panel({ ctx, settings }: { ctx: ListingContext; settings: Settin
           <NoteField value={listing?.note ?? ''} onSave={(note) => (listing || note) && act.setNote(ctx, note)} />
         </section>
 
+        {(photos.length > 0 || plans.length > 0 || pinned.length > 0) && (
+          <section class="bb-p-sec bb-p-photos">
+            <h3 class="bb-h">{pinned.length ? t('photosYouPinned') : t('photosSection')}</h3>
+            {pinned.length > 0 ? (
+              <ul class="bb-pins" role="list">
+                {pinned.map((p) => (
+                  <li key={p.uri}>
+                    <button type="button" class="bb-pin" title={p.caption || t('openPinned')} aria-label={`${t('openPinned')}${p.caption ? `: ${p.caption}` : ''}`} onClick={() => setShowGallery({ tab: plans.some((x) => x.uri === p.uri) ? 'plans' : 'photos', open: p.uri })}>
+                      <FinnPhoto photo={p} width={240} class="bb-pin-img" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              photos.length > 0 && <p class="bb-hint">{t('pinHintPanel')}</p>
+            )}
+            <div class="bb-row bb-photo-btns">
+              {photos.length > 0 && (
+                <button type="button" class="bb-btn bb-btn--quiet" onClick={() => setShowGallery({ tab: 'photos' })}>
+                  <Images aria-hidden="true" />
+                  {t('seeAllPhotos', { n: photos.length })}
+                </button>
+              )}
+              {plans.length > 0 && (
+                <button type="button" class="bb-btn bb-btn--quiet" onClick={() => setShowGallery({ tab: 'plans' })}>
+                  <DraftingCompass aria-hidden="true" />
+                  {t('seeFloorPlans', { n: plans.length })}
+                </button>
+              )}
+            </div>
+          </section>
+        )}
+
         <section class="bb-p-sec">
           <h3 class="bb-h">
             <button
@@ -231,6 +282,14 @@ export function Panel({ ctx, settings }: { ctx: ListingContext; settings: Settin
             </div>
           )}
         </section>
+
+        {(condition || prospectus) && (
+          <section class="bb-p-sec bb-p-cond">
+            <h3 class="bb-h">{t('conditionSection')}</h3>
+            {condition && <ConditionSummary c={condition} />}
+            {prospectus && <ProspectusLink href={prospectus} />}
+          </section>
+        )}
 
         <section class="bb-p-sec">
           <h3 class="bb-h">{t('facts')}</h3>
@@ -298,7 +357,80 @@ export function Panel({ ctx, settings }: { ctx: ListingContext; settings: Settin
         </footer>
       )}
       <Toast toast={toast} onDone={() => setToast(undefined)} />
+      {showGallery && (
+        <GalleryDialog
+          gallery={{ photos, floorPlans: plans }}
+          picks={listing?.photos}
+          title={t('photosOf', { address: facts.address || facts.title || t('thisHome') })}
+          tab={showGallery.tab}
+          open={showGallery.open}
+          actions={photoActions}
+          onClose={() => setShowGallery(undefined)}
+        />
+      )}
     </aside>
+  );
+}
+
+/** "3 × TG3 · 14 × TG2", what got TG3 in the agent's words, and where it came from. */
+export function ConditionSummary({ c }: { c: ConditionFacts }) {
+  const [all, setAll] = useState(false);
+  const part = (g: 3 | 2) => {
+    const n = g === 3 ? c.tg3 : c.tg2;
+    const pct = g === 3 ? c.tg3Pct : c.tg2Pct;
+    if (n != null) return n === 0 ? t('tgNone', { g }) : t('tgCount', { n, g });
+    if (pct != null) return t('tgShare', { g, pct: `${amount(pct)} %` });
+    return null;
+  };
+  const items = c.tg3Items ?? [];
+  const visible = all ? items : items.slice(0, 3);
+  return (
+    <div class="bb-tg">
+      <p class="bb-tg-line bb-serif bb-num">
+        {[part(3), part(2)].filter(Boolean).map((s, i) => (
+          <span key={i} class={i === 0 && (c.tg3 ?? c.tg3Pct ?? 0) > 0 ? 'bb-tg-3' : undefined}>
+            {s}
+          </span>
+        ))}
+      </p>
+      <p class="bb-small bb-muted">{t('tgExplain')}</p>
+      {items.length > 0 && (
+        <>
+          <p class="bb-small bb-tg-lead">{t('tg3ItemsLead')}</p>
+          <ul class="bb-tg-items">
+            {visible.map((x, i) => {
+              // "Bad, underetasje: Våtrommet må oppgraderes …" - the part, then the finding.
+              const m = x.match(/^([^:]{2,70}):\s+(.+)$/s);
+              return (
+                <li key={i} title={x}>
+                  {m && <span class="bb-tg-part">{m[1]}</span>}
+                  <q>{m ? m[2] : x}</q>
+                </li>
+              );
+            })}
+          </ul>
+          {items.length > 3 && (
+            <button type="button" class="bb-link bb-small" onClick={() => setAll(!all)}>
+              {all ? t('tgShowFewer') : t('tgShowAll', { n: items.length })}
+            </button>
+          )}
+        </>
+      )}
+      <p class="bb-small bb-muted bb-tg-source">{t('tgSource')}</p>
+    </div>
+  );
+}
+
+export function ProspectusLink({ href }: { href: string }) {
+  return (
+    <div class="bb-prospectus">
+      <a href={href} target="_blank" rel="noopener noreferrer" class="bb-prospectus-link">
+        <FileText aria-hidden="true" />
+        <span>{t('prospectusLink')}</span>
+        <ExternalLink aria-hidden="true" class="bb-ext" />
+      </a>
+      <p class="bb-small bb-muted">{t('prospectusHint')}</p>
+    </div>
   );
 }
 

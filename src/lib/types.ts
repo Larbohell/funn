@@ -24,6 +24,27 @@ export interface Viewing {
   end?: string;
 }
 
+/** A photo or floor plan on Finn's image CDN. Only the address is kept,
+ *  never the image itself. */
+export interface Photo {
+  /** images.finncdn.no URL in its size-neutral form (/dynamic/default/). */
+  uri: string;
+  /** The estate agent's caption. */
+  caption?: string;
+  w?: number;
+  h?: number;
+}
+
+/** The condition report summary as the agent wrote it in the listing.
+ *  See lib/finn/condition.ts: only set when it could be read with confidence. */
+export interface ConditionFacts {
+  tg3?: number;
+  tg2?: number;
+  tg3Pct?: number;
+  tg2Pct?: number;
+  tg3Items?: string[];
+}
+
 /** What Finn tells us about a listing. Every field is optional because
  *  Finn's pages vary by listing type and change over time. */
 export interface ListingFacts {
@@ -49,6 +70,12 @@ export interface ListingFacts {
   viewings?: Viewing[];
   broker?: string;
   status?: ListingStatus;
+  /** Floor plans, in Finn's order. Kept so Compare can show them side by side. */
+  floorPlans?: Photo[];
+  /** The agent's own page for the home, where the prospectus and condition
+   *  report live (Finn's `prospectusView`). */
+  prospectusUrl?: string;
+  condition?: ConditionFacts;
 
   // Buying
   askingPrice?: number;
@@ -107,6 +134,14 @@ export interface CostOverrides {
   extrasMonthly?: number;
 }
 
+/** The user's own photo pick for a listing. */
+export interface PhotoPicks {
+  /** Pinned photos, in the order the user chose. The first is the cover. */
+  pinned: Photo[];
+  /** Photo URIs the user hid. */
+  hidden: string[];
+}
+
 export interface Rejection {
   at: number;
   reason?: string;
@@ -122,6 +157,7 @@ export interface TrackedListing {
   tags: string[];
   rejected?: Rejection;
   overrides: CostOverrides;
+  photos?: PhotoPicks;
   /** First time the user interacted with the listing. */
   addedAt: number;
   /** Last time facts or user data changed. */

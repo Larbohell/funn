@@ -1,0 +1,376 @@
+/**
+ * The user's own look through a listing's photos: a calm grid with the
+ * agent's captions, where photos can be pinned (kept, in the user's order),
+ * hidden, searched by caption, and opened large. Floor plans have a tab of
+ * their own. Images are loaded from Finn's CDN as Finn's own page does;
+ * nothing is downloaded or kept apart from the addresses the user pins.
+ *
+ * Used by the listing panel (with the full gallery) and by Compare in the
+ * book (floor plans only, view only).
+ */
+import { ChevronLeft, ChevronRight, Eye, EyeOff, ImageOff, Pin, PinOff, Search, X } from 'lucide-preact';
+import type { ComponentChildren } from 'preact';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { matchesCaption, type Gallery } from '../lib/finn/media';
+import { t } from '../lib/i18n';
+import { finnImage } from '../lib/sanitize';
+import type { Photo, PhotoPicks } from '../lib/types';
+
+export type GalleryTab = 'photos' | 'plans';
+
+export interface PhotoActions {
+  pin: (p: Photo) => void;
+  unpin: (uri: string) => void;
+  move: (uri: string, by: -1 | 1) => void;
+  hide: (uri: string) => void;
+  unhide: (uri: string) => void;
+}
+
+const NO_PICKS: PhotoPicks = { pinned: [], hidden: [] };
+
+/** A Finn CDN image that shows its caption when the photo is gone. */
+export function FinnPhoto(props: { photo: Photo; width: 240 | 480 | 960 | 1280 | 1600; class?: string; sizes?: string; eager?: boolean }) {
+  const { photo, width } = props;
+  const [broken, setBroken] = useState(false);
+  const src = finnImage(photo.uri, width);
+  if (!src || broken) {
+    return (
+      <span class={`bb-ph-gone ${props.class ?? ''}`}>
+        <ImageOff aria-hidden="true" />
+        <span>{t('photoGone')}</span>
+      </span>
+    );
+  }
+  const big = width >= 960 ? finnImage(photo.uri, 1600) : finnImage(photo.uri, 960);
+  return (
+    <img
+      class={props.class}
+      src={src}
+      srcset={props.sizes ? `${src} ${width}w, ${big} ${width >= 960 ? 1600 : 960}w` : undefined}
+      sizes={props.sizes}
+      width={photo.w}
+      height={photo.h}
+      alt={photo.caption ?? ''}
+      loading={props.eager ? 'eager' : 'lazy'}
+      decoding="async"
+      onError={() => setBroken(true)}
+    />
+  );
+}
+
+export function GalleryDialog(props: {
+  gallery: Gallery;
+  picks?: PhotoPicks;
+  title: string;
+  tab?: GalleryTab;
+  /** Open straight on this photo, large. */
+  open?: string;
+  /** Without actions the gallery is view only. */
+  actions?: PhotoActions;
+  onClose: () => void;
+}) {
+  const { gallery, actions } = props;
+  const picks = props.picks ?? NO_PICKS;
+  const [tab, setTab] = useState<GalleryTab>(props.tab ?? (gallery.photos.length || !gallery.floorPlans.length ? 'photos' : 'plans'));
+  const [query, setQuery] = useState('');
+  const [viewing, setViewing] = useState<string | undefined>(props.open);
+  const root = useRef<HTMLDivElement>(null);
+  const opener = useRef<Element | null>(null);
+
+  // Pinned photos the listing no longer has still belong to the user.
+  const source = tab === 'photos' ? gallery.photos : gallery.floorPlans;
+  const known = new Set(source.map((p) => p.uri));
+  const pinnedHere = picks.pinned.filter((p) => known.has(p.uri) || (tab === 'photos' && !gallery.floorPlans.some((f) => f.uri === p.uri)));
+  const pinnedKeys = new Set(pinnedHere.map((p) => p.uri));
+  const hiddenKeys = new Set(picks.hidden);
+  const rest = source.filter((p) => !pinnedKeys.has(p.uri) && !hiddenKeys.has(p.uri));
+  const hidden = source.filter((p) => hiddenKeys.has(p.uri));
+  const hasCaptions = source.some((p) => p.caption);
+  const q = query.trim();
+  const shown = (list: Photo[]) => (q ? list.filter((p) => matchesCaption(p, q)) : list);
+  const pinnedShown = shown(pinnedHere);
+  const restShown = shown(rest);
+  const hiddenShown = shown(hidden);
+  // The large view steps through what the grid shows, in the same order.
+  const sequence = useMemo(() => [...pinnedShown, ...restShown], [pinnedShown.map((p) => p.uri).join(), restShown.map((p) => p.uri).join()]);
+
+  useEffect(() => {
+    opener.current = (root.current?.getRootNode() as Document | ShadowRoot | undefined)?.activeElement ?? null;
+    root.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+    const html = document.documentElement;
+    const before = html.style.overflow;
+    html.style.overflow = 'hidden';
+    return () => {
+      html.style.overflow = before;
+      (opener.current as HTMLElement | null)?.focus?.();
+    };
+  }, []);
+
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (viewing) setViewing(undefined);
+      else props.onClose();
+      return;
+    }
+    if (e.key === 'Tab') trapFocus(e, root.current);
+  };
+
+  const tabButton = (id: GalleryTab, label: string, n: number) => (
+    <button
+      type="button"
+      role="tab"
+      class="bb-g-tab"
+      aria-selected={tab === id}
+      disabled={n === 0}
+      onClick={() => {
+        setTab(id);
+        setViewing(undefined);
+      }}
+    >
+      {label} <span class="bb-num bb-muted">{n}</span>
+    </button>
+  );
+
+  return (
+    <div class="bb-g-backdrop" onMouseDown={(e) => e.target === e.currentTarget && props.onClose()}>
+      <div ref={root} class="bb-g" role="dialog" aria-modal="true" aria-label={props.title} onKeyDown={onKey}>
+        <header class="bb-g-head">
+          <h2 class="bb-g-title bb-serif">{props.title}</h2>
+          <div class="bb-g-tabs" role="tablist">
+            {tabButton('photos', t('photosTab'), gallery.photos.length)}
+            {tabButton('plans', t('floorPlansTab'), gallery.floorPlans.length)}
+          </div>
+          {hasCaptions && !viewing && (
+            <label class="bb-g-search">
+              <Search aria-hidden="true" />
+              <input type="search" value={query} placeholder={t('searchCaptions')} aria-label={t('searchCaptionsLabel')} onInput={(e) => setQuery((e.target as HTMLInputElement).value)} />
+            </label>
+          )}
+          <button type="button" class="bb-icon-btn bb-g-close" data-autofocus aria-label={t('close')} title={t('close')} onClick={props.onClose}>
+            <X />
+          </button>
+        </header>
+
+        {viewing ? (
+          <Viewer
+            photos={sequence.length ? sequence : source}
+            uri={viewing}
+            plan={tab === 'plans'}
+            pinned={pinnedKeys}
+            actions={actions}
+            onPick={setViewing}
+            onBack={() => setViewing(undefined)}
+          />
+        ) : (
+          <div class="bb-g-body">
+            {q && (
+              <p class="bb-g-found bb-small" aria-live="polite">
+                {pinnedShown.length + restShown.length + hiddenShown.length
+                  ? t('captionHits', { n: pinnedShown.length + restShown.length, total: pinnedHere.length + rest.length, q })
+                  : t('captionNoHits', { q })}
+              </p>
+            )}
+            {!hasCaptions && source.length > 0 && <p class="bb-g-found bb-small bb-muted">{t('noCaptions')}</p>}
+            {pinnedShown.length > 0 && (
+              <GridSection title={t('photosYouPinned')} n={pinnedShown.length}>
+                {pinnedShown.map((p) => (
+                  <Tile
+                    key={p.uri}
+                    photo={p}
+                    plan={tab === 'plans'}
+                    pinned
+                    index={pinnedHere.indexOf(p)}
+                    count={pinnedHere.length}
+                    actions={actions}
+                    onOpen={() => setViewing(p.uri)}
+                  />
+                ))}
+              </GridSection>
+            )}
+            {restShown.length > 0 && (
+              <GridSection title={pinnedShown.length ? t('otherPhotos') : undefined} n={restShown.length}>
+                {restShown.map((p) => (
+                  <Tile key={p.uri} photo={p} plan={tab === 'plans'} actions={actions} onOpen={() => setViewing(p.uri)} />
+                ))}
+              </GridSection>
+            )}
+            {!q && pinnedShown.length === 0 && actions && tab === 'photos' && <p class="bb-g-tip bb-small bb-muted">{t('pinTipGallery')}</p>}
+            {hiddenShown.length > 0 && (
+              <details class="bb-g-hidden">
+                <summary>{t('photosYouHid', { n: hiddenShown.length })}</summary>
+                <div class="bb-g-grid">
+                  {hiddenShown.map((p) => (
+                    <figure key={p.uri} class="bb-g-tile is-hidden">
+                      <FinnPhoto photo={p} width={240} class="bb-g-img" />
+                      {p.caption && <figcaption>{p.caption}</figcaption>}
+                      {actions && (
+                        <div class="bb-g-acts">
+                          <button type="button" class="bb-btn bb-btn--quiet" onClick={() => actions.unhide(p.uri)}>
+                            <Eye aria-hidden="true" />
+                            {t('showAgain')}
+                          </button>
+                        </div>
+                      )}
+                    </figure>
+                  ))}
+                </div>
+              </details>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function GridSection(props: { title?: string; n: number; children: ComponentChildren }) {
+  return (
+    <section class="bb-g-sec">
+      {props.title && (
+        <h3 class="bb-h">
+          {props.title} <small class="bb-num">{props.n}</small>
+        </h3>
+      )}
+      <div class="bb-g-grid">{props.children}</div>
+    </section>
+  );
+}
+
+function Tile(props: { photo: Photo; plan: boolean; pinned?: boolean; index?: number; count?: number; actions?: PhotoActions; onOpen: () => void }) {
+  const { photo: p, actions } = props;
+  return (
+    <figure class={`bb-g-tile${props.pinned ? ' is-pinned' : ''}${props.plan ? ' is-plan' : ''}`}>
+      <button type="button" class="bb-g-open" onClick={props.onOpen} aria-label={t('openPhoto', { caption: p.caption ?? '' }).trim()}>
+        <FinnPhoto photo={p} width={480} class="bb-g-img" />
+      </button>
+      {p.caption && <figcaption title={p.caption}>{p.caption}</figcaption>}
+      {actions && <TileActions photo={p} pinned={!!props.pinned} index={props.index} count={props.count} actions={actions} />}
+    </figure>
+  );
+}
+
+function TileActions(props: { photo: Photo; pinned: boolean; index?: number; count?: number; actions: PhotoActions }) {
+  const { photo: p, actions, pinned } = props;
+  return (
+    <div class="bb-g-acts">
+      <button
+        type="button"
+        class="bb-icon-btn"
+        aria-pressed={pinned}
+        title={pinned ? t('unpinPhoto') : t('pinPhoto')}
+        aria-label={pinned ? t('unpinPhoto') : t('pinPhoto')}
+        onClick={() => (pinned ? actions.unpin(p.uri) : actions.pin(p))}
+      >
+        {pinned ? <PinOff /> : <Pin />}
+      </button>
+      {pinned && props.index != null && props.count != null && props.count > 1 && (
+        <>
+          <button type="button" class="bb-icon-btn" disabled={props.index === 0} title={t('moveEarlier')} aria-label={t('moveEarlier')} onClick={() => actions.move(p.uri, -1)}>
+            <ChevronLeft />
+          </button>
+          <button type="button" class="bb-icon-btn" disabled={props.index === props.count - 1} title={t('moveLater')} aria-label={t('moveLater')} onClick={() => actions.move(p.uri, 1)}>
+            <ChevronRight />
+          </button>
+        </>
+      )}
+      <button type="button" class="bb-icon-btn bb-g-hide" title={t('hidePhoto')} aria-label={t('hidePhoto')} onClick={() => actions.hide(p.uri)}>
+        <EyeOff />
+      </button>
+    </div>
+  );
+}
+
+function Viewer(props: {
+  photos: Photo[];
+  uri: string;
+  plan: boolean;
+  pinned: Set<string>;
+  actions?: PhotoActions;
+  onPick: (uri: string) => void;
+  onBack?: () => void;
+}) {
+  const { photos } = props;
+  let i = photos.findIndex((p) => p.uri === props.uri);
+  if (i < 0) i = 0;
+  const photo = photos[i];
+  const go = (by: number) => {
+    const next = photos[(i + by + photos.length) % photos.length];
+    if (next) props.onPick(next.uri);
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if ((e.target as HTMLElement).tagName === 'INPUT') return;
+    if (e.key === 'ArrowLeft') go(-1);
+    else if (e.key === 'ArrowRight') go(1);
+  };
+  const stage = useRef<HTMLDivElement>(null);
+  useEffect(() => stage.current?.focus(), []);
+  if (!photo) return null;
+  const pinned = props.pinned.has(photo.uri);
+  return (
+    <div class={`bb-g-viewer${props.plan ? ' is-plan' : ''}`} onKeyDown={onKey}>
+      <div class="bb-g-stage" ref={stage} tabIndex={-1} aria-roledescription={t('photoViewer')}>
+        {photos.length > 1 && (
+          <button type="button" class="bb-g-step bb-g-prev" aria-label={t('previousPhoto')} title={t('previousPhoto')} onClick={() => go(-1)}>
+            <ChevronLeft />
+          </button>
+        )}
+        <FinnPhoto key={photo.uri} photo={photo} width={1280} sizes="(max-width: 900px) 100vw, 1280px" class="bb-g-big" eager />
+        {photos.length > 1 && (
+          <button type="button" class="bb-g-step bb-g-next" aria-label={t('nextPhoto')} title={t('nextPhoto')} onClick={() => go(1)}>
+            <ChevronRight />
+          </button>
+        )}
+      </div>
+      <div class="bb-g-viewer-foot">
+        {props.onBack && (
+          <button type="button" class="bb-btn bb-btn--quiet" onClick={props.onBack}>
+            {t('allPhotos')}
+          </button>
+        )}
+        <p class="bb-g-caption">{photo.caption ?? ''}</p>
+        <span class="bb-num bb-muted bb-small">
+          {i + 1} / {photos.length}
+        </span>
+        {props.actions && (
+          <span class="bb-g-row">
+            <button type="button" class="bb-btn bb-btn--quiet" aria-pressed={pinned} onClick={() => (pinned ? props.actions!.unpin(photo.uri) : props.actions!.pin(photo))}>
+              {pinned ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />}
+              {pinned ? t('unpinPhoto') : t('pinPhoto')}
+            </button>
+            <button
+              type="button"
+              class="bb-btn bb-btn--quiet"
+              onClick={() => {
+                const next = photos[i + 1] ?? photos[i - 1];
+                props.actions!.hide(photo.uri);
+                if (next && next.uri !== photo.uri) props.onPick(next.uri);
+                else props.onBack?.();
+              }}
+            >
+              <EyeOff aria-hidden="true" />
+              {t('hidePhoto')}
+            </button>
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Keeps Tab inside the dialog. */
+function trapFocus(e: KeyboardEvent, root: HTMLElement | null) {
+  if (!root) return;
+  const items = Array.from(root.querySelectorAll<HTMLElement>('button:not([disabled]), input, summary, [tabindex="0"]')).filter((el) => el.offsetParent !== null);
+  if (!items.length) return;
+  const active = (root.getRootNode() as Document | ShadowRoot).activeElement;
+  const first = items[0];
+  const last = items[items.length - 1];
+  if (e.shiftKey && active === first) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && active === last) {
+    e.preventDefault();
+    first.focus();
+  }
+}

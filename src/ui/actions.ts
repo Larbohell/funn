@@ -1,7 +1,7 @@
 /** User actions on a listing, shared by the panel, the cards and the dashboard. */
 import { browser } from 'wxt/browser';
 import { deleteListing, editListing, getListing, putListing, saveSettings, getSettings, type ListingContext } from '../lib/store';
-import type { CostOverrides, TagDef, TrackedListing } from '../lib/types';
+import type { CostOverrides, Photo, PhotoPicks, TagDef, TrackedListing } from '../lib/types';
 
 export const toggleTag = (ctx: ListingContext, tagId: string) =>
   editListing(ctx, (l) => ({
@@ -44,6 +44,60 @@ export const setOverrides = (ctx: ListingContext, patch: Partial<CostOverrides>)
     }
     return { ...l, overrides };
   });
+
+/* ---------------- Photo picks ---------------- */
+
+const MAX_PINNED = 30;
+
+function withPicks(l: TrackedListing, edit: (p: PhotoPicks) => PhotoPicks): TrackedListing {
+  const next = edit(l.photos ?? { pinned: [], hidden: [] });
+  const { photos: _, ...rest } = l;
+  return next.pinned.length || next.hidden.length ? { ...rest, photos: next } : (rest as TrackedListing);
+}
+
+/** Pins a photo at the end of the user's pick; a hidden photo comes back. */
+export const pinPhoto = (ctx: ListingContext, photo: Photo) =>
+  editListing(ctx, (l) =>
+    withPicks(l, (p) => ({
+      pinned: p.pinned.some((x) => x.uri === photo.uri)
+        ? p.pinned
+        : [...p.pinned, { uri: photo.uri, ...(photo.caption ? { caption: photo.caption } : {}), ...(photo.w && photo.h ? { w: photo.w, h: photo.h } : {}) }].slice(0, MAX_PINNED),
+      hidden: p.hidden.filter((u) => u !== photo.uri),
+    })),
+  );
+
+export const unpinPhoto = (ctx: ListingContext, uri: string) =>
+  editListing(ctx, (l) => withPicks(l, (p) => ({ ...p, pinned: p.pinned.filter((x) => x.uri !== uri) })));
+
+/** Moves a pinned photo one place earlier (-1) or later (+1). */
+export const movePinned = (ctx: ListingContext, uri: string, by: -1 | 1) =>
+  editListing(ctx, (l) =>
+    withPicks(l, (p) => {
+      const i = p.pinned.findIndex((x) => x.uri === uri);
+      const j = i + by;
+      if (i < 0 || j < 0 || j >= p.pinned.length) return p;
+      const pinned = [...p.pinned];
+      [pinned[i], pinned[j]] = [pinned[j], pinned[i]];
+      return { ...p, pinned };
+    }),
+  );
+
+/** Hides a photo from the gallery; a pinned photo is unpinned first. */
+export const hidePhoto = (ctx: ListingContext, uri: string) =>
+  editListing(ctx, (l) =>
+    withPicks(l, (p) => ({
+      pinned: p.pinned.filter((x) => x.uri !== uri),
+      hidden: p.hidden.includes(uri) ? p.hidden : [...p.hidden, uri].slice(-200),
+    })),
+  );
+
+export const unhidePhoto = (ctx: ListingContext, uri: string) =>
+  editListing(ctx, (l) => withPicks(l, (p) => ({ ...p, hidden: p.hidden.filter((u) => u !== uri) })));
+
+/** The photo that stands for a home: the user's first pin, else Finn's first. */
+export function coverImage(l: Pick<TrackedListing, 'photos' | 'facts'>): string | undefined {
+  return l.photos?.pinned[0]?.uri ?? l.facts.imageUrl;
+}
 
 export async function createTag(tag: TagDef) {
   const s = await getSettings();
