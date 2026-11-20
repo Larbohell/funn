@@ -93,6 +93,19 @@
   color: var(--ink-3);
 }
 
+.bb-p-strike {
+  padding: 10px 20px 14px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+/* Rule out sits in the header as a quiet cross; the red pen shows on hover
+   and while the reason form is open. */
+.bb-p-tools .bb-icon-btn--pen:hover,
+.bb-p-tools .bb-icon-btn--pen[aria-expanded="true"] {
+  color: var(--pen);
+}
+
 .bb-p-unsave {
   padding: 12px 20px 14px;
   border-bottom: 1px solid var(--rule);

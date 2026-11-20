@@ -123,7 +123,6 @@ export function PhotoButton(props: { listing: TrackedListing; uri?: string; clas
       type="button"
       class={`bb-photo-open ${props.class ?? ''}`}
       aria-label={t('photosOf', { address: l.facts.address || l.facts.title || l.id })}
-      data-bb-tip={t('photosOf', { address: l.facts.address || l.facts.title || l.id })}
       onClick={() => showBookPhotos(l, props.uri)}
     >
       {props.children}

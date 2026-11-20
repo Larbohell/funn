@@ -10,7 +10,7 @@ import { ExplainNote, useExplain, WhatIs } from '../ui/Explain';
 const mill = (n: number) => {
   const m = Math.floor(n / 100_000) / 10;
   const v = amount(m, Number.isInteger(m) ? 0 : 1);
-  return pick([`${v} mill.`, `${v} million`]);
+  return pick([`${v}\u00a0mill.`, `${v}\u00a0million`]);
 };
 /** End a sentence without doubling the abbreviation's full stop. */
 const end = (s: string) => (s.endsWith('.') ? s : `${s}.`);
@@ -49,6 +49,7 @@ export function Afford({ settings }: { settings: Settings }) {
         ])}
       </p>
       <div class="bb-afford-grid">
+        <div>
         {settings.together ? (
           <p class="bb-explain">
             {pick([
@@ -92,6 +93,22 @@ export function Afford({ settings }: { settings: Settings }) {
           </div>
         </dl>
         )}
+          <p class="bb-small bb-muted bb-afford-src">
+            {pick([
+              `Etter utlånsforskriften, med reglene som gjelder fra ${sinceText}: lånet kan være høyst 90 % av boligens verdi, samlet gjeld høyst fem ganger brutto årsinntekt, og du må tåle ${LENDING_RULES.stressAddPct} prosentpoeng høyere rente (minst ${LENDING_RULES.stressMinPct} %). Bankene kan gjøre unntak for noen få lån. Finanstilsynet passer på at bankene følger reglene.`,
+              `Under the Norwegian lending rules (utlånsforskriften) in force from ${sinceText}: the loan can be at most 90 % of the home’s value, total debt at most five times gross yearly income, and you must cope with a rate ${LENDING_RULES.stressAddPct} percentage points higher (at least ${LENDING_RULES.stressMinPct} %). Banks may make exceptions for a few loans. Finanstilsynet checks that banks follow the rules.`,
+            ])}{' '}
+            <a href={LENDING_RULES.lovdata} target="_blank" rel="noopener">
+              {pick(['Forskriften på Lovdata', 'The regulation on Lovdata'])}
+              <ExternalLink aria-hidden="true" />
+            </a>
+            {' · '}
+            <a href={LENDING_RULES.finanstilsynet} target="_blank" rel="noopener">
+              {pick(['Finanstilsynets veiledning', 'Finanstilsynet’s guidance'])}
+              <ExternalLink aria-hidden="true" />
+            </a>
+          </p>
+        </div>
 
         {!a ? (
           <p class="bb-afford-empty bb-explain">
@@ -147,21 +164,6 @@ export function Afford({ settings }: { settings: Settings }) {
           </div>
         )}
       </div>
-      <p class="bb-small bb-muted bb-afford-src">
-        {pick([
-          `Etter utlånsforskriften, med reglene som gjelder fra ${sinceText}: lånet kan være høyst 90 % av boligens verdi, samlet gjeld høyst fem ganger brutto årsinntekt, og du må tåle ${LENDING_RULES.stressAddPct} prosentpoeng høyere rente (minst ${LENDING_RULES.stressMinPct} %). Bankene kan gjøre unntak for noen få lån. Finanstilsynet passer på at bankene følger reglene.`,
-          `Under the Norwegian lending rules (utlånsforskriften) in force from ${sinceText}: the loan can be at most 90 % of the home’s value, total debt at most five times gross yearly income, and you must cope with a rate ${LENDING_RULES.stressAddPct} percentage points higher (at least ${LENDING_RULES.stressMinPct} %). Banks may make exceptions for a few loans. Finanstilsynet checks that banks follow the rules.`,
-        ])}{' '}
-        <a href={LENDING_RULES.lovdata} target="_blank" rel="noopener">
-          {pick(['Forskriften på Lovdata', 'The regulation on Lovdata'])}
-          <ExternalLink aria-hidden="true" />
-        </a>
-        {' · '}
-        <a href={LENDING_RULES.finanstilsynet} target="_blank" rel="noopener">
-          {pick(['Finanstilsynets veiledning', 'Finanstilsynet’s guidance'])}
-          <ExternalLink aria-hidden="true" />
-        </a>
-      </p>
     </section>
   );
 }

@@ -57,13 +57,13 @@ for (const f of page.frames()) {
 await page.waitForTimeout(2500);
 
 // Language: an English browser still gets Norwegian until the user picks English.
-check('Norwegian by default, even in an English browser', (await ui.loc('.bb-panel .bb-save').innerText()).includes('Lagre'));
+check('Norwegian by default, even in an English browser', (await ui.loc('.bb-panel [data-bb-save]').getAttribute('aria-label')) === 'Lagre');
 
 // Save toggle: a tag saves the home and the toggle says so.
-check('save toggle starts unsaved', (await ui.loc('.bb-panel .bb-save').getAttribute('aria-pressed')) === 'false');
+check('save toggle starts unsaved', (await ui.loc('.bb-panel [data-bb-save]').getAttribute('aria-pressed')) === 'false');
 await ui.loc('.bb-panel button', { hasText: 'Kanskje' }).click();
 check('tagging saves the home', await until(async () => !!(await listing())));
-check('save toggle turns into "Lagret"', await until(async () => (await ui.loc('.bb-panel .bb-save').getAttribute('aria-pressed')) === 'true' && (await ui.loc('.bb-panel .bb-save').innerText()).includes('Lagret')));
+check('save toggle turns into "Lagret"', await until(async () => (await ui.loc('.bb-panel [data-bb-save]').getAttribute('aria-pressed')) === 'true' && (await ui.loc('.bb-panel [data-bb-save]').getAttribute('aria-label')) === 'Lagret'));
 
 // Finn's own photo opens ours
 const box = await page.locator('[data-testid=gallery-main]').boundingBox();

@@ -314,7 +314,8 @@ a.bb-btn {
 }
 
 .bb-table tr.is-selected {
-  background: color-mix(in srgb, var(--hl-yellow) 35%, transparent) !important;
+  /* A plain paper wash: yellow highlighter is what tags look like. */
+  background: var(--paper-3) !important;
 }
 
 .bb-num-col {
@@ -616,7 +617,9 @@ tr:hover .bb-tag-more,
 }
 
 .bb-viewing-cell {
-  display: inline-flex;
+  /* The calendar buttons line up in one column, whatever the date's width. */
+  display: flex;
+  justify-content: space-between;
   align-items: center;
   gap: 2px;
   white-space: nowrap;

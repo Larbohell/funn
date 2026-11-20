@@ -24,7 +24,8 @@ export function kr(n: number | undefined | null, opts: { round?: number } = {}):
   const step = opts.round ?? 1;
   const v = Math.round(n / step) * step;
   const s = numberFormat(tag(), { maximumFractionDigits: 0 }).format(v);
-  return getLocale() === 'nb' ? `${s} kr` : `NOK ${s}`;
+  // No-break spaces: "NOK" or "kr" never ends up alone at the end of a line.
+  return getLocale() === 'nb' ? `${s}\u00a0kr` : `NOK\u00a0${s}`;
 }
 
 /** Number without currency, for inputs and tables. */
@@ -35,12 +36,12 @@ export function amount(n: number | undefined | null, digits = 0): string {
 
 export function pct(n: number | undefined | null, digits = 1): string {
   if (n == null || !Number.isFinite(n)) return '–';
-  return `${numberFormat(tag(), { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(n)} %`;
+  return `${numberFormat(tag(), { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(n)}\u00a0%`;
 }
 
 export function sqm(n: number | undefined | null): string {
   if (n == null || !Number.isFinite(n)) return '–';
-  return `${amount(n)} m²`;
+  return `${amount(n)}\u00a0m²`;
 }
 
 export function date(ts: number | string | undefined, withTime = false): string {

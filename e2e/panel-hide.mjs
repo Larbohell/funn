@@ -38,12 +38,12 @@ const scenarios = [
       if (await pin.count()) { await pin.nth(1).click(); await page.waitForTimeout(300); }
       await page.keyboard.press('Escape'); await page.waitForTimeout(400);
     }
-    await P('.bb-p-foot .bb-btn--pen').click(); await page.waitForTimeout(200); await page.keyboard.press('Escape');
+    await P('[data-bb-rule-out]').click(); await page.waitForTimeout(200); await page.keyboard.press('Escape');
   }],
-  ['form open, input focused', async () => { await P('.bb-p-foot .bb-btn--pen').click(); await page.waitForTimeout(400); }],
-  ['form open, a reason picked', async () => { await P('.bb-p-foot .bb-btn--pen').click(); await page.waitForTimeout(400); await P('.bb-reason').first().click(); await page.waitForTimeout(200); }],
-  ['form opened and cancelled', async () => { await P('.bb-p-foot .bb-btn--pen').click(); await page.waitForTimeout(400); await P('.bb-strike-form .bb-btn--quiet').click(); await page.waitForTimeout(200); }],
-  ['form opened, Escape', async () => { await P('.bb-p-foot .bb-btn--pen').click(); await page.waitForTimeout(400); await page.keyboard.press('Escape'); await page.waitForTimeout(200); }],
+  ['form open, input focused', async () => { await P('[data-bb-rule-out]').click(); await page.waitForTimeout(400); }],
+  ['form open, a reason picked', async () => { await P('[data-bb-rule-out]').click(); await page.waitForTimeout(400); await P('.bb-reason').first().click(); await page.waitForTimeout(200); }],
+  ['form opened and cancelled', async () => { await P('[data-bb-rule-out]').click(); await page.waitForTimeout(400); await P('.bb-strike-form .bb-btn--quiet').click(); await page.waitForTimeout(200); }],
+  ['form opened, Escape', async () => { await P('[data-bb-rule-out]').click(); await page.waitForTimeout(400); await page.keyboard.press('Escape'); await page.waitForTimeout(200); }],
   ['note typed, then hide', async () => { await P('.bb-note').click(); await page.keyboard.type('x'); await page.waitForTimeout(100); }],
 ];
 for (const [name, prep] of scenarios) {

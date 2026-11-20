@@ -177,7 +177,7 @@ export function TagPicker(props: {
               />
             ))}
           </div>
-          <button type="button" class="bb-icon-btn" aria-label={t('add')} data-bb-tip-title={t('add')} data-bb-tip={t('tipAddTag')} onClick={create}>
+          <button type="button" class="bb-icon-btn" aria-label={t('add')} onClick={create}>
             <Check />
           </button>
         </div>
@@ -242,7 +242,7 @@ export function Editable(props: {
       type="button"
       class="bb-editable"
       data-source={props.source}
-      data-bb-tip={missing ? t('clickToSet') : `${props.label}: ${t('edit').toLowerCase()}`}
+      data-bb-label={props.label}
       onClick={() => {
         const start = missing ? '' : amount(props.value, props.digits ?? 0);
         initial.current = start;
@@ -250,6 +250,7 @@ export function Editable(props: {
         setEditing(true);
       }}
     >
+      <span class="bb-sr">{props.label}: </span>
       {missing ? t('sourceMissing') : fmt(props.value)}
     </button>
   );

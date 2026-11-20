@@ -1,4 +1,4 @@
-import { ArrowUpToLine, CalendarCheck, CalendarPlus, CalendarX2, Check, Columns3, Eye, EyeOff, NotebookPen, Tag, TrendingDown, Undo2, X, ZoomIn } from 'lucide-preact';
+import { ArrowUpToLine, CalendarCheck, CalendarPlus, CalendarX2, Check, Columns3, Eye, EyeOff, FileSearchCorner, NotebookPen, Tag, TrendingDown, Undo2, X } from 'lucide-preact';
 import { createPortal, memo } from 'preact/compat';
 import { finnTopInset } from './finnChrome';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -9,7 +9,7 @@ import { fitNotes, limitMark, type FitNote } from '../lib/fit';
 import { isInCalendar, PLANNED_KEY, upcoming, viewingClash } from '../lib/viewings';
 import { browser } from 'wxt/browser';
 import { addedMessage, CalendarAction } from '../ui/CalendarAction';
-import { t, tn } from '../lib/i18n';
+import { countWord, t, tn } from '../lib/i18n';
 import { fetchListingFacts } from '../lib/finn/fetch';
 import { recordFacts, saveSettings, type ListingContext } from '../lib/store';
 
@@ -506,7 +506,7 @@ const CardBar = memo(function CardBar(props: {
             e.stopPropagation();
             location.assign(slot.ctx.url);
           }}
-          data-bb-tip-title={t('struckOn', { date: date(listing.rejected.at) })} data-bb-tip={t('tipStruckLink')}>
+          data-bb-tip={t('struckOn', { date: date(listing.rejected.at) })}>
           {listing.facts.title ?? slot.ctx.facts.title ?? listing.facts.address ?? slot.id}
         </a>
         <span class="bb-card-struck-meta">
@@ -553,7 +553,7 @@ const CardBar = memo(function CardBar(props: {
         {listing && listing.tags.length > 0 && <TagMarks ids={listing.tags} tags={settings.tags} />}
         {props.relisted && <CardRelisted previous={props.relisted} kind={slot.ctx.kind} facts={slot.ctx.facts} />}
         {cost && !cost.incomplete && (settings.showCardCost || overBudget) && (
-          <span class={`bb-card-cost${overBudget ? ' bb-card-cost--over' : ''}`} data-bb-tip={overBudget ? budgetWhy : t('monthlyCost')}>
+          <span class={`bb-card-cost${overBudget ? ' bb-card-cost--over' : ''}`} data-bb-tip={overBudget ? budgetWhy : undefined}>
             ≈ <span class="bb-num">{kr(cost.monthly, { round: 100 })}</span>
             <span class="bb-muted">{t('perMonth')}</span>
             {overBudget && (
@@ -615,7 +615,7 @@ const CardBar = memo(function CardBar(props: {
           data-bb-peek-btn=""
           onClick={() => on.peek(slot)}
         >
-          <ZoomIn />
+          <FileSearchCorner />
         </button>
         <SaveToggle icon saved={!!listing} onToggle={(el) => on.save(slot, el)} />
         <button
@@ -689,7 +689,9 @@ function FitLine({ note: n }: { note: FitNote }) {
       return (
         <li class={n.ok ? 'bb-fit-ok' : 'bb-fit-miss'}>
           {n.ok ? <Check aria-hidden="true" /> : <ArrowUpToLine aria-hidden="true" class="bb-fit-down" />}
-          {n.ok ? t('fitBedroomsOk', { n: n.want }) : t('fitBedroomsMiss', { have: n.have, want: n.want })}
+          {n.ok
+            ? t('fitBedroomsOk', { n: n.want })
+            : t(n.have === 0 ? 'fitBedroomsMissNone' : n.have === 1 ? 'fitBedroomsMissOne' : 'fitBedroomsMiss', { n: n.have, want: countWord(n.want) })}
         </li>
       );
     case 'area':
@@ -717,7 +719,7 @@ function FitLine({ note: n }: { note: FitNote }) {
       );
     case 'seen':
       return (
-        <li class="bb-card-seen" data-bb-tip={pick([`Du åpnet annonsen ${date(n.at)}`, `You opened this listing on ${date(n.at)}`])}>
+        <li class="bb-card-seen">
           <Eye aria-hidden="true" />
           {pick([`Du så på den ${date(n.at)}`, `You looked at it ${date(n.at)}`])}
         </li>

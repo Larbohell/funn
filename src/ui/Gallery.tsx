@@ -194,7 +194,7 @@ export function GalleryDialog(props: {
               <input type="search" value={query} placeholder={t('searchCaptions')} aria-label={t('searchCaptionsLabel')} onInput={(e) => setQuery((e.target as HTMLInputElement).value)} />
             </label>
           )}
-          <button type="button" class="bb-icon-btn bb-g-close" data-autofocus aria-label={t('close')} data-bb-tip={t('close')} onClick={props.onClose}>
+          <button type="button" class="bb-icon-btn bb-g-close" data-autofocus aria-label={t('close')} onClick={props.onClose}>
             <X />
           </button>
         </header>
@@ -466,14 +466,14 @@ function Viewer(props: {
     <div class={`bb-g-viewer${props.plan ? ' is-plan' : ''}`}>
       <div class="bb-g-stage" ref={stage} tabIndex={-1} aria-roledescription={t('photoViewer')}>
         {photos.length > 1 && (
-          <button type="button" class="bb-g-step bb-g-prev" aria-label={t('previousPhoto')} data-bb-tip={t('previousPhoto')} onClick={() => go(-1)}>
+          <button type="button" class="bb-g-step bb-g-prev" aria-label={t('previousPhoto')} onClick={() => go(-1)}>
             <ChevronLeft />
           </button>
         )}
         {leaving && <FinnPhoto key={`out-${leaving.uri}`} photo={leaving} width={BIG} sizes={BIG_SIZES} class="bb-g-big is-leaving" alt="" eager />}
         <FinnPhoto key={shown.uri} photo={shown} width={BIG} sizes={BIG_SIZES} class={`bb-g-big${leaving ? ' is-entering' : ''}`} eager />
         {photos.length > 1 && (
-          <button type="button" class="bb-g-step bb-g-next" aria-label={t('nextPhoto')} data-bb-tip={t('nextPhoto')} onClick={() => go(1)}>
+          <button type="button" class="bb-g-step bb-g-next" aria-label={t('nextPhoto')} onClick={() => go(1)}>
             <ChevronRight />
           </button>
         )}

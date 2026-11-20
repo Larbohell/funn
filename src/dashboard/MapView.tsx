@@ -143,7 +143,7 @@ function HomeCard({ l, settings, travel, onClose }: { l: TrackedListing; setting
   const place = placeLine(f.localArea, f.city);
   return (
     <div class="bb-map-card" role="dialog" aria-label={f.address || f.title || l.id} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
-      <button type="button" class="bb-icon-btn bb-map-card-x" aria-label={t('mapCloseCard')} data-bb-tip={t('mapCloseCard')} onClick={onClose}>
+      <button type="button" class="bb-icon-btn bb-map-card-x" aria-label={t('mapCloseCard')} onClick={onClose}>
         <X />
       </button>
       <a class={`bb-map-card-addr bb-serif${l.rejected ? ' bb-struck' : ''}`} href={listingUrl(l.id, l.url)} target="_blank" rel="noopener">

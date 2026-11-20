@@ -141,7 +141,7 @@ function PlaceRow({ place, onChange, onRemove }: { place: Place; onChange: (p: P
           </button>
         </div>
       )}
-      <button type="button" class="bb-icon-btn bb-place-x" aria-label={t('travelRemovePlace', { place: name })} data-bb-tip={t('travelRemovePlace', { place: name })} onClick={onRemove}>
+      <button type="button" class="bb-icon-btn bb-place-x" aria-label={t('travelRemovePlace', { place: name })} onClick={onRemove}>
         <Trash2 />
       </button>
     </li>

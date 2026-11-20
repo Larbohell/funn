@@ -168,7 +168,7 @@ export function Panel({ ctx, settings, gallery, peek }: { ctx: ListingContext; s
   };
 
   // Back to the toggle once the question is answered, so keyboard users keep their place.
-  const focusToggle = () => requestAnimationFrame(() => asideRef.current?.querySelector<HTMLElement>('.bb-save')?.focus({ preventScroll: true }));
+  const focusToggle = () => requestAnimationFrame(() => asideRef.current?.querySelector<HTMLElement>('[data-bb-save]')?.focus({ preventScroll: true }));
   const keep = () => {
     setConfirmUnsave(false);
     focusToggle();
@@ -203,17 +203,45 @@ export function Panel({ ctx, settings, gallery, peek }: { ctx: ListingContext; s
         </div>
         {peek ? (
           <div class="bb-p-tools">
-            {!struck && <SaveToggle saved={!!listing} onToggle={toggleSave} />}
-            <a class="bb-icon-btn" href={ctx.url} aria-label={t('openListing')} data-bb-tip-title={t('openListing')} data-bb-tip={t('tipOpenListing')}>
+            {!struck && <SaveToggle icon saved={!!listing} onToggle={toggleSave} />}
+            <a class="bb-icon-btn" href={ctx.url} aria-label={t('openListing')} data-bb-tip={t('openOnFinn')}>
               <ExternalLink />
             </a>
-            <button type="button" class="bb-icon-btn" aria-label={t('closeQuickLook')} data-bb-tip-title={t('closeQuickLook')} data-bb-tip={t('tipCloseQuickLook')} onClick={peek.onClose}>
+            <button type="button" class="bb-icon-btn" aria-label={t('closeQuickLook')} onClick={peek.onClose}>
               <X />
             </button>
           </div>
         ) : (
         <div class="bb-p-tools">
-          {!struck && <SaveToggle saved={!!listing} onToggle={toggleSave} />}
+          {struck ? (
+            <button
+              type="button"
+              class="bb-icon-btn"
+              data-bb-restore=""
+              aria-label={t('restore')}
+              data-bb-tip-title={t('restore')}
+              data-bb-tip={t('tipRestore')}
+              onClick={() => act.restore(ctx)}
+            >
+              <Undo2 />
+            </button>
+          ) : (
+            <>
+              <SaveToggle icon saved={!!listing} onToggle={toggleSave} />
+              <button
+                type="button"
+                class="bb-icon-btn bb-icon-btn--pen"
+                data-bb-rule-out=""
+                aria-label={t('notInterested')}
+                aria-expanded={striking}
+                data-bb-tip-title={t('notInterested')}
+                data-bb-tip={t('strikeHint')}
+                onClick={() => setStriking((v) => !v)}
+              >
+                <X />
+              </button>
+            </>
+          )}
           <button type="button" class="bb-icon-btn" data-bb-tip-title={t('openBook')} data-bb-tip={t('tipOpenBook')} aria-label={t('openBook')} onClick={() => act.openDashboard()}>
             <BookOpen />
           </button>
@@ -233,6 +261,17 @@ export function Panel({ ctx, settings, gallery, peek }: { ctx: ListingContext; s
         </div>
         )}
       </header>
+      {!peek && !struck && striking && (
+        <div class="bb-p-strike">
+          <StrikeForm
+            onStrike={doStrike}
+            onCancel={() => {
+              setStriking(false);
+              requestAnimationFrame(() => asideRef.current?.querySelector<HTMLElement>('[data-bb-rule-out]')?.focus({ preventScroll: true }));
+            }}
+          />
+        </div>
+      )}
       {confirmUnsave && listing && act.unsaveLoss(listing) && (
         <div class="bb-p-unsave" onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), keep())}>
           <UnsaveConfirm autoFocus loss={act.unsaveLoss(listing)!} onConfirm={unsave} onCancel={keep} />
@@ -398,7 +437,7 @@ export function Panel({ ctx, settings, gallery, peek }: { ctx: ListingContext; s
               <ul class="bb-pins" role="list">
                 {pinned.map((p) => (
                   <li key={p.uri}>
-                    <button type="button" class="bb-pin" data-bb-tip={p.caption || t('openPinned')} aria-label={`${t('openPinned')}${p.caption ? `: ${p.caption}` : ''}`} onClick={() => setShowGallery({ tab: plans.some((x) => x.uri === p.uri) ? 'plans' : 'photos', open: p.uri })}>
+                    <button type="button" class="bb-pin" data-bb-tip={p.caption || undefined} aria-label={`${t('openPinned')}${p.caption ? `: ${p.caption}` : ''}`} onClick={() => setShowGallery({ tab: plans.some((x) => x.uri === p.uri) ? 'plans' : 'photos', open: p.uri })}>
                       <FinnPhoto photo={p} width={240} class="bb-pin-img" />
                     </button>
                   </li>
@@ -470,7 +509,9 @@ export function Panel({ ctx, settings, gallery, peek }: { ctx: ListingContext; s
         )}
       </div>
 
-      {!struck && (
+      {/* The quick look keeps "Velg bort" down here: its header already has a
+          close cross, and two crosses side by side would be a guess. */}
+      {peek && !struck && (
         <footer class="bb-p-foot">
           {striking ? (
             <StrikeForm onStrike={doStrike} onCancel={() => setStriking(false)} />

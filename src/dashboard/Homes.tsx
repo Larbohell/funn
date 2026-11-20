@@ -319,7 +319,7 @@ export function Homes(props: {
             <thead>
               <tr>
                 <th scope="col" class="bb-sel-col">
-                  <input ref={selAll} type="checkbox" checked={allHere} onChange={toggleAll} aria-label={allHere ? t('selectNone') : t('selectAll')} data-bb-tip={allHere ? t('selectNone') : t('selectAll')} />
+                  <input ref={selAll} type="checkbox" checked={allHere} onChange={toggleAll} aria-label={allHere ? t('selectNone') : t('selectAll')} />
                 </th>
                 {byViewing && <th scope="col" class="bb-time-col">{t('colTime')}</th>}
                 {header('address', t('colHome'))}
@@ -576,7 +576,7 @@ function HomeRowImpl(props: RowProps) {
           class="bb-cell-btn bb-tags-btn"
           onClick={() => setEditing(editing === 'tags' ? null : 'tags')}
           aria-expanded={editing === 'tags'}
-          data-bb-tip={l.tags.length ? t('moreTags') : row.group === 'current' ? t('notJudgedHint') : undefined}
+          data-bb-tip={!l.tags.length && row.group === 'current' ? t('notJudgedHint') : undefined}
         >
           {l.tags.length ? (
             <>

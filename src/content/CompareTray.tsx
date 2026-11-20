@@ -71,7 +71,7 @@ export function CompareTray(props: {
   rows.push({
     label: t('rowSize'),
     values: data.map((d) =>
-      d.facts.area == null ? undefined : d.facts.bedrooms != null ? t('sizeLine', { area: sqm(d.facts.area), n: d.facts.bedrooms }) : sqm(d.facts.area),
+      d.facts.area == null ? undefined : d.facts.bedrooms != null ? t(d.facts.bedrooms === 0 ? 'sizeLineNone' : d.facts.bedrooms === 1 ? 'sizeLineOne' : 'sizeLine', { area: sqm(d.facts.area), n: d.facts.bedrooms }) : sqm(d.facts.area),
     ),
     best: bestOf(area, false),
   });
@@ -120,7 +120,7 @@ export function CompareTray(props: {
                         {facts.askingPrice != null && <span class="bb-small bb-muted bb-num">{kr(facts.askingPrice)}</span>}
                         {facts.rentMonthly != null && facts.askingPrice == null && <span class="bb-small bb-muted bb-num">{kr(facts.rentMonthly)}</span>}
                       </span>
-                      <button type="button" class="bb-icon-btn bb-icon-btn--small" aria-label={t('trayRemove', { address: name })} data-bb-tip={t('trayRemove', { address: name })} onClick={() => props.onRemove(p.id)}>
+                      <button type="button" class="bb-icon-btn bb-icon-btn--small" aria-label={t('trayRemove', { address: name })} onClick={() => props.onRemove(p.id)}>
                         <X />
                       </button>
                     </div>

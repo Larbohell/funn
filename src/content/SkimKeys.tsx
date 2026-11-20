@@ -16,9 +16,7 @@ export function SkimKeys(props: { open: boolean; seen: number; total: number; tr
       <button
         type="button"
         class={`bb-keys-tab${props.trayOpen && !place.wide ? ' bb-keys-tab--above-tray' : ''}`}
-        style={place.style}
-        aria-label={t('skimTitle')}
-        data-bb-tip-title={t('skimTitle')}
+        style={place.tabStyle}
         data-bb-tip={t('tipKeysOpenTab')}
         onClick={() => props.onToggle(true)}
       >
@@ -44,7 +42,7 @@ export function SkimKeys(props: { open: boolean; seen: number; total: number; tr
     <aside class="bb-keys" style={place.style} aria-label={t('skimTitle')}>
       <div class="bb-keys-head">
         <h2 class="bb-serif">{t('skimTitle')}</h2>
-        <button type="button" class="bb-icon-btn bb-icon-btn--small" aria-label={t('close')} data-bb-tip-title={t('close')} data-bb-tip={t('tipSkimClose')} onClick={() => props.onToggle(false)}>
+        <button type="button" class="bb-icon-btn bb-icon-btn--small" aria-label={t('close')} onClick={() => props.onToggle(false)}>
           <X />
         </button>
       </div>
@@ -75,14 +73,22 @@ function onMac(): boolean {
 }
 
 /** Right of Finn's results, when the window is wide enough to have room there. */
-function useRightColumn(): { wide: boolean; style?: Record<string, string> } {
-  const [place, setPlace] = useState<{ wide: boolean; style?: Record<string, string> }>({ wide: false });
+type Place = { wide: boolean; style?: Record<string, string>; tabStyle?: Record<string, string> };
+function useRightColumn(): Place {
+  const [place, setPlace] = useState<Place>({ wide: false });
   useEffect(() => {
     const update = () => {
       const r = resultsBox();
       const left = r ? r.right + 16 : 0;
       const width = Math.min(250, window.innerWidth - left - 12);
-      setPlace(r && width >= 200 ? { wide: true, style: { left: `${left}px`, width: `${width}px` } } : { wide: false });
+      // Folded, the tab keeps its own small width and lines up with the
+      // card's right edge.
+      const right = window.innerWidth - left - width;
+      setPlace(
+        r && width >= 200
+          ? { wide: true, style: { left: `${left}px`, width: `${width}px` }, tabStyle: { right: `${right}px` } }
+          : { wide: false },
+      );
     };
     update();
     window.addEventListener('resize', update);

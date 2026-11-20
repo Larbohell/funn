@@ -45,6 +45,13 @@ let lastHidden = 0;
 /** After a click or Escape, a trigger stays quiet until the pointer leaves it. */
 let quiet: HTMLElement | undefined;
 let lastKey = 0;
+/**
+ * Where the pointer was pressed. Until it moves away from there, no new note
+ * opens: pinning a photo or ruling out a card moves the layout, another button
+ * slides under the still pointer, and its note would pop up uninvited (and eat
+ * the next Escape meant for the dialog).
+ */
+let pressedAt: { x: number; y: number } | undefined;
 const descs = new WeakMap<Root, HTMLElement>();
 let seq = 0;
 let globalsOn = false;
@@ -181,6 +188,8 @@ function onOver(root: Root) {
     const t = tipOf(pe.target as Element);
     if (!t) return;
     if (t === quiet) return;
+    if (pressedAt && Math.abs(pe.clientX - pressedAt.x) < 3 && Math.abs(pe.clientY - pressedAt.y) < 3) return;
+    pressedAt = undefined;
     if (shown?.trigger === t) {
       clearTimeout(hideTimer);
       return;
@@ -246,7 +255,8 @@ function globals() {
   window.addEventListener('blur', away);
   window.addEventListener(
     'pointerdown',
-    () => {
+    (e) => {
+      pressedAt = { x: e.clientX, y: e.clientY };
       if (shown) hide();
       else cancelPending();
     },

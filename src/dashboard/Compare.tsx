@@ -237,7 +237,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
                     {c.l.facts.floorPlans?.length ? (
                       <div class="bb-cmp-plans">
                         {c.l.facts.floorPlans.map((p) => (
-                          <button key={p.uri} type="button" class="bb-cmp-plan" data-bb-tip={t('tapToEnlarge')} onClick={() => setPlans({ id: c.l.id, open: p.uri })}>
+                          <button key={p.uri} type="button" class="bb-cmp-plan" onClick={() => setPlans({ id: c.l.id, open: p.uri })}>
                             <FinnPhoto photo={p} width={480} sizes={`calc((100vw - 260px) / ${cols.length})`} alt={p.caption ? '' : t('floorPlans')} />
                             {p.caption && <span class="bb-cmp-plan-cap">{p.caption}</span>}
                           </button>

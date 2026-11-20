@@ -187,9 +187,9 @@ if (await seeAll.count()) {
   await page.waitForTimeout(400);
   await shotEl('26-panel-pins', panel);
 }
-await ui.loc('.bb-panel .bb-p-foot .bb-btn--pen').click();
+await ui.loc('.bb-panel [data-bb-rule-out]').click();
 await page.waitForTimeout(200);
-await shotEl('27-panel-strikeform', ui.loc('.bb-panel .bb-p-foot'));
+await shotEl('27-panel-strikeform', ui.loc('.bb-panel .bb-p-strike'));
 await page.keyboard.press('Escape');
 await ui.loc(`.bb-panel .bb-p-tools button[aria-label="${L('Skjul panelet', 'Hide the panel')}"]`).click();
 await page.waitForTimeout(700);
