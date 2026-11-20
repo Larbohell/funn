@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { galleryFromRoute, matchesCaption, photoKey } from '../src/lib/finn/media';
+import { cardSequence, galleryFromRoute, matchesCaption, photoKey, stepIndex } from '../src/lib/finn/media';
 import { parseListingPage } from '../src/lib/finn/parse-listing';
 import { sanitizeFacts, sanitizeListing, safeLinkUrl } from '../src/lib/sanitize';
 import { coverImage } from '../src/ui/actions';
@@ -125,5 +125,34 @@ describe('stored photo data is checked like everything else', () => {
 
   it('falls back to Finn\'s first photo as the cover', () => {
     expect(coverImage({ facts: { imageUrl: 'https://images.finncdn.no/dynamic/default/first.jpg' } })).toBe('https://images.finncdn.no/dynamic/default/first.jpg');
+  });
+});
+
+describe('card photo sequence', () => {
+  const u = (n: number) => `https://images.finncdn.no/dynamic/default/2026/11/x/${n}.jpg`;
+  const gallery = { photos: [1, 2, 3, 4].map((n) => ({ uri: u(n) })), floorPlans: [{ uri: u(9) }] };
+  it('is Finn order, floor plans last, starting at the card photo', () => {
+    const s = cardSequence(gallery, undefined, u(1).replace('default', '480w'));
+    expect(s.list).toEqual([u(1), u(2), u(3), u(4), u(9)]);
+    expect(s.start).toBe(0);
+  });
+  it('puts pins first and leaves hidden photos out', () => {
+    const s = cardSequence(gallery, { pinned: [{ uri: u(3) }], hidden: [u(2), u(9)] }, u(1));
+    expect(s.list).toEqual([u(3), u(1), u(4)]);
+    expect(s.start).toBe(1);
+  });
+  it('starts outside the list when the card photo is hidden', () => {
+    const s = cardSequence(gallery, { pinned: [], hidden: [u(1)] }, u(1));
+    expect(s.start).toBe(-1);
+    expect(stepIndex(s.start, 1, s.list.length)).toBe(0);
+    expect(stepIndex(s.start, -1, s.list.length)).toBe(s.list.length - 1);
+  });
+  it('ignores pins from other listings', () => {
+    expect(cardSequence(gallery, { pinned: [{ uri: u(77) }], hidden: [] }, u(1)).list[0]).toBe(u(1));
+  });
+  it('goes round at both ends', () => {
+    expect(stepIndex(4, 1, 5)).toBe(0);
+    expect(stepIndex(0, -1, 5)).toBe(4);
+    expect(stepIndex(0, 2, 5)).toBe(2);
   });
 });

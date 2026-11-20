@@ -17,6 +17,8 @@ import uiCss from '../styles/ui.css?inline';
 import contentCss from '../styles/content.css?inline';
 import galleryCss from '../styles/gallery.css?inline';
 import tipsCss from '../styles/tips.css?inline';
+import cardPhotosCss from '../styles/cardPhotos.css?inline';
+import { photoBox } from './CardPhotos';
 import { installTips } from '../ui/tips';
 import { fromPage, fromShadow } from './keys';
 
@@ -25,7 +27,7 @@ const CSS = uiCss + '\n' + contentCss + '\n' + galleryCss + '\n' + tipsCss;
 // viewer and draw their hover notes in the tip layer, so they get the
 // smaller sheet: less CSS per root for the browser to match on every card.
 const CARD_CSS = uiCss + '\n' + contentCss;
-const SHEETS: Record<string, string> = { card: CARD_CSS };
+const SHEETS: Record<string, string> = { card: CARD_CSS, photo: cardPhotosCss };
 const ATTR = `data-${BRAND.slug}`;
 
 /**
@@ -91,9 +93,9 @@ function shadowHost(kind: string, style?: Partial<CSSStyleDeclaration>): { host:
     root.addEventListener(type, (e) => {
       e.stopPropagation();
       // Shortcuts still work after a click on one of our buttons (keys.ts).
-      if (kind === 'card' || kind === 'overlay') fromShadow(e as KeyboardEvent);
+      if (kind === 'card' || kind === 'overlay' || kind === 'photo') fromShadow(e as KeyboardEvent);
     });
-  if (kind !== 'tips') installTips(root, tipLayer);
+  if (kind !== 'tips' && kind !== 'photo') installTips(root, tipLayer);
   mounts.set(host, mount);
   return { host, mount };
 }
@@ -231,7 +233,7 @@ function SearchApp({ overlay, kind }: { overlay: HTMLElement; kind: ListingKind 
       // (e.g. after Finn swapped results in place).
       if (fromJson?.viewings?.length) delete fromCard.viewings;
       const facts = { ...fromJson, ...fromCard };
-      return { id, article, mount, ctx: { id, kind: k, url: listingUrl(id, href), facts } };
+      return { id, article, mount, photo: () => photoMount(article, id), ctx: { id, kind: k, url: listingUrl(id, href), facts } };
     };
 
     let pending = 0;
@@ -248,6 +250,29 @@ function SearchApp({ overlay, kind }: { overlay: HTMLElement; kind: ListingKind 
 
   if (!settings) return null;
   return <Cards slots={slots} settings={settings} overlay={overlay} />;
+}
+
+/**
+ * The photo arrows' root inside a card's photo box, made the first time the
+ * card is hovered or focused (CardPhotos.tsx), so a page of fifty cards
+ * doesn't carry fifty more roots it may never use.
+ */
+function photoMount(article: HTMLElement, id: string): HTMLElement | undefined {
+  const box = photoBox(article);
+  // Only a box Finn has positioned: we never change Finn's own styles.
+  if (!box || getComputedStyle(box).position === 'static') return undefined;
+  let host = box.querySelector<HTMLElement>(`:scope > [${ATTR}="photo"]`);
+  // Left by an earlier copy of this script, or by the home this card showed
+  // before Finn swapped the results in place.
+  if (host && (!mounts.has(host) || host.dataset.id !== id)) {
+    host.remove();
+    host = null;
+  }
+  if (host) return mounts.get(host);
+  const made = shadowHost('photo', { position: 'absolute', inset: '0', zIndex: '15', pointerEvents: 'none' });
+  made.host.dataset.id = id;
+  box.append(made.host);
+  return made.mount;
 }
 
 function stripEmpty(f: ListingFacts): ListingFacts {
@@ -331,7 +356,7 @@ export function start(ctx: ContentScriptContext) {
           window.removeEventListener('keydown', fromPage);
           render(null, appRoot);
           host.remove();
-          document.querySelectorAll(`[${ATTR}="card"]`).forEach((n) => n.remove());
+          document.querySelectorAll(`[${ATTR}="card"], [${ATTR}="photo"]`).forEach((n) => n.remove());
           document.querySelectorAll('[data-bb-struck]').forEach((n) => n.removeAttribute('data-bb-struck'));
         },
       };

@@ -1,0 +1,293 @@
+/**
+ * Previous and next arrows inside the photo of a search result card, so you
+ * can look through a home's photos without leaving the list.
+ *
+ * Legal and courtesy line (see project notes): nothing is read until the user
+ * presses an arrow on a card. That first press reads that one listing page
+ * (the same request as opening it, shared with the quick look, see pages.ts).
+ * From then on the user is browsing that home's photos, so the next one or
+ * two photos in the direction they are going are fetched ahead from Finn's
+ * image server. Other cards are never read or fetched ahead.
+ *
+ * The photo the card shows changes only once the next one has been decoded,
+ * so it never flashes blank. Our photo floats over Finn's own inside the same
+ * box (nothing of Finn's is moved or changed), and lets clicks through to
+ * Finn's link, so a click on the photo still opens the listing.
+ */
+import { ChevronLeft, ChevronRight, LoaderCircle } from 'lucide-preact';
+import { memo } from 'preact/compat';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { fetchListingPage } from '../lib/finn/fetch';
+import { cardSequence, photoKey, stepIndex } from '../lib/finn/media';
+import { t } from '../lib/i18n';
+import { safeImageUrl } from '../lib/sanitize';
+import type { PhotoPicks } from '../lib/types';
+import type { CardSlot } from './Cards';
+import { enqueue, pages, remember } from './pages';
+
+/** Steps asked for before a card's photos were mounted (keyboard, see Cards.tsx). */
+const steppers = new Map<string, (by: 1 | -1) => void>();
+const waiting = new Map<string, 1 | -1>();
+
+/** Steps the photo of a card whose arrows are mounted, or will be shortly. */
+export function stepCardPhoto(id: string, by: 1 | -1) {
+  const step = steppers.get(id);
+  if (step) step(by);
+  else waiting.set(id, by);
+}
+
+/** The widths Finn's CDN serves that a search card can use. */
+const WIDTHS = [240, 320, 480, 640, 960];
+/** Finn's own sizes for its card photo, used when the card doesn't say. */
+const SIZES = '(min-width: 1300px) 625px, (min-width: 1025px) 645px, (min-width: 768px) 33vw, 100vw';
+/** How many photos ahead to fetch once the user is browsing a home. */
+const AHEAD = 2;
+/** Show the arrow as busy only when getting the photos takes a while. */
+const SLOW_MS = 600;
+/** How long a short message ("only one photo") stays. */
+const NOTE_MS = 2400;
+
+export function srcsetFor(uri: string): string | undefined {
+  const safe = safeImageUrl(uri);
+  if (!safe || !/\/dynamic\/[a-z0-9]+\//i.test(safe)) return undefined;
+  return WIDTHS.map((w) => `${safe.replace(/\/dynamic\/[a-z0-9]+\//i, `/dynamic/${w}w/`)} ${w}w`).join(', ');
+}
+
+/**
+ * Decoded photos, kept so a photo seen a moment ago shows again at once.
+ * A small number: they are a few hundred kB of pixels each.
+ */
+const decoded = new Map<string, Promise<boolean>>();
+const held: HTMLImageElement[] = [];
+const MAX_HELD = 12;
+function decode(uri: string, sizes: string): Promise<boolean> {
+  const key = `${uri} ${sizes}`;
+  const known = decoded.get(key);
+  if (known) return known;
+  const srcset = srcsetFor(uri);
+  if (!srcset) return Promise.resolve(false);
+  const img = new Image();
+  img.decoding = 'async';
+  img.sizes = sizes;
+  img.srcset = srcset;
+  held.push(img);
+  if (held.length > MAX_HELD) {
+    const old = held.shift()!;
+    decoded.delete(`${old.dataset.uri} ${old.sizes}`);
+  }
+  img.dataset.uri = uri;
+  const done = img.decode().then(
+    () => true,
+    () => {
+      decoded.delete(key);
+      return false;
+    },
+  );
+  decoded.set(key, done);
+  return done;
+}
+
+/** The box Finn draws a card's photo in, if the card has one we can work with. */
+export function photoBox(article: HTMLElement): HTMLElement | undefined {
+  const imgs = Array.from(article.querySelectorAll<HTMLImageElement>('img')).filter((i) => !/logo/i.test(i.alt));
+  const img = imgs[0];
+  const box = img?.parentElement;
+  if (!img || !box || box === article) return undefined;
+  // Cards with several photos side by side (some new-build projects) are left alone.
+  if (imgs.filter((i) => box.contains(i)).length > 1) return undefined;
+  return box;
+}
+
+type Note = 'one' | 'failed';
+
+export const CardPhotos = memo(function CardPhotos(props: { slot: CardSlot; picks: PhotoPicks | undefined; keys: boolean }) {
+  const { slot } = props;
+  const [list, setList] = useState<string[]>();
+  /** Index in `list` of the photo shown; -1 = Finn's own photo, not in the list. */
+  const [at, setAt] = useState(-1);
+  /** The photo we draw over Finn's; undefined = Finn's own shows. */
+  const [shown, setShown] = useState<string>();
+  const [over, setOver] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [busy, setBusy] = useState<1 | -1>();
+  const [note, setNote] = useState<Note>();
+  const [live, setLive] = useState('');
+  const state = useRef({ list, target: -1, loading: false, want: 0, cover: '' as string | undefined, sizes: SIZES, run: 0 });
+  state.current.list = list;
+  const picksRef = useRef(props.picks);
+  picksRef.current = props.picks;
+
+  // Finn's own photo and how big it is drawn, read when the card is set up.
+  useEffect(() => {
+    const img = photoBox(slot.article)?.querySelector('img');
+    const src = img?.currentSrc || img?.src;
+    state.current.cover = src ? safeImageUrl(src.split('?')[0]) && photoKey(src.split('?')[0]) : undefined;
+    const sizes = img?.getAttribute('sizes');
+    if (sizes && sizes.length < 300) state.current.sizes = sizes;
+  }, [slot.article]);
+
+  // Arrows show while the pointer is over the photo, an arrow has focus, or
+  // the keys are on this card. Finn's link lies over the photo, so we watch
+  // the card and check where the pointer is.
+  useEffect(() => {
+    const box = photoBox(slot.article);
+    if (!box) return;
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
+      const r = box.getBoundingClientRect();
+      const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      setOver((v) => (v === inside ? v : inside));
+    };
+    const onLeave = () => setOver(false);
+    slot.article.addEventListener('pointermove', onMove, { passive: true });
+    slot.article.addEventListener('pointerover', onMove, { passive: true });
+    slot.article.addEventListener('pointerleave', onLeave);
+    return () => {
+      slot.article.removeEventListener('pointermove', onMove);
+      slot.article.removeEventListener('pointerover', onMove);
+      slot.article.removeEventListener('pointerleave', onLeave);
+    };
+  }, [slot.article]);
+
+  const show = async (target: number, by: 1 | -1, tries = 0): Promise<void> => {
+    const s = state.current;
+    const l = s.list;
+    if (!l?.length) return;
+    s.target = target;
+    const run = ++s.run;
+    const uri = l[target];
+    if (uri === s.cover) {
+      setAt(target);
+      setShown(undefined);
+    } else {
+      const ok = await decode(uri, s.sizes);
+      if (run !== s.run) return;
+      // A photo that won't load is passed over, the way it came.
+      if (!ok) return tries < 3 && l.length > 1 ? show(stepIndex(target, by, l.length), by, tries + 1) : undefined;
+      setAt(target);
+      setShown(uri);
+    }
+    setLive(t('cardPhotoCount', { n: target + 1, total: l.length }));
+    // Browsing: have the next photos ready the way the user is going.
+    for (let i = 1; i <= AHEAD; i++) {
+      const next = l[stepIndex(target, by * i, l.length)];
+      if (next && next !== s.cover) decode(next, s.sizes);
+    }
+  };
+
+  const flash = (n: Note) => {
+    setNote(n);
+    setLive(n === 'one' ? t('cardPhotoOnlyOne') : t('cardPhotoFailed'));
+    setTimeout(() => setNote((x) => (x === n ? undefined : x)), NOTE_MS);
+  };
+
+  const load = async (by: 1 | -1) => {
+    const s = state.current;
+    s.loading = true;
+    const slow = setTimeout(() => setBusy(by), SLOW_MS);
+    const page = pages.get(slot.id) ?? (await enqueue(async () => pages.get(slot.id) ?? (await fetchListingPage(slot.ctx.url, slot.id, slot.ctx.kind))));
+    clearTimeout(slow);
+    setBusy(undefined);
+    s.loading = false;
+    // A miss is not remembered, so the next press tries again.
+    if (!page) {
+      s.want = 0;
+      return flash('failed');
+    }
+    remember(slot.id, page);
+    const seq = cardSequence(page.gallery, picksRef.current, s.cover);
+    s.list = seq.list;
+    setList(seq.list);
+    const want = s.want;
+    s.want = 0;
+    s.target = seq.start;
+    if (seq.list.length < 2 && (seq.start >= 0 || !seq.list.length)) return flash('one');
+    if (want) show(stepIndex(seq.start, want, seq.list.length), want > 0 ? 1 : -1);
+  };
+
+  const step = (by: 1 | -1) => {
+    const s = state.current;
+    if (!s.list) {
+      s.want += by;
+      if (!s.loading) load(by);
+      return;
+    }
+    if (s.list.length < 2 && s.target >= 0) return flash('one');
+    show(stepIndex(s.target, by, s.list.length), by);
+  };
+
+  useEffect(() => {
+    steppers.set(slot.id, step);
+    const queued = waiting.get(slot.id);
+    if (queued) {
+      waiting.delete(slot.id);
+      step(queued);
+    }
+    return () => {
+      if (steppers.get(slot.id) === step) steppers.delete(slot.id);
+    };
+  });
+
+  // The user's hidden and pinned photos may change while browsing.
+  const picksKey = props.picks ? JSON.stringify([props.picks.pinned.map((p) => p.uri), props.picks.hidden]) : '';
+  useEffect(() => {
+    const page = pages.get(slot.id);
+    if (!list || !page) return;
+    const seq = cardSequence(page.gallery, props.picks, state.current.cover);
+    const cur = shown ?? state.current.cover;
+    const i = cur ? seq.list.indexOf(cur) : -1;
+    state.current.list = seq.list;
+    state.current.target = i;
+    setList(seq.list);
+    setAt(i);
+    if (shown && i < 0) setShown(undefined);
+  }, [picksKey]);
+
+  const many = !list || list.length > 1 || (list.length === 1 && at < 0);
+  const visible = (over || focused || props.keys) && many;
+  const press = (by: 1 | -1) => (e: MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    step(by);
+  };
+  const focusEvents = { onFocus: () => setFocused(true), onBlur: () => setFocused(false) };
+  // The arrow keys step too while an arrow has focus.
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    step(e.key === 'ArrowLeft' ? -1 : 1);
+  };
+  const place = slot.ctx.facts.address || slot.ctx.facts.title || '';
+  const label = (key: 'cardPhotoPrev' | 'cardPhotoNext') => (place ? `${t(key)}: ${place}` : t(key));
+  const srcset = shown ? srcsetFor(shown) : undefined;
+  return (
+    <div class={`bb-cp${visible ? ' bb-cp--on' : ''}`} onKeyDown={onKey}>
+      {srcset && <img class="bb-cp-img" srcset={srcset} sizes={state.current.sizes} decoding="sync" alt="" />}
+      {many && (
+        <>
+          <button type="button" class="bb-cp-btn bb-cp-prev" aria-label={label('cardPhotoPrev')} aria-busy={busy === -1 ? 'true' : undefined} onClick={press(-1)} {...focusEvents}>
+            {busy === -1 ? <LoaderCircle class="bb-cp-spin" aria-hidden="true" /> : <ChevronLeft aria-hidden="true" />}
+          </button>
+          <button type="button" class="bb-cp-btn bb-cp-next" aria-label={label('cardPhotoNext')} aria-busy={busy === 1 ? 'true' : undefined} onClick={press(1)} {...focusEvents}>
+            {busy === 1 ? <LoaderCircle class="bb-cp-spin" aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
+          </button>
+        </>
+      )}
+      {note ? (
+        <span class="bb-cp-count bb-cp-count--on" aria-hidden="true">
+          {note === 'one' ? t('cardPhotoOnlyOne') : t('cardPhotoFailed')}
+        </span>
+      ) : (
+        list && list.length > 1 && at >= 0 && (
+          <span class={`bb-cp-count${visible ? ' bb-cp-count--on' : ''}`} aria-hidden="true">
+            {t('cardPhotoCount', { n: at + 1, total: list.length })}
+          </span>
+        )
+      )}
+      <span class="bb-cp-live" role="status">
+        {live}
+      </span>
+    </div>
+  );
+});

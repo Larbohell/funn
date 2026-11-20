@@ -30,6 +30,51 @@ import { Peek } from './Peek';
 import { WatchAsk } from '../ui/WatchAsk';
 import { SkimKeys } from './SkimKeys';
 import { CardRelisted, useRelistedFor } from './Relisted';
+import { CardPhotos, stepCardPhoto } from './CardPhotos';
+
+/**
+ * The cards whose photo arrows are set up: each card the first time the
+ * pointer comes over it or focus moves into it, and the card the keys are on.
+ * Cards nobody goes near never get the extra root.
+ */
+function usePhotoMounts(slots: CardSlot[], focusId: string | undefined): [CardSlot, HTMLElement][] {
+  const [made, setMade] = useState<Map<CardSlot, HTMLElement>>(() => new Map());
+  const slotsRef = useRef(slots);
+  slotsRef.current = slots;
+  const ensure = (slot: CardSlot | undefined) => {
+    if (!slot) return;
+    setMade((m) => {
+      if (m.has(slot)) return m;
+      const mount = slot.photo();
+      if (!mount) return m;
+      return new Map(m).set(slot, mount);
+    });
+  };
+  useEffect(() => {
+    const byArticle = new Map(slots.map((s) => [s.article, s]));
+    const onEnter = (e: Event) => {
+      const article = (e.target as Element | null)?.closest?.('article');
+      const slot = article && byArticle.get(article as HTMLElement);
+      if (slot && !made.has(slot)) ensure(slot);
+    };
+    document.addEventListener('pointerover', onEnter, { capture: true, passive: true });
+    document.addEventListener('focusin', onEnter, true);
+    return () => {
+      document.removeEventListener('pointerover', onEnter, true);
+      document.removeEventListener('focusin', onEnter, true);
+    };
+  }, [slots, made]);
+  useEffect(() => ensure(slots.find((s) => s.id === focusId)), [focusId, slots]);
+  // Forget cards that have left the page.
+  useEffect(() => {
+    const here = new Set(slots);
+    setMade((m) => ([...m.keys()].every((s) => here.has(s)) ? m : new Map([...m].filter(([s]) => here.has(s)))));
+  }, [slots]);
+  return slots.flatMap((s) => {
+    const m = made.get(s);
+    return m && m.isConnected ? [[s, m] as [CardSlot, HTMLElement]] : [];
+  });
+}
 
 const roundUp = (n: number, step = 10) => Math.ceil(n / step) * step;
 
@@ -43,6 +88,8 @@ export interface CardSlot {
   ctx: ListingContext;
   article: HTMLElement;
   mount: HTMLElement;
+  /** The root for the photo arrows, made on first call; undefined when the card has no photo we can use. */
+  photo: () => HTMLElement | undefined;
 }
 
 type PopKind = 'tags' | 'note' | 'reason' | 'viewings' | 'unsave';
@@ -74,6 +121,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
   const relisted = useRelistedFor(props.slots, book);
   const [peekId, setPeekId] = useState<string>();
   const [focusId, setFocusId] = useState<string>();
+  const photos = usePhotoMounts(props.slots, focusId);
   const seenHere = useRef(new Set<string>());
   // The first home that goes into the book from this page asks whether to
   // keep an eye on saved homes (once; see WatchAsk).
@@ -266,6 +314,13 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
       return;
     }
     if (key === 'j') return (take(), release(e), move(1));
+    // Left and right step through the photos of the card the keys are on
+    // (an arrow with focus handles its own, see CardPhotos).
+    if ((key === 'ArrowLeft' || key === 'ArrowRight') && !e.shiftKey && !e.defaultPrevented && f) {
+      if (!p.slots.some((s) => s.id === f)) return;
+      take();
+      return stepCardPhoto(f, key === 'ArrowLeft' ? -1 : 1);
+    }
     if (key === 'k') return (take(), release(e), move(-1));
     if (key === '?') return (take(), saveSettings({ keysCardOpen: !p.settings.keysCardOpen }));
     // Undo is Cmd+Z (Mac) or Ctrl+Z, and plain Z too. Never inside a text
@@ -359,6 +414,9 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
           />,
           slot.mount,
         ),
+      )}
+      {photos.map(([slot, mount]) =>
+        createPortal(<CardPhotos key={slot.id} slot={slot} picks={book.get(slot.id)?.photos} keys={focusId === slot.id} />, mount),
       )}
       {createPortal(
         <>

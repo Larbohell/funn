@@ -20,18 +20,8 @@ import type { CardSlot } from './Cards';
 import { freeBand, watchAds } from './ads';
 import { finnTopInset, watchTopInset } from './finnChrome';
 import { Panel } from './Panel';
+import { enqueue, pages, remember } from './pages';
 
-/** Pages read in this tab, so going back and forth with J and K does not read them again. */
-const pages = new Map<string, ListingPage | null>();
-/** Kept to the most recent homes, so a long evening of browsing doesn't pile up memory. */
-const MAX_PAGES = 100;
-function remember(id: string, page: ListingPage | null) {
-  pages.delete(id);
-  pages.set(id, page);
-  if (pages.size > MAX_PAGES) pages.delete(pages.keys().next().value!);
-}
-/** One read at a time. */
-let queue: Promise<unknown> = Promise.resolve();
 /** Wait this long after the user lands on a home, so holding J does not read every page it passes. */
 const SETTLE_MS = 350;
 
@@ -67,14 +57,14 @@ export function Peek(props: { slot: CardSlot; around: CardSlot[]; settings: Sett
     }
     const slowTimer = setTimeout(() => alive && setSlow(true), SLOW_MS);
     const timer = setTimeout(() => {
-      queue = queue.then(async () => {
+      enqueue(async () => {
         if (!alive) return;
-        const got = (await fetchListingPage(slot.ctx.url, slot.id, slot.ctx.kind)) ?? null;
+        // The photo arrows on the card may have read it meanwhile.
+        const got = pages.has(slot.id) ? pages.get(slot.id)! : ((await fetchListingPage(slot.ctx.url, slot.id, slot.ctx.kind)) ?? null);
         remember(slot.id, got);
         if (got) recordFacts(slot.id, got.facts, true);
         if (alive) setPage(got);
-      });
-      queue.then(() => alive && ahead());
+      }).then(() => alive && ahead());
     }, SETTLE_MS);
     return () => {
       alive = false;
@@ -124,7 +114,7 @@ export function Peek(props: { slot: CardSlot; around: CardSlot[]; settings: Sett
 function readAhead(around: CardSlot[], stop: AbortSignal) {
   for (const s of around.slice(0, 2)) {
     if (pages.has(s.id)) continue;
-    queue = queue.then(async () => {
+    enqueue(async () => {
       if (stop.aborted || pages.has(s.id)) return;
       const got = await fetchListingPage(s.ctx.url, s.id, s.ctx.kind, { signal: stop });
       // A miss is not remembered, so landing on the home tries again.

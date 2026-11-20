@@ -29,6 +29,7 @@ export function SkimKeys(props: { open: boolean; seen: number; total: number; tr
   const rows: [preact.ComponentChildren, string][] = [
     [<><kbd>J</kbd><kbd>K</kbd></>, t('skimNext')],
     [<kbd>{t('skimSpace')}</kbd>, t('skimLook')],
+    [<><kbd aria-label={t('keyLeft')}>←</kbd><kbd aria-label={t('keyRight')}>→</kbd></>, t('skimPhotos')],
     [<kbd>O</kbd>, t('skimOpen')],
     [<kbd>L</kbd>, t('skimSave')],
     [<kbd>X</kbd>, t('skimRuleOut')],

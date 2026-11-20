@@ -84,3 +84,33 @@ const fold = (s: string) =>
     .normalize('NFD')
     // Drop accents but keep the ring of å (a letter of its own in Norwegian).
     .replace(/[\u0300-\u0309\u030b-\u036f]/g, '');
+
+/**
+ * The photos to step through on a search card, in the order the user sees
+ * them in the gallery: their pinned photos first, then Finn's photos, then
+ * the floor plans, leaving out every photo they hid. `start` is where the
+ * photo the card shows now sits in that list, or -1 when it isn't in it (the
+ * user hid Finn's cover photo): the first step forward then goes to the first
+ * photo, and back to the last.
+ */
+export function cardSequence(gallery: Gallery, picks: { pinned: { uri: string }[]; hidden: string[] } | undefined, cover: string | undefined): { list: string[]; start: number } {
+  const hidden = new Set(picks?.hidden ?? []);
+  const known = new Set([...gallery.photos, ...gallery.floorPlans].map((p) => p.uri));
+  const list: string[] = [];
+  const add = (uri: string) => {
+    if (!hidden.has(uri) && !list.includes(uri)) list.push(uri);
+  };
+  for (const p of picks?.pinned ?? []) if (known.has(p.uri)) add(p.uri);
+  for (const p of gallery.photos) add(p.uri);
+  for (const p of gallery.floorPlans) add(p.uri);
+  const key = cover ? photoKey(cover) : undefined;
+  return { list, start: key ? list.indexOf(key) : -1 };
+}
+
+/** Where `by` steps from `at` lands in a list of `n`, going round at the ends. */
+export function stepIndex(at: number, by: number, n: number): number {
+  if (n <= 0) return -1;
+  // From outside the list (-1), forward lands on the first and back on the last.
+  if (at < 0) return by > 0 ? (by - 1) % n : (((n + by) % n) + n) % n;
+  return (((at + by) % n) + n) % n;
+}

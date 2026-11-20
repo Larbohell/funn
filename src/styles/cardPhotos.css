@@ -1,0 +1,107 @@
+/* Photo arrows inside a search card's photo (CardPhotos.tsx). A root of its
+   own with only these rules: it fills Finn's photo box and lets every click
+   through except on the arrows. White discs like Finn's own heart button, so
+   they read as part of the photo in light and dark alike. */
+.bb-cp {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+.bb-cp-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+.bb-cp-btn {
+  position: absolute;
+  top: 50%;
+  width: 36px;
+  height: 36px;
+  margin-top: -18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+  color: #1f2a2e;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), 0 2px 10px rgba(0, 0, 0, 0.16);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease, background-color 0.14s ease;
+}
+.bb-cp-prev {
+  left: 12px;
+}
+.bb-cp-next {
+  right: 12px;
+}
+.bb-cp-btn svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.25;
+}
+.bb-cp--on .bb-cp-btn,
+.bb-cp-btn:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+.bb-cp-btn:hover {
+  background: #fff;
+}
+.bb-cp-btn:active {
+  background: #f1ede4;
+}
+.bb-cp-btn:focus-visible {
+  outline: 2.5px solid #1f2a2e;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.9);
+}
+.bb-cp-count {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: rgba(20, 24, 26, 0.66);
+  color: #fff;
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  transition: opacity 0.14s ease;
+}
+.bb-cp-count--on {
+  opacity: 1;
+}
+.bb-cp-spin {
+  animation: bb-cp-spin 0.9s linear infinite;
+}
+@keyframes bb-cp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bb-cp-btn,
+  .bb-cp-count {
+    transition: none;
+  }
+  .bb-cp-spin {
+    animation-duration: 2.4s;
+  }
+}
+.bb-cp-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
