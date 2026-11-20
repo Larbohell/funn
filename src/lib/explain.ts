@@ -92,6 +92,14 @@ const NOTES = {
     'Lånet kan være høyst 90 % av prisen, og fellesgjelden regnes med. Du trenger altså 10 % selv, pluss omkostningene.',
     'The loan can be at most 90 % of the price, shared debt included. So you need 10 % yourself, plus the purchase costs.',
   ],
+  grossIncome: [
+    'Lønn og annen fast inntekt i året, før skatt. Det står på lønnsslippen eller i skattemeldingen. Banken bruker dette tallet for å sette lånegrensen.',
+    'Salary and other regular income per year, before tax. It’s on your payslip or tax return. Banks use this figure to set how much you can borrow.',
+  ],
+  otherDebt: [
+    'Gjeld du har fra før: studielån, billån, forbrukslån, og hele rammen på kredittkort, også om du ikke bruker den. Banken trekker dette fra lånegrensen.',
+    'Debt you already have: student loan, car loan, consumer loans, and the full limit on credit cards, even unused. Banks take this off how much you can borrow.',
+  ],
 } satisfies Record<string, Pair>;
 
 export type ExplainKey = keyof typeof NOTES;

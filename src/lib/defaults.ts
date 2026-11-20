@@ -11,6 +11,8 @@ export const DEFAULT_SETTINGS: Settings = {
   buyExtrasMonthly: 2_000,
   rentExtrasMonthly: 1_200,
   incomeMonthly: 0,
+  grossIncomeYearly: 0,
+  otherDebt: 0,
   rejectedInResults: 'collapse',
   showCardCost: true,
   autoCheck: true,

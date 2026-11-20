@@ -205,6 +205,16 @@ await dash.waitForTimeout(300);
 check('book: guide can be skipped, and stays skipped', (await dash.locator('.bb-guide').count()) === 0 && (await store()).settings?.guideDone === true);
 await dash.locator('.bb-set-row .bb-whatis').first().click();
 check('book: "Hva er dette?" opens a note', (await dash.locator('.bb-set-row .bb-explain').innerText().catch(() => '')).includes('BSU'));
+// What can you afford: fill in gross income, read the answer and the Finn link.
+await dash.locator('.bb-afford button.bb-editable').first().click();
+await dash.waitForTimeout(200);
+await dash.keyboard.press('Control+A');
+await dash.keyboard.type('700000');
+await dash.keyboard.press('Enter');
+await dash.waitForTimeout(300);
+check('book: afford answer appears from income', (await dash.locator('.bb-afford-answer').innerText().catch(() => '')).includes('totalpris opptil'), await dash.locator('.bb-afford-answer').innerText().catch(() => 'none'));
+check('book: afford links to Finn with a total price limit', /price_collective_to=\d+/.test((await dash.locator('.bb-afford a[href*="finn.no"]').getAttribute('href').catch(() => '')) ?? ''));
+check('book: afford cites the rules', (await dash.locator('.bb-afford a[href*="lovdata.no"]').count()) === 1);
 check('book: no standalone rate field', (await dash.locator('.bb-set-list', { hasText: 'Nedbetaling' }).count()) === 0);
 const addOffer = async (bank, rate, years = '') => {
   const f = dash.locator('.bb-offer-form input');

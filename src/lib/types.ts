@@ -157,6 +157,10 @@ export interface Settings {
   rentExtrasMonthly: number;
   /** Net monthly income, used to show cost as a share of income. 0 = off. */
   incomeMonthly: number;
+  /** Gross yearly income (before tax), for the lending ceiling. 0 = unknown. */
+  grossIncomeYearly: number;
+  /** Debt besides the new home loan: student loan, car loan, credit card limits. */
+  otherDebt: number;
   /** How rejected listings appear in search results. */
   rejectedInResults: 'collapse' | 'hide';
   /** Show the estimated monthly cost on search result cards. */

@@ -261,6 +261,8 @@ export function sanitizeSettings(raw: unknown): Settings {
     buyExtrasMonthly: num(s.buyExtrasMonthly, 0) ?? d.buyExtrasMonthly,
     rentExtrasMonthly: num(s.rentExtrasMonthly, 0) ?? d.rentExtrasMonthly,
     incomeMonthly: num(s.incomeMonthly, 0) ?? d.incomeMonthly,
+    grossIncomeYearly: num(s.grossIncomeYearly, 0) ?? d.grossIncomeYearly,
+    otherDebt: num(s.otherDebt, 0) ?? d.otherDebt,
     rejectedInResults: oneOf(s.rejectedInResults, ['collapse', 'hide'] as const) ?? d.rejectedInResults,
     showCardCost: bool(s.showCardCost, d.showCardCost),
     autoCheck: bool(s.autoCheck, d.autoCheck),
