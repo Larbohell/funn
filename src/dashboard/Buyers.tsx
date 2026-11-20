@@ -23,11 +23,14 @@ export function Buyers({ settings }: { settings: Settings }) {
   const hh = household(settings);
   const share = myShare(settings);
 
+  // Income is only asked for when it decides who pays what.
+  const byIncome = settings.payBy === 'income' || settings.rentPayBy === 'income';
   const rows: [NumField, string, string?][] = [
     ['equity', pick(['Egenkapital', 'Equity'])],
-    ['incomeMonthly', pick(['Utbetalt i måneden', 'Paid each month']), pick(['etter skatt, valgfritt', 'after tax, optional'])],
+    ...(byIncome ? [['incomeMonthly', pick(['Utbetalt i måneden', 'Paid each month']), pick(['etter skatt', 'after tax'])] as [NumField, string, string]] : []),
   ];
-  const fmt = (n: number) => (n ? kr(n) : '–');
+  // Nothing entered shows as a blank line to fill in.
+  const fmt = (n: number) => (n ? kr(n) : '');
 
   return (
     <section class="bb-buyers" aria-labelledby="bb-buyers-h">

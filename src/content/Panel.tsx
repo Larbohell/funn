@@ -1,8 +1,9 @@
 import { BookOpen, Landmark, ChevronRight, DraftingCompass, ExternalLink, FileText, Images, Info, PanelRightClose, TriangleAlert, TrendingDown, TrendingUp, Undo2, X } from 'lucide-preact';
+import { Fragment } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { finnTopInset, watchTopInset } from './finnChrome';
 import { BRAND } from '../brand';
-import { monthlyCost, pricePerSqm } from '../lib/cost';
+import { monthlyCost, pricePerSqm, type BuyCost } from '../lib/cost';
 import { amount, date, kr, placeLine, sqm, weekdayTime } from '../lib/format';
 import { t, type StringKey } from '../lib/i18n';
 import { saveSettings, type ListingContext } from '../lib/store';
@@ -28,6 +29,8 @@ import { useListing } from '../ui/state';
 import { useTravel } from '../ui/travel';
 import { TravelLines } from '../ui/TravelLines';
 import { equityTip } from '../ui/equityTip';
+import { afterTaxTip } from '../ui/afterTaxTip';
+import { TIP } from '../ui/tips';
 import { CostNotes } from './CostNotes';
 import { Relisted } from './Relisted';
 
@@ -334,16 +337,21 @@ export function Panel({ ctx, settings, gallery, peek }: { ctx: ListingContext; s
               </p>
               <p class="bb-sum-sub bb-num">
                 {[
-                  cost.kind === 'buy'
-                    ? t('afterTaxShort', { amount: kr(cost.monthlyAfterTax, { round: 10 }) })
-                    : cost.deposit > 0
-                      ? t('depositLine', { amount: kr(cost.deposit) })
-                      : null,
+                  cost.kind === 'buy' ? (
+                    <AfterTax cost={cost} together={settings.together} />
+                  ) : cost.deposit > 0 ? (
+                    t('depositLine', { amount: kr(cost.deposit) })
+                  ) : null,
                   facts.area != null ? sqm(facts.area) : null,
                   ppsqm != null ? `${kr(ppsqm, { round: ctx.kind === 'rent' ? 1 : 100 })}/m²` : null,
                 ]
                   .filter(Boolean)
-                  .join(' · ')}
+                  .map((part, i) => (
+                    <Fragment key={i}>
+                      {i > 0 && ' · '}
+                      {part}
+                    </Fragment>
+                  ))}
               </p>
               {split && (
                 <p class="bb-sum-split bb-num">
@@ -621,3 +629,13 @@ function Fact({ label, value }: { label: string; value: string }) {
   );
 }
 
+/** "X kr etter rentefradrag", with the sums behind it in a hover note. */
+function AfterTax({ cost, together }: { cost: BuyCost; together: boolean }) {
+  const tip = afterTaxTip(cost, together);
+  const has = !!tip[TIP];
+  return (
+    <span class={has ? 'bb-tip-dotted' : undefined} tabIndex={has ? 0 : undefined} {...tip}>
+      {t('afterTaxShort', { amount: kr(cost.monthlyAfterTax, { round: 10 }) })}
+    </span>
+  );
+}

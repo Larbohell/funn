@@ -13,8 +13,8 @@ import { Guide } from './Guide';
 import { Offers } from './Offers';
 
 /**
- * Your own numbers: what you bring to the purchase, your budget and income,
- * and the loan offers you have. All of it feeds the monthly cost of every
+ * Your own numbers: what you bring to the purchase, your budget and the loan
+ * offers you have. All of it feeds the monthly cost of every
  * home, so it lives together and apart from the extension's settings.
  */
 export function Money({ book, settings }: { book: Map<string, TrackedListing>; settings: Settings }) {
@@ -52,16 +52,11 @@ export function Money({ book, settings }: { book: Map<string, TrackedListing>; s
                 <Editable label={t('equity')} value={settings.equity} format={(n) => kr(n)} onSave={(n) => n != null && set({ equity: n })} />
               )}
             </Row>
-            {!settings.together && (
-              <Row label={t('income')} hint={t('incomeHint')} k="income" x={x}>
-                <Editable label={t('income')} value={settings.incomeMonthly} format={(n) => (n ? kr(n) : t('none'))} onSave={(n) => set({ incomeMonthly: n ?? 0 })} />
-              </Row>
-            )}
             <Row label={pick(['Budsjett i måneden', 'Monthly budget'])} hint={pick(['det meste du vil bruke på boligen', 'the most you want to spend on the home'])} k="budget" x={x}>
               <Editable
                 label={pick(['Budsjett i måneden', 'Monthly budget'])}
                 value={settings.budgetMonthly}
-                format={(n) => (n ? kr(n) : pick(['Ikke satt', 'Not set']))}
+                format={(n) => (n ? kr(n) : '')}
                 onSave={(n) => set({ budgetMonthly: n ?? 0 })}
               />
             </Row>

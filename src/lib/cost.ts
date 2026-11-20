@@ -102,7 +102,6 @@ export interface BuyCost {
   taxDeduction: number;
   /** Monthly total after the tax deduction (first month). */
   monthlyAfterTax: number;
-  incomeShare?: number;
   /** True when we lack a price or a loan offer, so the numbers mean nothing. */
   incomplete: boolean;
   /** What is missing: the home's price, or a loan offer to take rate and fee from. */
@@ -121,7 +120,6 @@ export interface RentCost {
   /** Paid before moving in: deposit plus the first month. */
   upfront: number;
   depositMonths?: number;
-  incomeShare?: number;
   incomplete: boolean;
 }
 
@@ -129,14 +127,13 @@ export type MonthlyCost = BuyCost | RentCost;
 
 type CostSettings = Pick<
   Settings,
-  'equity' | 'loan' | 'household' | 'incomeMonthly'
+  'equity' | 'loan' | 'household'
 >;
 
 type Part = { amount: number; source: CostSource };
 
 /** Household totals when buying together, else the single buyer's own. */
 const equityOf = (s: CostSettings) => s.household?.equity ?? s.equity;
-const incomeOf = (s: CostSettings) => s.household?.incomeMonthly ?? s.incomeMonthly;
 
 const isNum = (v: number | undefined): v is number => v != null && Number.isFinite(v);
 
@@ -284,7 +281,6 @@ export function buyCost(facts: ListingFacts, o: CostOverrides, s: CostSettings):
     sharedInterest,
     taxDeduction,
     monthlyAfterTax: monthly - taxDeduction,
-    incomeShare: incomeOf(s) > 0 ? monthly / incomeOf(s) : undefined,
     incomplete: !!missing,
     missing,
     loanTerms: terms,
@@ -304,7 +300,6 @@ export function rentCost(facts: ListingFacts, o: CostOverrides, s: CostSettings)
     monthly,
     upfront: deposit.amount + rent.amount,
     depositMonths: rent.amount > 0 && deposit.amount > 0 ? deposit.amount / rent.amount : undefined,
-    incomeShare: incomeOf(s) > 0 ? monthly / incomeOf(s) : undefined,
     incomplete: rent.amount <= 0,
   };
 }

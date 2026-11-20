@@ -10,6 +10,8 @@ import { splitMonthly } from '../lib/finance';
 import { meLabel, partnerLabel } from './names';
 import { ExplainNote, useExplain, WhatIs, type Explainer } from './Explain';
 import { why, type ExplainKey } from '../lib/explain';
+import { afterTaxTip } from './afterTaxTip';
+import { TIP } from './tips';
 
 const SOURCE_KEY: Record<CostSource, StringKey> = {
   finn: 'sourceFinn',
@@ -27,8 +29,10 @@ function Line(props: { label: string; hint?: ComponentChildren; k?: ExplainKey; 
         {props.k && props.x && <WhatIs k={props.k} label={props.label} x={props.x} />}
         {props.hint && <small>{props.hint}</small>}
       </span>
-      <span class="bb-l-dots" aria-hidden="true" />
-      <span class="bb-l-value">{props.children}</span>
+      <span class="bb-l-fill">
+        <span class="bb-l-dots" aria-hidden="true" />
+        <span class="bb-l-value">{props.children}</span>
+      </span>
       {props.k && props.x && <ExplainNote k={props.k} x={props.x} why={props.why} class="bb-l-explain" />}
     </>
   );
@@ -73,7 +77,8 @@ function municipalHint({ fees, estateTax }: MunicipalParts): string | undefined 
 
 /** Sources only matter when they are not Finn's own numbers. */
 const hint = (source: CostSource, extra?: string) => {
-  const parts = [extra, source !== 'finn' ? t(SOURCE_KEY[source]) : undefined].filter(Boolean);
+  // A missing figure already reads "mangler" itself, so the hint doesn't repeat it.
+  const parts = [extra, source !== 'finn' && source !== 'missing' ? t(SOURCE_KEY[source]) : undefined].filter(Boolean);
   return parts.length ? parts.join(' · ') : undefined;
 };
 
@@ -101,9 +106,7 @@ function BuyLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'bu
             // Both buyers' equity; each person's part is edited in Finances.
             `−${amount(s.household?.equity ?? s.equity)}`
           ) : (
-            <>
-              −<Editable label={t('equity')} value={s.equity} onSave={(n) => n != null && onSettings({ equity: n })} />
-            </>
+            <Editable label={t('equity')} value={s.equity} format={(n) => `−${amount(n)}`} onSave={(n) => n != null && onSettings({ equity: n })} />
           )}
         </Line>
         <Line label={t('loan')}>{amount(c.loan)}</Line>
@@ -144,19 +147,18 @@ function BuyLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'bu
           <span class="bb-l-total-value">{c.incomplete ? '–' : kr(c.monthly, { round: 10 })}</span>
         </div>
         <div class="bb-l-after">
-          <span data-bb-tip={t('afterTaxHint')}>
+          <span>
             {t('afterTax')}
             <WhatIs k="afterTax" label={t('afterTax')} x={x} />
           </span>
-          <span class="bb-num">{c.incomplete ? '–' : kr(c.monthlyAfterTax, { round: 10 })}</span>
+          {c.incomplete ? (
+            <span class="bb-num">–</span>
+          ) : (
+            <AfterTaxFigure cost={c} together={s.together} />
+          )}
         </div>
         <ExplainNote k="afterTax" x={x} why={c.incomplete ? undefined : why.afterTax(c, s.together)} class="bb-l-explain" />
         {!c.incomplete && <SplitLine settings={props.settings} monthly={c.monthly} kind="buy" />}
-        {c.incomeShare != null && !c.incomplete && (
-          <div class="bb-l-after">
-            <span>{t(props.settings.together ? 'incomeShareTogether' : 'incomeShare', { pct: pct(c.incomeShare * 100, 0) })}</span>
-          </div>
-        )}
       </div>
       {!c.incomplete &&
         (c.equityShortfall > 0 ? (
@@ -196,11 +198,6 @@ function RentLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'r
           <span class="bb-l-total-value">{c.incomplete ? '–' : kr(c.monthly, { round: 10 })}</span>
         </div>
         {!c.incomplete && <SplitLine settings={props.settings} monthly={c.monthly} kind="rent" />}
-        {c.incomeShare != null && !c.incomplete && (
-          <div class="bb-l-after">
-            <span>{t(props.settings.together ? 'incomeShareTogether' : 'incomeShare', { pct: pct(c.incomeShare * 100, 0) })}</span>
-          </div>
-        )}
         <Sub>{t('movingIn')}</Sub>
         <Line label={t('deposit')} hint={c.depositMonths ? t('depositMonths', { n: amount(c.depositMonths, c.depositMonths % 1 ? 1 : 0) }) : hint(c.depositSource)}>
           <Editable label={t('deposit')} value={c.deposit} source={c.depositSource} onSave={(n) => onOverride({ deposit: n })} />
@@ -216,5 +213,16 @@ function RentLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'r
         </p>
       )}
     </div>
+  );
+}
+
+/** The after-tax total, with the sums behind it in a hover note. */
+function AfterTaxFigure({ cost, together }: { cost: Extract<MonthlyCost, { kind: 'buy' }>; together: boolean }) {
+  const tip = afterTaxTip(cost, together);
+  const has = !!tip[TIP];
+  return (
+    <span class={`bb-num${has ? ' bb-tip-dotted' : ''}`} tabIndex={has ? 0 : undefined} {...tip}>
+      {kr(cost.monthlyAfterTax, { round: 10 })}
+    </span>
   );
 }

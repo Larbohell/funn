@@ -20,19 +20,22 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
   const { settings, offers } = props;
   const hasOffer = offers.offers.length > 0;
   // Fixed when the guide opens, so adding an offer mid-way doesn't shift the steps.
-  const [steps] = useState(() => (['equity', 'offer', 'income'] as const).filter((s) => s !== 'offer' || !hasOffer));
+  const [steps] = useState(() => (['equity', 'offer'] as const).filter((s) => s !== 'offer' || !hasOffer));
   const [i, setI] = useState(0);
   const [equity, setEquity] = useState('');
   const [bank, setBank] = useState('');
   const [rate, setRate] = useState('');
   const [years, setYears] = useState('');
-  const [income, setIncome] = useState(settings.incomeMonthly ? amount(settings.incomeMonthly) : '');
   const step = steps[i];
   const last = i === steps.length - 1;
 
   const L = {
     estimate: pick(['Mitt anslag', 'My estimate']),
-    title: pick([`${cap(countWord(steps.length))} spørsmål, så regner vi riktig`, `${cap(countWord(steps.length))} questions, and the numbers add up`]),
+    // "Spørsmål" is neuter: one is "ett", not "én".
+    title:
+      steps.length === 1
+        ? pick(['Ett spørsmål, så regner vi riktig', 'One question, and the numbers add up'])
+        : pick([`${cap(countWord(steps.length))} spørsmål, så regner vi riktig`, `${cap(countWord(steps.length))} questions, and the numbers add up`]),
     of: pick([`${i + 1} av ${steps.length}`, `${i + 1} of ${steps.length}`]),
     skip: pick(['Hopp over', 'Skip']),
     back: pick(['Tilbake', 'Back']),
@@ -62,10 +65,6 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
           selected: cur.selected ?? id,
         });
       }
-    }
-    if (step === 'income') {
-      const n = parseInput(income);
-      await saveSettings({ incomeMonthly: n != null && n > 0 ? n : 0 });
     }
   };
 
@@ -105,11 +104,6 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
               <Input label={pick(['Rente, %', 'Rate, %'])} value={rate} set={setRate} placeholder="5,0" decimals={2} />
               <Input label={pick(['År å betale ned', 'Years to repay'])} value={years} set={setYears} placeholder={String(DEFAULT_YEARS)} />
             </div>
-          </Q>
-        )}
-        {step === 'income' && (
-          <Q q={pick(['Hva får du utbetalt i måneden?', 'What are you paid each month?'])} note={`${explain('income')} ${pick(['Du kan la det stå tomt.', 'You can leave it empty.'])}`}>
-            <Input label={pick(['kr etter skatt', 'NOK after tax'])} value={income} set={setIncome} />
           </Q>
         )}
         <div class="bb-guide-nav">

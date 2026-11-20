@@ -33,6 +33,7 @@ import { compareOffers, splitMonthly } from '../src/lib/finance';
 import { limitMark } from '../src/lib/fit';
 import { sharedCostCovers } from '../src/lib/finn/shared-costs';
 import { why } from '../src/lib/explain';
+import { afterTaxTip } from '../src/ui/afterTaxTip';
 import { setLocale } from '../src/lib/i18n';
 import { annuityPayment, effectiveRate, firstMonthSplit, totalCostOfCredit } from '../src/lib/loan';
 import type { ListingFacts, LoanOffer, Settings } from '../src/lib/types';
@@ -278,6 +279,21 @@ describe('a co-op flat with shared debt, worked by hand', () => {
     expect(note).toContain('22 % av 7 013 kr i renter og termingebyr og 11 375 kr i renter på fellesgjelden');
     expect(why.afterTax(c, true)).toContain('skatten deres');
     expect(why.afterTax({ ...c, taxDeduction: 0 })).toBeUndefined();
+  });
+  it('shows the first month behind "etter rentefradrag" in sums that add up to the line', () => {
+    setLocale('nb');
+    const tip = afterTaxTip(c, false);
+    expect(tip['data-bb-tip']).toContain('22 % av rentene og termingebyret tilbake i lavere skatt');
+    expect(tip['data-bb-tip']).toContain('første måned');
+    // 27 995.77 a month, 18 387.88 deductible, 4 045.33 back: shown as 28 000 − 4 050 = 23 950.
+    expect(tip['data-bb-tip-rows'].replace(/\u00a0/g, ' ').split('\n')).toEqual([
+      'I måneden\t28 000 kr',
+      'Av dette renter og termingebyr\t18 390 kr',
+      'Tilbake i lavere skatt\t−4 050 kr',
+      '=Etter rentefradrag\t23 950 kr',
+    ]);
+    expect(afterTaxTip(c, true)['data-bb-tip']).toMatch(/^Dere får/);
+    expect(afterTaxTip({ ...c, taxDeduction: 0 }, false)).toEqual({});
   });
 });
 

@@ -1708,12 +1708,6 @@ tr:hover .bb-row-acts,
   flex-basis: 100%;
 }
 
-/* A figure with a note behind it: a faint dotted line under the number. */
-.bb-tip-dotted {
-  text-decoration: underline dotted var(--rule-strong);
-  text-underline-offset: 3px;
-  cursor: help;
-}
 
 /* Loan offers: the chosen one is a filled mark in its own column, its row on
    a light paper wash. Native radios, so arrow keys move between offers. */

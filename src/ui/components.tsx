@@ -239,21 +239,26 @@ export function Editable(props: {
     );
   }
   const missing = props.source === 'missing';
+  // A format that returns '' means nothing is entered yet: a blank line to fill in.
+  const shown = missing ? t('sourceMissing') : fmt(props.value);
   return (
     <button
       type="button"
       class="bb-editable"
       data-source={props.source}
+      data-empty={shown ? undefined : ''}
       data-bb-label={props.label}
       onClick={() => {
-        const start = missing ? '' : formatTyping(amount(props.value, props.digits ?? 0), 0, numStyle(props.digits ?? 0)).text;
+        const start = missing || !shown ? '' : formatTyping(amount(props.value, props.digits ?? 0), 0, numStyle(props.digits ?? 0)).text;
         initial.current = start;
         setText(start);
         setEditing(true);
       }}
     >
-      <span class="bb-sr">{props.label}: </span>
-      {missing ? t('sourceMissing') : fmt(props.value)}
+      <span class="bb-sr">
+        {props.label}: {shown ? '' : t('notSet')}
+      </span>
+      {shown}
     </button>
   );
 }

@@ -19,7 +19,6 @@ const STRINGS = {
   perMonth: ['/mnd.', '/mo'],
   months: ['mnd.', 'months'],
   years: ['år', 'years'],
-  none: ['Ingen', 'None'],
   yes: ['Ja', 'Yes'],
   no: ['Nei', 'No'],
   buy: ['Kjøp', 'Buy'],
@@ -94,11 +93,19 @@ const STRINGS = {
   municipalInShared: ['i felleskostnadene', 'in the shared costs'],
   municipalEstateTaxInShared: ['eiendomsskatt i felleskostnadene', 'property tax in the shared costs'],
   afterTax: ['Etter rentefradrag', 'After interest deduction'],
-  afterTaxHint: ['22 % av renter og termingebyr, første måned', '22 % of interest and loan fees, first month'],
-  incomeShare: ['{pct} av inntekten din', '{pct} of your income'],
+  afterTaxTipText: [
+    'Du får 22 % av rentene og termingebyret tilbake i lavere skatt. Hele beløpet går likevel fra kontoen hver måned. Tallene gjelder første måned, da er fradraget størst.',
+    'You get 22 % of the interest and loan fee back as lower tax. The full amount still leaves your account each month. These are the first month’s figures, when the deduction is largest.',
+  ],
+  afterTaxTipTextTogether: [
+    'Dere får 22 % av rentene og termingebyret tilbake i lavere skatt. Hele beløpet går likevel fra kontoen hver måned. Tallene gjelder første måned, da er fradraget størst.',
+    'You get 22 % of the interest and loan fee back as lower tax. The full amount still leaves your account each month. These are the first month’s figures, when the deduction is largest.',
+  ],
+  afterTaxTipMonthly: ['I måneden', 'Each month'],
+  afterTaxTipInterest: ['Av dette renter og termingebyr', 'Of which interest and loan fee'],
+  afterTaxTipBack: ['Tilbake i lavere skatt', 'Back as lower tax'],
   equityShort: ['Du mangler {amount} i egenkapital', 'You are {amount} short on equity'],
   equityOk: ['Egenkapitalen din holder', 'Your equity covers it'],
-  incomeShareTogether: ['{pct} av inntekten deres', '{pct} of your income'],
   equityShortTogether: ['Dere mangler {amount} i egenkapital', 'You are {amount} short on equity'],
   equityOkTogether: ['Egenkapitalen deres holder', 'Your equity covers it'],
   equityTogether: ['Egenkapital, sammen', 'Equity, together'],
@@ -116,6 +123,8 @@ const STRINGS = {
   sourceEstimate: ['vårt anslag', 'our estimate'],
   sourceDefault: ['standard', 'default'],
   sourceMissing: ['mangler', 'missing'],
+  // Read out for a field nothing has been entered in yet; on screen it is a blank line.
+  notSet: ['ikke satt', 'not set'],
   missingPrice: ['Annonsen mangler pris. Fyll inn det du regner med å betale.', 'The listing has no price. Fill in what you expect to pay.'],
   missingRent: ['Annonsen mangler husleie. Fyll inn beløpet.', 'The listing has no rent. Fill it in.'],
 
@@ -363,8 +372,6 @@ const STRINGS = {
     'Det du selv legger i kjøpet, og hva du har å rutte med. Renten, nedbetalingstiden og termingebyret kommer fra lånetilbudet du har valgt.',
     'What you bring to the purchase, and what you have to live on. Interest, repayment period and loan fee come from the loan offer you chose.',
   ],
-  income: ['Netto inntekt per måned', 'Net income per month'],
-  incomeHint: ['Valgfritt. Viser hvor stor del av inntekten boligen tar.', 'Optional. Shows how much of your income the home takes.'],
   yourData: ['Dataene dine', 'Your data'],
   yourDataHint: [
     'Alt ligger bare i denne nettleseren. Ta en sikkerhetskopi før du bytter maskin.',

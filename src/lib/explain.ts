@@ -16,10 +16,6 @@ const NOTES = {
     'Pengene du selv legger i kjøpet: sparepenger, BSU og det familien eventuelt gir deg. Banken vil at du har minst 10 % av prisen selv, og omkostningene kommer i tillegg. En gave teller som egenkapital, et lån fra familien teller som gjeld.',
     'The money you put into the purchase yourself: savings, BSU and anything family gives you. Banks want at least 10 % of the price from you, with purchase costs on top. A gift counts as equity; a loan from family counts as debt.',
   ],
-  income: [
-    'Det du får utbetalt hver måned, etter skatt. Vi bruker det bare til å vise hvor stor del av inntekten boligen tar.',
-    'What you are paid each month, after tax. It is only used to show how much of your income the home would take.',
-  ],
   loanAmount: [
     'Beløpet som står på lånetilbudet eller finansieringsbeviset ditt. Med egenkapitalen din blir det det du kan kjøpe for, og boliger med høyere totalpris får et merke i søket. Tilbudene sammenlignes også på dette beløpet.',
     'The amount on your loan offer or financing certificate. Together with your equity it’s what you can buy for, and homes with a higher total price get a mark in the search. The offers are compared on this amount too.',

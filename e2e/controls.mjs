@@ -200,11 +200,13 @@ await dash.waitForLoadState('domcontentloaded');
 await dash.waitForTimeout(800);
 check('panel: nudge opens Finances', dash.url().includes('#money'), dash.url());
 check('book: first visit to Finances opens the guide', (await dash.locator('.bb-guide').count()) === 1);
+check('book: the guide asks two questions, none about income', (await dash.locator('.bb-guide-count').innerText().catch(() => '')) === '1 av 2' && !(await dash.locator('.bb-guide').innerText()).includes('utbetalt'));
 await dash.locator('.bb-guide-top button').click();
 await dash.waitForTimeout(300);
 check('book: guide can be skipped, and stays skipped', (await dash.locator('.bb-guide').count()) === 0 && (await store()).settings?.guideDone === true);
 await dash.locator('.bb-set-row .bb-whatis').first().click();
 check('book: "Hva er dette?" opens a note', (await dash.locator('.bb-set-row .bb-explain').innerText().catch(() => '')).includes('BSU'));
+check('book: no net income in Finances', (await dash.locator('.bb-set-row', { hasText: 'inntekt' }).count()) === 0 && !(await dash.locator('main').innerText()).includes('av inntekten'));
 // The purchase calculator is gone; what the bank lends lives on the offers.
 check('book: no separate purchase calculator', (await dash.locator('.bb-afford').count()) === 0 && !(await dash.locator('main').innerText()).includes('Hva kan du kjøpe for'));
 const borrow = dash.locator('.bb-loan-amount');
@@ -219,7 +221,11 @@ check('book: what the bank lends is saved', (await store()).offers?.amount === 4
 // Buying together: switch it on and give the other buyer some equity.
 await dash.locator('input[name="together"]').nth(1).check();
 await dash.waitForTimeout(300);
-await dash.locator('.bb-people tbody tr').first().locator('button.bb-editable').nth(1).click();
+const partnerEquity = dash.locator('.bb-people tbody tr').first().locator('button.bb-editable').nth(1);
+const blankBox = await partnerEquity.boundingBox();
+check('book: an amount not entered yet is a blank line to fill in', (await partnerEquity.getAttribute('data-empty')) === '' && blankBox?.width > 40 && !/[–\d]/.test(await partnerEquity.evaluate((el) => el.lastChild?.nodeType === 3 ? el.lastChild.textContent : '')), JSON.stringify(blankBox));
+check('book: together, income is not asked for when the split is by ownership', (await dash.locator('.bb-people tbody tr').count()) === 1);
+await partnerEquity.click();
 await dash.waitForTimeout(200);
 await dash.keyboard.press('Control+A');
 await dash.keyboard.type('300000');
@@ -227,6 +233,10 @@ await dash.keyboard.press('Enter');
 await dash.waitForTimeout(300);
 check('book: buying together stores the other buyer', await until(async () => { const st = (await store()).settings; return st?.together === true && st.partner?.equity === 300000; }));
 check('book: together, equity shows the sum', (await dash.locator('.bb-people tbody tr').first().locator('.bb-people-sum').innerText()).replace(/\s/g, '') === String(500000 + 300000));
+await dash.locator('input[name="payBy"]').nth(1).check();
+check('book: splitting by income asks what each of you is paid', await until(async () => (await dash.locator('.bb-people tbody tr', { hasText: 'Utbetalt i måneden' }).count()) === 1, 2000));
+await dash.locator('input[name="payBy"]').nth(0).check();
+check('book: back to ownership, the income row goes away', await until(async () => (await dash.locator('.bb-people tbody tr').count()) === 1, 2000));
 check('book: no standalone rate field', (await dash.locator('.bb-set-list', { hasText: 'Nedbetaling' }).count()) === 0);
 const addOffer = async (bank, rate, years = '') => {
   const f = dash.locator('.bb-offer-form input');
@@ -243,6 +253,9 @@ check('book: lone offer shows as chosen', (await dash.locator('.bb-offer-table i
 await page.bringToFront();
 check('panel: cost shows once there is an offer', await until(async () => (await P('.bb-sum-amount').count()) === 1, 3000));
 check('panel: ledger names the offer', await until(async () => (await P('.bb-ledger').innerText()).includes('Anslag · 4,90'), 3000));
+const taxNote = P('.bb-sum-sub .bb-tip-dotted');
+check('panel: "etter rentefradrag" has a note with your numbers', /22 %/.test((await taxNote.getAttribute('data-bb-tip').catch(() => '')) || '') && /Tilbake i lavere skatt\t−[\d\s\u00a0]+kr/.test((await taxNote.getAttribute('data-bb-tip-rows').catch(() => '')) || ''));
+check('panel: the ledger has no share of income', !/av inntekten/.test(await P('.bb-ledger').innerText()));
 check('panel: together, the monthly cost is split per person', await until(async () => /Du .*· Den andre/.test(await P('.bb-sum-split').innerText().catch(() => '')), 3000));
 await P('.bb-ledger .bb-whatis').first().click();
 check('panel: "Hva er dette?" opens a note in the ledger', await until(async () => (await P('.bb-ledger .bb-explain').count()) === 1));
@@ -295,6 +308,7 @@ await dash.bringToFront();
 await dash.goto(dash.url().replace(/#.*$/, '#money'));
 await dash.waitForTimeout(500);
 check('book: monthly budget field in Finances', (await dash.locator('.bb-set-row', { hasText: 'Budsjett i måneden' }).count()) === 1);
+check('book: no budget yet shows the same blank line', (await dash.locator('.bb-set-row', { hasText: 'Budsjett i måneden' }).locator('button.bb-editable').getAttribute('data-empty')) === '' && !(await dash.locator('main').innerText()).includes('Ikke satt'));
 const setS = (p) => sw.evaluate(async (p) => { const { settings } = await chrome.storage.local.get('settings'); await chrome.storage.local.set({ settings: { ...settings, ...p } }); }, p);
 const setO = (p) => sw.evaluate(async (p) => { const { offers } = await chrome.storage.local.get('offers'); await chrome.storage.local.set({ offers: { ...offers, ...p } }); }, p);
 await setO({ amount: 0 });

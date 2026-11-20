@@ -222,7 +222,7 @@ export interface Settings {
   theme: 'system' | 'light' | 'dark';
   /** Egenkapital available, kr. */
   equity: number;
-  /** Net monthly income, used to show cost as a share of income. 0 = off. */
+  /** Net monthly income. Only used to split the monthly cost by income when buying or renting together. 0 = not set. */
   incomeMonthly: number;
   /** Most you want to pay a month for a home, all in. 0 = not set. */
   budgetMonthly: number;
