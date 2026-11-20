@@ -354,6 +354,10 @@ const STRINGS = {
   bulkStruckOne: ['Du valgte bort én bolig', 'You ruled out one home'],
   bulkRestoredOne: ['Du tok tilbake én bolig', 'You brought back one home'],
   bulkRemovedOne: ['Fjernet én bolig fra boken', 'Removed one home from your book'],
+  compareTooMany: [
+    'Du har valgt {nw} boliger, men Sammenlign viser opptil fem om gangen. Fjern noen fra valget i Boliger, så stiller vi resten opp side om side her.',
+    'You picked {nw} homes, but Compare shows up to five at a time. Unpick a few in Homes and the rest line up side by side here.',
+  ],
   compareEmpty: [
     'Huk av 2–5 boliger i listen, så stiller vi dem opp side om side her.',
     'Tick 2–5 homes in the list and they line up side by side here.',

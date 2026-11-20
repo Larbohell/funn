@@ -144,7 +144,7 @@ export function App() {
         {onHomes && <Homes book={book} settings={settings} kind={kind} selected={selected} setSelected={setSelected} mode={route.view === 'viewings' ? 'viewings' : 'list'} />}
         {route.view === 'map' && <MapView book={book} settings={settings} kind={kind} />}
         {route.view === 'compare' && (
-          <Compare book={book} settings={settings} ids={route.ids.length ? route.ids : selected.length <= 5 ? selected : []} kind={kind} />
+          <Compare book={book} settings={settings} ids={route.ids.length ? route.ids : selected.length <= 5 ? selected : []} tooMany={route.ids.length ? 0 : selected.length > 5 ? selected.length : 0} kind={kind} />
         )}
         {route.view === 'money' && <Money book={book} settings={settings} />}
         {route.view === 'settings' && <SettingsView book={book} settings={settings} />}

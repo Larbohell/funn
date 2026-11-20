@@ -36,7 +36,7 @@ interface RowDef {
   delta?: boolean;
 }
 
-export function Compare(props: { book: Map<string, TrackedListing>; settings: Settings; ids: string[]; kind: ListingKind }) {
+export function Compare(props: { book: Map<string, TrackedListing>; settings: Settings; ids: string[]; kind: ListingKind; /** How many homes are picked in Boliger, when that's more than five. */ tooMany?: number }) {
   const { settings } = props;
   const cols: Col[] = props.ids
     .map((id) => props.book.get(id))
@@ -49,7 +49,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
     return (
       <section class="bb-empty">
         <h2 class="bb-serif">{t('compare')}</h2>
-        <p>{t('compareEmpty')}</p>
+        <p>{props.tooMany ? t('compareTooMany', { n: props.tooMany }) : t('compareEmpty')}</p>
         <p>
           <a class="bb-btn bb-btn--primary" href="#homes">
             {t('backToHomes')}

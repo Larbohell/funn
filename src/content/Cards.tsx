@@ -209,7 +209,18 @@ function CardBar(props: {
     return (
       <div class="bb-card bb-card--struck" onClick={stop}>
         {/* Still a way in: a struck home may deserve a second look. */}
-        <a class="bb-card-struck-title bb-struck" href={slot.ctx.url} data-bb-tip-title={t('struckOn', { date: date(listing.rejected.at) })} data-bb-tip={t('tipStruckLink')}>
+        <a
+          class="bb-card-struck-title bb-struck"
+          href={slot.ctx.url}
+          onClick={(e) => {
+            // Go to the listing ourselves: Finn's own handlers on the card
+            // (favourite, login, router) must not get to swallow this click.
+            if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            e.stopPropagation();
+            location.assign(slot.ctx.url);
+          }}
+          data-bb-tip-title={t('struckOn', { date: date(listing.rejected.at) })} data-bb-tip={t('tipStruckLink')}>
           {listing.facts.title ?? slot.ctx.facts.title ?? listing.facts.address ?? slot.id}
         </a>
         <span class="bb-card-struck-meta">
