@@ -787,13 +787,40 @@ tr:hover .bb-row-acts,
   font-family: var(--serif);
 }
 
-.bb-cmp-head {
+.bb-cmp .bb-cmp-photos > * {
   position: relative;
+  vertical-align: top;
+  padding: 0 12px;
+  border-bottom: 0;
+}
+
+/* The address row sticks to the top of the window while the table scrolls.
+   Collapsed table borders don't travel with sticky cells, so the rule under
+   it is drawn as an inset shadow instead. */
+.bb-cmp-wrap {
+  /* Clip instead of scroll: a scroll box would hold the sticky row back. The
+     table is fixed-layout at 100% width, so it never needs to scroll sideways. */
+  overflow-x: clip;
+}
+
+.bb-cmp-heads > * {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--paper);
+  border-bottom: 0 !important;
+  box-shadow: inset 0 -1px 0 var(--ink-2);
+}
+
+.bb-cmp-head {
   text-align: left;
   vertical-align: top;
-  padding: 0 12px 12px;
-  border-bottom: 1px solid var(--ink-2);
+  padding: 8px 12px 12px;
   font-weight: 400;
+}
+
+.bb-cmp-heads .bb-cmp-label {
+  padding: 0;
 }
 
 .bb-cmp-img {
@@ -835,7 +862,7 @@ tr:hover .bb-row-acts,
   opacity: 0;
 }
 
-.bb-cmp-head:hover .bb-cmp-x,
+.bb-cmp-photo:hover .bb-cmp-x,
 .bb-cmp-x:focus-visible {
   opacity: 1;
 }

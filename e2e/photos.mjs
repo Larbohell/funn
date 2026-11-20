@@ -223,7 +223,7 @@ check('compare: TG3 row', (await tgRow.count()) === 1);
 check('compare: TG3 count for the first home', (await tgRow.locator('td').first().innerText()).trim() === String(tg3), await tgRow.locator('td').first().innerText().catch(() => ''));
 const planRow = dash.locator('tr.bb-cmp-plans-row');
 check('compare: floor plans side by side', (await planRow.count()) === 1 && (await planRow.locator('td').nth(1).locator('.bb-cmp-plan').count()) === secondPlans);
-const head = await dash.locator('.bb-cmp-head img').first().getAttribute('src');
+const head = await dash.locator('.bb-cmp-photo img').first().getAttribute('src');
 check('compare: pinned photo heads the column', keyOf(head ?? '') === u6, head);
 check('compare: prospectus row', (await dash.locator('tr', { has: dash.locator('th', { hasText: 'Salgsoppgave' }) }).locator('a.bb-prospectus-link').count()) >= 1);
 await planRow.evaluate((el) => el.scrollIntoView({ block: 'center' }));
