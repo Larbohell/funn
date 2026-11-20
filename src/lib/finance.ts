@@ -5,6 +5,7 @@
  * fine) instead of inventing a rate.
  */
 import { DEFAULT_BORROW, DEFAULT_YEARS } from './defaults';
+import { annuityPayment, effectiveRate, totalCostOfCredit } from './loan';
 import type { Household, LoanOffer, LoanTerms, OffersState, Settings } from './types';
 
 export function activeOffer(state: OffersState | undefined): LoanOffer | undefined {
@@ -58,19 +59,63 @@ export interface SplitPart {
   amount: number;
 }
 
-/** How a monthly amount splits between the two buyers, or undefined when buying alone. */
+/**
+ * How a monthly amount splits between the two buyers, or undefined when
+ * buying alone. Both parts are rounded to `step` and always add up to the
+ * total rounded the same way, so the parts match the total shown above them.
+ */
 export function splitMonthly(
   s: Settings,
   monthly: number,
   names: { me: string; partner: string },
   kind: 'buy' | 'rent' = 'buy',
+  step = 1,
 ): [SplitPart, SplitPart] | undefined {
   if (!s.together) return undefined;
-  const mine = Math.round(monthly * myShare(s, kind));
+  const round = (n: number) => Math.round(n / step) * step;
+  const mine = round(monthly * myShare(s, kind));
   return [
     { name: s.myName || names.me, amount: mine },
-    { name: s.partner.name || names.partner, amount: Math.round(monthly) - mine },
+    { name: s.partner.name || names.partner, amount: round(monthly) - mine },
   ];
+}
+
+export interface OfferRow {
+  o: LoanOffer;
+  /** Interest, repayment and termingebyr each month. */
+  monthly: number;
+  eff: number;
+  /** Interest and fees over the whole term. */
+  total: number;
+  /** The cheapest offer, when there are two or more. */
+  best: boolean;
+  /** How much more it costs over the loan than the best one, when both run over the same years; else 0. */
+  more: number;
+}
+
+/**
+ * The offers side by side for one loan amount, cheapest first. The lowest
+ * effective rate is the cheapest loan: it counts every fee, and unlike the
+ * cost over the loan it doesn't favour a shorter term (fewer years means
+ * less interest in kroner, not a cheaper loan). Kroner are compared only
+ * between offers over the same number of years.
+ */
+export function compareOffers(amount: number, offers: LoanOffer[]): OfferRow[] {
+  const rows = offers
+    .map((o) => ({
+      o,
+      monthly: annuityPayment(amount, o.ratePct, o.years) + o.feeMonthly,
+      eff: effectiveRate(amount, o.ratePct, o.years, o.feeMonthly, o.setupFee),
+      total: totalCostOfCredit(amount, o.ratePct, o.years, o.feeMonthly, o.setupFee),
+      best: false,
+      more: 0,
+    }))
+    .sort((a, b) => a.eff - b.eff || a.total - b.total);
+  const best = rows.length > 1 ? rows[0] : undefined;
+  if (!best) return rows;
+  best.best = true;
+  for (const r of rows) if (r !== best && r.o.years === best.o.years) r.more = Math.max(0, Math.round(r.total - best.total));
+  return rows;
 }
 
 export const newOfferId = () => Math.random().toString(36).slice(2, 10);

@@ -13,7 +13,7 @@ import type { ListingFacts, ListingKind, ListingStatus, Viewing } from '../types
 import { parseCondition } from './condition';
 import { galleryFromRoute, MAX_FLOOR_PLANS, type Gallery } from './media';
 import { extractLoaderData, findKey } from './stream';
-import { costNotes, descriptionFromAd } from './shared-costs';
+import { costNotes, descriptionFromAd, sharedCostCovers } from './shared-costs';
 
 type Json = Record<string, any>;
 
@@ -132,6 +132,10 @@ export function factsFromAdJson(ad: Json, meta: Json | undefined, kind: ListingK
       municipalFeesYearly: num(price.municipalFees),
       estateTaxYearly: num(price.estateTax),
     });
+    // Apartments often list the yearly municipal fees although the shared costs already pay them.
+    const covers = sharedCostCovers(str(ad.sharedCost?.includesUnsafe));
+    if (covers.municipal !== undefined) facts.municipalInShared = covers.municipal;
+    if (covers.estateTax !== undefined) facts.estateTaxInShared = covers.estateTax;
   } else {
     Object.assign(facts, {
       rentMonthly: num(price.monthly) ?? num(price.monthlyRent) ?? num(price.rent) ?? num(price.suggestion),

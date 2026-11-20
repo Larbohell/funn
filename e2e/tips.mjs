@@ -129,7 +129,7 @@ check('search page: no title tooltips left in our UI', (await titlesLeft()).leng
 
 // ---------------- Listing panel ----------------
 await go('https://www.finn.no/realestate/homes/ad.html?finnkode=481331672');
-const book = ui.loc('.bb-panel button[aria-label="Åpne boken"]');
+const book = ui.loc('.bb-panel button[aria-label="Åpne oversikten"]');
 await book.hover();
 await page.waitForTimeout(700);
 n = await finnNote();
@@ -206,7 +206,7 @@ dash.on('pageerror', (e) => errors.push(e.message));
 const id = new URL(sw.url()).host;
 await dash.goto(`chrome-extension://${id}/dashboard.html#homes`);
 await dash.waitForTimeout(1200);
-const rm = dash.locator('button[aria-label="Fjern fra boken"]').first();
+const rm = dash.locator('button[aria-label="Fjern"]').first();
 await rm.hover();
 await dash.waitForTimeout(700);
 const note = dash.locator('.bb-tip.is-on');

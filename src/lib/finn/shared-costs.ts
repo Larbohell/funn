@@ -278,3 +278,38 @@ export function costNotes(text: string, now = new Date()): CostNote[] {
   }
   return [...(interest ? [interest] : []), ...rises.slice(0, 2), ...works.slice(0, 2)].slice(0, 4);
 }
+
+/** What the shared costs pay for, of the yearly bills Finn lists apart. */
+export interface SharedCostCovers {
+  /** The felleskostnader include the kommunale avgifter. */
+  municipal?: boolean;
+  /** The felleskostnader include the eiendomsskatt. */
+  estateTax?: boolean;
+}
+
+const MUNICIPAL = w(String.raw`\bkommunale?\s+(avg|avgifter|gebyr|gebyrer|utgifter)\b`);
+const ESTATE_TAX = w(String.raw`eiendomsskatt`);
+/** A clause that puts the bill outside the shared costs: billed apart, on top, paid by each owner, or not included. */
+const OUTSIDE = w(
+  String.raw`\b(ikke|utenom|separat\w*|tillegg|faktureres|fakturert|direkte|selv|den enkelte|hver enkelt|eier betaler|prognose|ekskl|eksklusiv\w*)\b`,
+);
+/** A yearly amount on its own ("Kommunale avgifter: kr 7 274 per år") is a bill of its own, unless the clause says it is included. */
+const YEARLY = w(String.raw`\b(pr\.?|per)\s+år\b|\bårlig|\bi året\b`);
+const INCLUDED = w(String.raw`\b(inkl\w*|inngår|dekker|dekkes|omfatter|består av|herunder|blant annet|bl\.a)\b`);
+
+/**
+ * Whether the listing's "Felleskostnader inkluderer" text says the shared
+ * costs already pay the kommunale avgifter or the eiendomsskatt. Finn often
+ * lists those yearly amounts for apartments whose shared costs cover them, and
+ * adding both would count them twice. The text is what the shared costs
+ * include, so a mention counts as covered unless its clause says otherwise
+ * ("faktureres separat", "kommer i tillegg", "Prognose for kommunale avgifter
+ * er kr 7 274"). Nothing is decided without the text.
+ */
+export function sharedCostCovers(html: string | undefined): SharedCostCovers {
+  if (!html || !html.trim()) return {};
+  const clauses = sentences(htmlToText(html)).flatMap((s) => s.split(/,?\s+(?:men|unntatt|bortsett fra|med unntak av)\s+/i));
+  const covered = (item: RegExp) =>
+    clauses.some((c) => item.test(c) && !OUTSIDE.test(c) && (!YEARLY.test(c) || INCLUDED.test(c)));
+  return { municipal: covered(MUNICIPAL), estateTax: covered(ESTATE_TAX) };
+}

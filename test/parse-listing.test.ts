@@ -26,6 +26,9 @@ describe('parseListing on a home for sale', () => {
     expect(facts.sharedAssets).toBe(2_804);
     expect(facts.municipalFeesYearly).toBe(20_127);
     expect(facts.estateTaxYearly).toBe(4_828);
+    // Its shared costs (snow clearing, upkeep, management) pay neither.
+    expect(facts.municipalInShared).toBe(false);
+    expect(facts.estateTaxInShared).toBe(false);
   });
 
   it('reads the home itself', () => {

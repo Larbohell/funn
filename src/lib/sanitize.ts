@@ -249,6 +249,8 @@ export function sanitizeFacts(raw: unknown): ListingFacts {
   const vs = viewings(f.viewings);
   if (vs) out.viewings = vs;
   if (typeof f.petsAllowed === 'boolean') out.petsAllowed = f.petsAllowed;
+  if (typeof f.municipalInShared === 'boolean') out.municipalInShared = f.municipalInShared;
+  if (typeof f.estateTaxInShared === 'boolean') out.estateTaxInShared = f.estateTaxInShared;
   const status = oneOf(f.status, STATUSES);
   if (status) out.status = status;
   const plans = photoList(f.floorPlans, MAX_FLOOR_PLANS);

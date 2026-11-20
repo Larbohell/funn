@@ -1,6 +1,6 @@
 import { CircleCheck, TriangleAlert } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
-import { monthlyCost, type CostSource, type MonthlyCost } from '../lib/cost';
+import { MAX_DEPOSIT_MONTHS, monthlyCost, type CostSource, type MonthlyCost, type MunicipalParts } from '../lib/cost';
 import { amount, kr, pct } from '../lib/format';
 import { t, type StringKey } from '../lib/i18n';
 import type { CostOverrides, ListingFacts, ListingKind, Settings } from '../lib/types';
@@ -38,11 +38,11 @@ const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trim
 
 /** "Du 9 840 · Kari 7 210" under the total, when buying together. */
 function SplitLine({ settings, monthly, kind }: { settings: Settings; monthly: number; kind: 'buy' | 'rent' }) {
-  const parts = splitMonthly(settings, monthly, { me: meLabel(), partner: partnerLabel() }, kind);
+  const parts = splitMonthly(settings, monthly, { me: meLabel(), partner: partnerLabel() }, kind, 10);
   if (!parts) return null;
   return (
     <div class="bb-l-after">
-      <span>{parts.map((p) => `${p.name} ${kr(p.amount, { round: 10 })}`).join(' · ')}</span>
+      <span>{parts.map((p) => `${p.name} ${kr(p.amount)}`).join(' · ')}</span>
     </div>
   );
 }
@@ -58,6 +58,17 @@ export interface LedgerProps {
   settings: Settings;
   onOverride: (patch: Partial<CostOverrides>) => void;
   onSettings: (patch: Partial<Settings>) => void;
+}
+
+/**
+ * What the municipal line holds: the property tax too, or only that, or
+ * nothing because the listing says the shared costs already pay it.
+ */
+function municipalHint({ fees, estateTax }: MunicipalParts): string | undefined {
+  if (fees === 'shared') return t(estateTax === 'own' ? 'municipalOnlyEstateTax' : 'municipalInShared');
+  if (estateTax === 'shared') return t('municipalEstateTaxInShared');
+  if (estateTax === 'own') return t(fees === 'own' ? 'municipalWithEstateTax' : 'municipalOnlyEstateTax');
+  return undefined;
 }
 
 /** Sources only matter when they are not Finn's own numbers. */
@@ -125,7 +136,7 @@ function BuyLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'bu
         <Line k="sharedCost" x={x} label={t('sharedCost')} hint={hint(c.shared.source)}>
           <Editable label={t('sharedCost')} value={c.shared.amount} source={c.shared.source} onSave={(n) => onOverride({ sharedCostMonthly: n })} />
         </Line>
-        <Line k="municipal" x={x} label={t('municipal')} hint={hint(c.municipal.source, t('municipalHint'))}>
+        <Line k="municipal" x={x} label={t('municipal')} hint={hint(c.municipal.source, municipalHint(c.municipalParts))}>
           <Editable label={t('municipal')} value={c.municipal.amount} source={c.municipal.source} onSave={(n) => onOverride({ municipalMonthly: n })} />
         </Line>
         <div class="bb-l-total">
@@ -139,7 +150,7 @@ function BuyLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'bu
           </span>
           <span class="bb-num">{c.incomplete ? '–' : kr(c.monthlyAfterTax, { round: 10 })}</span>
         </div>
-        <ExplainNote k="afterTax" x={x} class="bb-l-explain" />
+        <ExplainNote k="afterTax" x={x} why={c.incomplete ? undefined : why.afterTax(c, s.together)} class="bb-l-explain" />
         {!c.incomplete && <SplitLine settings={props.settings} monthly={c.monthly} kind="buy" />}
         {c.incomeShare != null && !c.incomplete && (
           <div class="bb-l-after">
@@ -198,7 +209,7 @@ function RentLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'r
           {amount(c.upfront)}
         </Line>
       </div>
-      {c.depositMonths != null && c.depositMonths > 6 && (
+      {c.depositMonths != null && c.depositMonths > MAX_DEPOSIT_MONTHS && (
         <p class="bb-callout bb-callout--warn">
           <TriangleAlert aria-hidden="true" />
           <span>{t('depositTooHigh')}</span>

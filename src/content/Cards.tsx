@@ -81,6 +81,8 @@ function usePhotoMounts(slots: CardSlot[], focusId: string | undefined): [CardSl
 }
 
 const roundUp = (n: number, step = 10) => Math.ceil(n / step) * step;
+/** A rough amount for a tooltip, never below the real one: to 1 000 kr under 100 000, else to 10 000. */
+const roughUp = (n: number) => roundUp(n, n < 100_000 ? 1_000 : 10_000);
 
 /** Kept for the whole tab, so the picks survive Finn's in-page moves between result pages. */
 let keptPicks: Pick[] = [];
@@ -608,17 +610,22 @@ const CardBar = memo(function CardBar(props: {
   const firstLine = listing?.note.trim().split('\n')[0];
   const viewings = upcoming(facts.viewings);
   const anyInCalendar = !!listing && viewings.some((v) => isInCalendar(listing, v));
-  const budgetWhy = pick([`Over budsjettet ditt på ${kr(settings.budgetMonthly)} i måneden`, `Over your budget of ${kr(settings.budgetMonthly)} a month`]);
+  // Buying together, the budget, the loan and the equity are both buyers'.
+  const we = settings.together;
+  const budgetWhy = pick([`Over budsjettet ${we ? 'deres' : 'ditt'} på ${kr(settings.budgetMonthly)} i måneden`, `Over your budget of ${kr(settings.budgetMonthly)} a month`]);
   const limitWhy = mark?.kind !== 'limit' && mark?.kind !== 'equity'
     ? ''
     : mark.kind === 'limit'
       ? settings.canBorrowSet
-        ? pick([`Totalprisen er ${kr(roundUp(mark.over, 10_000))} over det banken låner deg pluss egenkapitalen din`, `The total price is ${kr(roundUp(mark.over, 10_000))} above what the bank lends you plus your equity`])
-        : pick([
-            `Totalprisen er ${kr(roundUp(mark.over, 10_000))} over ${kr(settings.canBorrow ?? 0)} i lån pluss egenkapitalen din. Lånet er bare et eksempel: skriv inn hva banken låner deg under Økonomi.`,
-            `The total price is ${kr(roundUp(mark.over, 10_000))} above a ${kr(settings.canBorrow ?? 0)} loan plus your equity. That loan is only an example: enter what the bank lends you under Finances.`,
+        ? pick([
+            `Totalprisen er ${kr(roughUp(mark.over))} over det banken låner ${we ? 'dere' : 'deg'} pluss egenkapitalen ${we ? 'deres' : 'din'}`,
+            `The total price is ${kr(roughUp(mark.over))} above what the bank lends you plus your equity`,
           ])
-      : pick([`Du trenger trolig ${kr(roundUp(mark.over, 10_000))} mer i egenkapital`, `You likely need ${kr(roundUp(mark.over, 10_000))} more in equity`]);
+        : pick([
+            `Totalprisen er ${kr(roughUp(mark.over))} over ${kr(settings.canBorrow ?? 0)} i lån pluss egenkapitalen ${we ? 'deres' : 'din'}. Lånet er bare et eksempel: skriv inn hva banken låner ${we ? 'dere' : 'deg'} under Økonomi.`,
+            `The total price is ${kr(roughUp(mark.over))} above a ${kr(settings.canBorrow ?? 0)} loan plus your equity. That loan is only an example: enter what the bank lends you under Finances.`,
+          ])
+      : pick([`${we ? 'Dere' : 'Du'} trenger trolig ${kr(roughUp(mark.over))} mer i egenkapital`, `You likely need ${kr(roughUp(mark.over))} more in equity`]);
 
   return (
     <div class="bb-card" onClick={stop}>
@@ -745,13 +752,15 @@ function BudgetScale({ monthly, budget }: { monthly: number; budget: number }) {
   const max = budget * 1.4;
   const pct = Math.min(1, monthly / max) * 100;
   const over = monthly > budget;
+  // Room left, rounded down so it is never more than there really is.
+  const under = Math.floor((budget - monthly) / 100) * 100;
   return (
     <span class="bb-scale-wrap" data-bb-tip={t('tipBudgetScale', { amount: kr(budget) })}>
       <span class={`bb-scale${over ? ' bb-scale--over' : ''}`} aria-hidden="true">
         <i style={{ width: `${pct}%` }} />
         <b style={{ left: `${(budget / max) * 100}%` }} />
       </span>
-      {!over && <span class="bb-card-under bb-num">{t('fitUnder', { amount: amount(roundUp(budget - monthly, 100)) })}</span>}
+      {under >= 100 && <span class="bb-card-under bb-num">{t('fitUnder', { amount: amount(under) })}</span>}
     </span>
   );
 }

@@ -155,7 +155,7 @@ export function Panel({ ctx, settings, gallery, peek }: { ctx: ListingContext; s
   const trend = listing ? priceTrend(listing) : undefined;
   const place = placeLine(facts.localArea, facts.city);
   const needsOffer = cost.kind === 'buy' && cost.missing === 'offer';
-  const split = cost.incomplete ? undefined : splitMonthly(settings, cost.monthly, { me: meLabel(), partner: partnerLabel() }, cost.kind);
+  const split = cost.incomplete ? undefined : splitMonthly(settings, cost.monthly, { me: meLabel(), partner: partnerLabel() }, cost.kind, 10);
   const ledgerOpen = settings.ledgerOpen || (cost.incomplete && !needsOffer);
 
   const pinned = listing?.photos?.pinned ?? [];
@@ -347,11 +347,11 @@ export function Panel({ ctx, settings, gallery, peek }: { ctx: ListingContext; s
               </p>
               {split && (
                 <p class="bb-sum-split bb-num">
-                  {split.map((p) => `${p.name} ${kr(p.amount, { round: 10 })}`).join(' · ')}
+                  {split.map((p) => `${p.name} ${kr(p.amount)}`).join(' · ')}
                 </p>
               )}
               {cost.kind === 'buy' && cost.equityShortfall > 0 && (
-                <p class="bb-callout bb-callout--warn bb-equity-short" tabIndex={0} {...equityTip(cost, facts.sharedDebt, settings.together)}>
+                <p class="bb-callout bb-callout--warn bb-equity-short" tabIndex={0} {...equityTip(cost, settings.together)}>
                   <TriangleAlert aria-hidden="true" />
                   <span>{t(settings.together ? 'equityShortTogether' : 'equityShort', { amount: kr(cost.equityShortfall) })}</span>
                   <Info class="bb-equity-info" aria-hidden="true" />

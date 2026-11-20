@@ -297,7 +297,7 @@ await page.evaluate(() => scrollTo(0, 0));
 await page.waitForTimeout(600);
 const picked = await ui.loc('.bb-tray-name a', { host: OVER }).count();
 const tabP = ctx.waitForEvent('page', { timeout: 6000 }).catch(() => null);
-await ui.loc('.bb-tray button', { host: OVER, hasText: 'Åpne i boken' }).click();
+await ui.loc('.bb-tray button', { host: OVER, hasText: 'Åpne i oversikten' }).click();
 const tab = await tabP;
 await page.waitForTimeout(800);
 check('Open in the book goes to Compare', !!tab && /#compare=\d+,\d+,\d+/.test(tab.url()), tab?.url());
