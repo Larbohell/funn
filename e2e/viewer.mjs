@@ -161,8 +161,8 @@ if (await D(`[data-bb-plan-item="${LISTING}"] .bb-photo-open`).count()) {
 } else console.log('skip viewings: the listing has no upcoming viewing');
 await dash.goto(`chrome-extension://${extId}/dashboard.html#compare=${LISTING},${SECOND}`);
 await dash.waitForTimeout(1500);
-if (await D('.bb-cmp-head .bb-photo-open').count()) {
-  await D('.bb-cmp-head .bb-photo-open').first().click();
+if (await D('.bb-cmp-photo .bb-photo-open').count()) {
+  await D('.bb-cmp-photo .bb-photo-open').first().click();
   await bookViewer('compare');
 } else console.log('skip compare: no column picture');
 // Hiding the picture a home shows: the book switches to the first photo still kept.

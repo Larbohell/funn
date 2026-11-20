@@ -29,8 +29,8 @@ const NOTES = {
     'What you are paid each month, after tax. It is only used to show how much of your income the home would take.',
   ],
   loanAmount: [
-    'Lånet tilbudene sammenlignes på. Vi foreslår et typisk lån blant boligene du følger, men du kan skrive inn ditt eget.',
-    'The loan the offers are compared on. We suggest a typical loan among the homes you follow, but you can type your own.',
+    'Beløpet som står på lånetilbudet eller finansieringsbeviset ditt. Med egenkapitalen din blir det det du kan kjøpe for, og boliger som koster mer får et merke i søket. Tilbudene sammenlignes også på dette beløpet.',
+    'The amount on your loan offer or financing certificate. Together with your equity it’s what you can buy for, and homes that cost more get a mark in the search. The offers are compared on this amount too.',
   ],
   nominalRate: [
     'Renten banken oppgir, per år. Den viser hva selve lånet koster, uten gebyrene.',
@@ -91,14 +91,6 @@ const NOTES = {
   equityNeeded: [
     'Lånet kan være høyst 90 % av prisen, og fellesgjelden regnes med. Du trenger altså 10 % selv, pluss omkostningene.',
     'The loan can be at most 90 % of the price, shared debt included. So you need 10 % yourself, plus the purchase costs.',
-  ],
-  grossIncome: [
-    'Lønn og annen fast inntekt i året, før skatt. Det står på lønnsslippen eller i skattemeldingen. Banken bruker dette tallet for å sette lånegrensen.',
-    'Salary and other regular income per year, before tax. It’s on your payslip or tax return. Banks use this figure to set how much you can borrow.',
-  ],
-  otherDebt: [
-    'Gjeld du har fra før: studielån, billån, forbrukslån, og hele rammen på kredittkort, også om du ikke bruker den. Banken trekker dette fra lånegrensen.',
-    'Debt you already have: student loan, car loan, consumer loans, and the full limit on credit cards, even unused. Banks take this off how much you can borrow.',
   ],
   budget: [
     'Det høyeste du vil bruke på boligen hver måned, alt regnet med: lån, felleskostnader, kommunale avgifter og strøm. For leie: husleie og strøm.',

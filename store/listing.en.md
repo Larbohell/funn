@@ -20,7 +20,7 @@ IN SEARCH RESULTS
 Save homes for later, tag them, write notes, rule them out or add the viewing to your calendar straight from the cards. Cards show the monthly cost and add one small mark when a home costs more than you can buy for, is over your budget, has dropped in price since you followed it, or was opened before. Homes you ruled out fold into a thin line in later searches, or disappear if you prefer, with undo everywhere.
 
 FINANCES IN PLAIN LANGUAGE
-Answer a few simple questions about savings, income and loans, step by step. Every term, from equity to effective rate to shared debt, has a short explanation right next to it. Boligbok works out roughly what banks will lend you under the Norwegian lending rules, and what you can then buy for. Buying or renting together? Enter both people's numbers and choose how you split the monthly cost.
+Answer a few simple questions about savings, budget and loans, step by step. Every term, from equity to effective rate to shared debt, has a short explanation right next to it. Enter what the bank lends you, and Boligbok knows what you can buy for and compares your loan offers. Buying or renting together? Enter both people's numbers and choose how you split the monthly cost.
 
 LOAN OFFERS
 Enter the offers from your banks and see the effective rate and what each loan costs over its whole term. A link to Finansportalen, run by the Norwegian Consumer Council, helps you find more.
@@ -43,4 +43,4 @@ No account, no server, no tracking. Everything is stored in your browser. Only i
 Available in Norwegian (bokmål) and English. Boligbok is not affiliated with FINN.no.
 
 **New in 1.1.0**
-A viewing plan and "add to calendar" everywhere. Finances step by step, with explanations and what you can afford. Buying or renting together. Marks on search cards. Your own photo picks, floor plans in Compare and the condition report. A link to Finansportalen. Warnings about interest-only shared debt and rising shared costs. Relisted homes keep your notes. Map and travel time.
+A viewing plan and "add to calendar" everywhere. Finances step by step, with explanations. Buying or renting together. Marks on search cards. Your own photo picks, floor plans in Compare and the condition report. A link to Finansportalen. Warnings about interest-only shared debt and rising shared costs. Relisted homes keep your notes. Map and travel time.

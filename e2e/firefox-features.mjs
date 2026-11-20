@@ -31,13 +31,13 @@ try {
   await driver.switchTo().window(main);
   await driver.get(D); await sleep(1000);
   await exec(() => browser.storage.local.set({
-    settings: { equity: 800000, grossIncomeYearly: 700000, budgetMonthly: 30000, guideDone: true, together: true, markOverLimit: true, markOverBudget: true, ownershipPct: 50, payBy: 'ownership', partner: { name: 'Kari', equity: 300000, grossIncomeYearly: 600000, otherDebt: 50000, incomeMonthly: 35000 } },
+    settings: { equity: 800000, budgetMonthly: 30000, guideDone: true, together: true, markOverLimit: true, markOverBudget: true, ownershipPct: 50, payBy: 'ownership', partner: { name: 'Kari', equity: 300000, incomeMonthly: 35000 } },
     offers: { amount: 0, offers: [{ bank: 'DNB', feeMonthly: 50, id: 'x1', ratePct: 5.2, setupFee: 0, years: 25 }], selected: 'x1' },
   }));
   await driver.get(D + '#money'); await sleep(1200);
   const money = await driver.findElement(By.css('main')).getText();
   check('Finances: buying together totals', money.includes('Egenkapital, sammen') && money.includes('1 100 000'));
-  check('Finances: afford for two', /Dere kan trolig kjøpe/.test(money), money.match(/Dere kan[^\n]*/)?.[0]);
+  check('Finances: what the bank lends sits with the offers', money.includes('Banken låner deg opptil') && !money.includes('Hva dere kan kjøpe for'));
   check('Finances: Finansportalen link', money.includes('Finansportalen'));
   // Guide reopens
   await driver.findElement(By.xpath('//button[contains(., "steg for steg")]')).click(); await sleep(400);

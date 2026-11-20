@@ -787,13 +787,40 @@ tr:hover .bb-row-acts,
   font-family: var(--serif);
 }
 
-.bb-cmp-head {
+.bb-cmp .bb-cmp-photos > * {
   position: relative;
+  vertical-align: top;
+  padding: 0 12px;
+  border-bottom: 0;
+}
+
+/* The address row sticks to the top of the window while the table scrolls.
+   Collapsed table borders don't travel with sticky cells, so the rule under
+   it is drawn as an inset shadow instead. */
+.bb-cmp-wrap {
+  /* Clip instead of scroll: a scroll box would hold the sticky row back. The
+     table is fixed-layout at 100% width, so it never needs to scroll sideways. */
+  overflow-x: clip;
+}
+
+.bb-cmp-heads > * {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--paper);
+  border-bottom: 0 !important;
+  box-shadow: inset 0 -1px 0 var(--ink-2);
+}
+
+.bb-cmp-head {
   text-align: left;
   vertical-align: top;
-  padding: 0 12px 12px;
-  border-bottom: 1px solid var(--ink-2);
+  padding: 8px 12px 12px;
   font-weight: 400;
+}
+
+.bb-cmp-heads .bb-cmp-label {
+  padding: 0;
 }
 
 .bb-cmp-img {
@@ -835,7 +862,7 @@ tr:hover .bb-row-acts,
   opacity: 0;
 }
 
-.bb-cmp-head:hover .bb-cmp-x,
+.bb-cmp-photo:hover .bb-cmp-x,
 .bb-cmp-x:focus-visible {
   opacity: 1;
 }
@@ -1511,65 +1538,6 @@ tr:hover .bb-row-acts,
   margin-top: 16px;
 }
 
-/* ---------- What can you afford ---------- */
-
-.bb-afford {
-  margin-top: 48px;
-  padding-top: 28px;
-  border-top: 1px solid var(--rule-strong);
-  max-width: 1040px;
-}
-
-.bb-afford > h2 {
-  font-size: 19px;
-  margin: 0 0 4px;
-}
-
-.bb-afford > .bb-muted {
-  max-width: 62ch;
-  margin-top: 0;
-}
-
-.bb-afford-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-  gap: 24px 56px;
-  align-items: start;
-}
-
-.bb-afford-answer {
-  font-size: 20px;
-  line-height: 1.35;
-  margin: 6px 0 14px;
-}
-
-.bb-afford-result .bb-ledger {
-  max-width: 420px;
-  margin-bottom: 12px;
-}
-
-.bb-afford-result .bb-small {
-  max-width: 60ch;
-  color: var(--ink-2);
-}
-
-.bb-afford-src {
-  max-width: 80ch;
-  margin-top: 18px;
-}
-
-.bb-afford-src a svg {
-  width: 12px;
-  height: 12px;
-  margin-left: 2px;
-  vertical-align: -1px;
-}
-
-.bb-afford-src a {
-  color: var(--ink-2);
-  text-underline-offset: 3px;
-}
-
 /* ---------- Who is buying ---------- */
 
 .bb-buyers {
@@ -1684,32 +1652,6 @@ tr:hover .bb-row-acts,
 
 .bb-cell-pop .bb-tag-new input {
   flex-basis: 100%;
-}
-
-/* Wishes: what the user is looking for in a home (checked on search cards). */
-.bb-wishes {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-  gap: 36px 56px;
-  max-width: 1040px;
-  margin-top: 8px;
-}
-.bb-wishes .bb-set-group > p.bb-small {
-  margin-top: 12px;
-}
-.bb-wish-links {
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-  color: var(--ink-2);
-}
-.bb-wish-links li {
-  padding: 8px 0;
-  border-bottom: 1px solid var(--rule);
-}
-.bb-wish-links a {
-  color: var(--ink);
-  font-weight: 550;
 }
 
 /* A figure with a note behind it: a faint dotted line under the number. */

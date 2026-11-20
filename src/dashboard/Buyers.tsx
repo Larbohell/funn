@@ -8,7 +8,7 @@ import { Editable } from '../ui/components';
 import { meLabel, partnerLabel } from '../ui/names';
 
 
-type NumField = 'equity' | 'grossIncomeYearly' | 'otherDebt' | 'incomeMonthly';
+type NumField = 'equity' | 'incomeMonthly';
 
 /**
  * "Hvem kjøper?": alone (the default, exactly as simple as before) or
@@ -25,8 +25,6 @@ export function Buyers({ settings }: { settings: Settings }) {
 
   const rows: [NumField, string, string?][] = [
     ['equity', pick(['Egenkapital', 'Equity'])],
-    ['grossIncomeYearly', pick(['Brutto årsinntekt', 'Gross yearly income']), pick(['før skatt', 'before tax'])],
-    ['otherDebt', pick(['Gjeld fra før', 'Existing debt']), pick(['studielån, billån, kredittkort', 'student loan, car, credit cards'])],
     ['incomeMonthly', pick(['Utbetalt i måneden', 'Paid each month']), pick(['etter skatt, valgfritt', 'after tax, optional'])],
   ];
   const fmt = (n: number) => (n ? kr(n) : '–');

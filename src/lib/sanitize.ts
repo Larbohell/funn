@@ -386,8 +386,6 @@ function buyer(raw: unknown): Buyer {
   return {
     name: text(b.name, 40) ?? d.name,
     equity: num(b.equity, 0) ?? d.equity,
-    grossIncomeYearly: num(b.grossIncomeYearly, 0) ?? d.grossIncomeYearly,
-    otherDebt: num(b.otherDebt, 0) ?? d.otherDebt,
     incomeMonthly: num(b.incomeMonthly, 0) ?? d.incomeMonthly,
   };
 }
@@ -404,8 +402,6 @@ export function sanitizeSettings(raw: unknown): Settings {
     buyExtrasMonthly: num(s.buyExtrasMonthly, 0) ?? d.buyExtrasMonthly,
     rentExtrasMonthly: num(s.rentExtrasMonthly, 0) ?? d.rentExtrasMonthly,
     incomeMonthly: num(s.incomeMonthly, 0) ?? d.incomeMonthly,
-    grossIncomeYearly: num(s.grossIncomeYearly, 0) ?? d.grossIncomeYearly,
-    otherDebt: num(s.otherDebt, 0) ?? d.otherDebt,
     rejectedInResults: oneOf(s.rejectedInResults, ['collapse', 'hide'] as const) ?? d.rejectedInResults,
     showCardCost: bool(s.showCardCost, d.showCardCost),
     budgetMonthly: num(s.budgetMonthly, 0, 10_000_000) ?? d.budgetMonthly,
@@ -413,8 +409,6 @@ export function sanitizeSettings(raw: unknown): Settings {
     markOverLimit: bool(s.markOverLimit, d.markOverLimit),
     markPriceDrop: bool(s.markPriceDrop, d.markPriceDrop),
     markSeen: bool(s.markSeen, d.markSeen),
-    wantBedrooms: num(s.wantBedrooms, 0, 20) ?? d.wantBedrooms,
-    wantArea: num(s.wantArea, 0, 2000) ?? d.wantArea,
     keyboardSkim: bool(s.keyboardSkim, d.keyboardSkim),
     keysCardOpen: bool(s.keysCardOpen, d.keysCardOpen),
     autoCheck: bool(s.autoCheck, d.autoCheck),

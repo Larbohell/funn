@@ -226,10 +226,6 @@ export interface Settings {
   rentExtrasMonthly: number;
   /** Net monthly income, used to show cost as a share of income. 0 = off. */
   incomeMonthly: number;
-  /** Gross yearly income (before tax), for the lending ceiling. 0 = unknown. */
-  grossIncomeYearly: number;
-  /** Debt besides the new home loan: student loan, car loan, credit card limits. */
-  otherDebt: number;
   /** How rejected listings appear in search results. */
   rejectedInResults: 'collapse' | 'hide';
   /** Show the estimated monthly cost on search result cards. */
@@ -238,16 +234,12 @@ export interface Settings {
   budgetMonthly: number;
   /** Mark search cards whose monthly cost is above the budget. */
   markOverBudget: boolean;
-  /** Mark search cards whose totalpris is above the lending ceiling. */
+  /** Mark search cards whose totalpris is above what the bank lends plus equity. */
   markOverLimit: boolean;
   /** Mark search cards of followed homes whose price dropped since you followed them. */
   markPriceDrop: boolean;
   /** Remember which listings you opened, and mark them as seen on search cards. */
   markSeen: boolean;
-  /** Fewest bedrooms you want. 0 = not set. Checked on search cards. */
-  wantBedrooms: number;
-  /** Smallest home you want, m². 0 = not set. Checked on search cards. */
-  wantArea: number;
   /** Move through search results with J/K and act with single keys. */
   keyboardSkim: boolean;
   /** The key card on search pages is open (true) or folded to a small tab. */
@@ -284,7 +276,7 @@ export interface Settings {
   rentPayBy: 'income' | 'equal';
   /**
    * Household totals (both buyers when together). Filled in when read, with
-   * `loan`; never stored. Costs and the lending ceiling use these.
+   * `loan`; never stored. Costs and the borrowing limit use these.
    */
   household?: Household;
   /**
@@ -292,20 +284,23 @@ export interface Settings {
    * (see ui/state.ts useSettings and lib/finance.ts), never stored.
    */
   loan?: LoanTerms;
+  /**
+   * What the bank lends you (Lånetilbud's "Banken låner deg opptil"), or the
+   * example amount until you type one. Filled in when read, never stored.
+   */
+  canBorrow?: number;
+  /** The user typed `canBorrow` themselves. */
+  canBorrowSet?: boolean;
 }
 
 export interface Buyer {
   name: string;
   equity: number;
-  grossIncomeYearly: number;
-  otherDebt: number;
   incomeMonthly: number;
 }
 
 export interface Household {
   equity: number;
-  grossIncomeYearly: number;
-  otherDebt: number;
   incomeMonthly: number;
 }
 

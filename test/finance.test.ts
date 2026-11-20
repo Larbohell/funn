@@ -76,13 +76,20 @@ describe('moving old rate settings into an offer', () => {
 });
 
 describe('buying together', () => {
-  const base = { ...DEFAULT_SETTINGS, equity: 300_000, incomeMonthly: 40_000, grossIncomeYearly: 700_000, otherDebt: 100_000 };
-  const partner = { name: 'Kari', equity: 700_000, incomeMonthly: 60_000, grossIncomeYearly: 900_000, otherDebt: 0 };
-  it('adds up both buyers for costs and the lending ceiling', () => {
+  const base = { ...DEFAULT_SETTINGS, equity: 300_000, incomeMonthly: 40_000 };
+  const partner = { name: 'Kari', equity: 700_000, incomeMonthly: 60_000 };
+  it('adds up both buyers for costs and the borrowing limit', () => {
     const s = withLoan({ ...base, together: true, partner }, state([]));
-    expect(s.household).toEqual({ equity: 1_000_000, incomeMonthly: 100_000, grossIncomeYearly: 1_600_000, otherDebt: 100_000 });
+    expect(s.household).toEqual({ equity: 1_000_000, incomeMonthly: 100_000 });
     const c = buyCost({ askingPrice: 4_000_000, salesCosts: 100_000 }, {}, withLoan({ ...base, together: true, partner }, state([offer('dnb', 5)])));
     expect(c.loan).toBe(3_100_000);
+  });
+  it('can borrow what the user typed, else the example', () => {
+    expect(withLoan(base, state([])).canBorrow).toBe(3_000_000);
+    expect(withLoan(base, state([])).canBorrowSet).toBe(false);
+    const typed = withLoan(base, { ...state([]), amount: 4_200_000 });
+    expect(typed.canBorrow).toBe(4_200_000);
+    expect(typed.canBorrowSet).toBe(true);
   });
   it('is just the one buyer when alone, whatever the partner fields say', () => {
     expect(withLoan({ ...base, together: false, partner }, state([])).household?.equity).toBe(300_000);
@@ -93,7 +100,7 @@ describe('buying together', () => {
     expect(splitMonthly({ ...s, payBy: 'income' }, 10_000, names)?.map((p) => p.amount)).toEqual([4_000, 6_000]);
     expect(splitMonthly({ ...s, payBy: 'equal' }, 10_001, names)?.map((p) => p.amount)).toEqual([5_001, 5_000]);
     expect(splitMonthly({ ...s, together: false }, 10_000, names)).toBeUndefined();
-    expect(myShare({ ...s, payBy: 'income', incomeMonthly: 0, partner: { ...partner, incomeMonthly: 0, grossIncomeYearly: 0 }, grossIncomeYearly: 0 })).toBe(0.5);
+    expect(myShare({ ...s, payBy: 'income', incomeMonthly: 0, partner: { ...partner, incomeMonthly: 0 } })).toBe(0.5);
   });
   it('never splits rent by ownership: renters own nothing', () => {
     const s = { ...base, together: true, partner, myName: 'Lars', payBy: 'ownership' as const, ownershipPct: 80 };

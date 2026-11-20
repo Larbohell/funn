@@ -173,38 +173,46 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
   return (
     <section class="bb-compare">
       {cols.some((c) => c.cost.kind === 'buy' && c.cost.missing === 'offer') && <OfferNudge />}
-      <div class="bb-table-wrap">
+      <div class="bb-table-wrap bb-cmp-wrap">
         <table class="bb-cmp" style={{ '--cols': cols.length } as any}>
           <thead>
-            <tr>
+            {/* Photos scroll away; the address row below them stays at the top
+                of the window, so a long table never loses which column is which. */}
+            <tr class="bb-cmp-photos">
               <td class="bb-cmp-label" />
               {cols.map((c) => (
-                <th scope="col" key={c.l.id} class="bb-cmp-head">
-                  {finnImage(coverImage(c.l), 480) && (
+                <td key={c.l.id} class="bb-cmp-photo">
+                  {finnImage(coverImage(c.l), 480) ? (
                     <PhotoButton listing={c.l} class="bb-cmp-img-btn">
-                    <img
-                      src={finnImage(coverImage(c.l), 480)}
-                      srcset={`${finnImage(coverImage(c.l), 480)} 480w, ${finnImage(coverImage(c.l), 960)} 960w`}
-                      sizes={`calc((100vw - 260px) / ${cols.length})`}
-                      alt=""
-                      class="bb-cmp-img"
-                      decoding="async"
-                    />
+                      <img
+                        src={finnImage(coverImage(c.l), 480)}
+                        srcset={`${finnImage(coverImage(c.l), 480)} 480w, ${finnImage(coverImage(c.l), 960)} 960w`}
+                        sizes={`calc((100vw - 260px) / ${cols.length})`}
+                        alt=""
+                        class="bb-cmp-img"
+                        decoding="async"
+                      />
                     </PhotoButton>
-                  )}
-                  {!finnImage(coverImage(c.l), 480) && (
+                  ) : (
                     <span class="bb-cmp-img bb-thumb--none" aria-hidden="true">
                       {c.l.kind === 'rent' ? <KeyRound /> : <House />}
                     </span>
                   )}
+                  <button type="button" class="bb-icon-btn bb-cmp-x" aria-label={t('removeFromCompare')} data-bb-tip-title={t('removeFromCompare')} data-bb-tip={t('tipRemoveFromCompare')} onClick={() => remove(c.l.id)}>
+                    <X />
+                  </button>
+                </td>
+              ))}
+            </tr>
+            <tr class="bb-cmp-heads">
+              <td class="bb-cmp-label" />
+              {cols.map((c) => (
+                <th scope="col" key={c.l.id} class="bb-cmp-head">
                   <a href={listingUrl(c.l.id, c.l.url)} target="_blank" rel="noopener" class="bb-cmp-addr bb-serif">
                     {c.l.facts.address || c.l.facts.title || c.l.id}
                     <ExternalLink aria-hidden="true" />
                   </a>
                   <span class="bb-home-place">{placeLine(c.l.facts.localArea, c.l.facts.city)}</span>
-                  <button type="button" class="bb-icon-btn bb-cmp-x" aria-label={t('removeFromCompare')} data-bb-tip-title={t('removeFromCompare')} data-bb-tip={t('tipRemoveFromCompare')} onClick={() => remove(c.l.id)}>
-                    <X />
-                  </button>
                 </th>
               ))}
             </tr>

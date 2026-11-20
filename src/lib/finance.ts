@@ -4,7 +4,7 @@
  * With no offer there is no loan cost, and the UI asks for one (a guess is
  * fine) instead of inventing a rate.
  */
-import { DEFAULT_YEARS } from './defaults';
+import { DEFAULT_BORROW, DEFAULT_YEARS } from './defaults';
 import type { Household, LoanOffer, LoanTerms, OffersState, Settings } from './types';
 
 export function activeOffer(state: OffersState | undefined): LoanOffer | undefined {
@@ -19,20 +19,23 @@ export function loanTerms(state: OffersState | undefined): LoanTerms | undefined
 
 /** Both buyers together, or just the one. */
 export function household(s: Settings): Household {
-  const me = { equity: s.equity, grossIncomeYearly: s.grossIncomeYearly, otherDebt: s.otherDebt, incomeMonthly: s.incomeMonthly };
+  const me = { equity: s.equity, incomeMonthly: s.incomeMonthly };
   if (!s.together) return me;
   const p = s.partner;
   return {
     equity: me.equity + p.equity,
-    grossIncomeYearly: me.grossIncomeYearly + p.grossIncomeYearly,
-    otherDebt: me.otherDebt + p.otherDebt,
     incomeMonthly: me.incomeMonthly + p.incomeMonthly,
   };
 }
 
-/** Settings plus what they imply (the loan in use, household totals), for the cost model. */
+/** What the bank lends you: the amount typed in Lånetilbud, else the example. */
+export function canBorrow(offers: OffersState | undefined): number {
+  return offers?.amount || DEFAULT_BORROW;
+}
+
+/** Settings plus what they imply (the loan in use, household totals, what you can borrow), for the cost model. */
 export function withLoan<S extends Settings>(settings: S, offers: OffersState | undefined): S {
-  return { ...settings, loan: loanTerms(offers), household: household(settings) };
+  return { ...settings, loan: loanTerms(offers), household: household(settings), canBorrow: canBorrow(offers), canBorrowSet: !!offers?.amount };
 }
 
 /**
@@ -43,8 +46,8 @@ export function myShare(s: Settings, kind: 'buy' | 'rent' = 'buy'): number {
   const by = kind === 'rent' ? (s.rentPayBy ?? 'equal') : s.payBy;
   if (by === 'equal') return 0.5;
   if (by === 'income') {
-    const a = s.incomeMonthly || s.grossIncomeYearly / 12;
-    const b = s.partner.incomeMonthly || s.partner.grossIncomeYearly / 12;
+    const a = s.incomeMonthly;
+    const b = s.partner.incomeMonthly;
     return a + b > 0 ? a / (a + b) : 0.5;
   }
   return Math.min(100, Math.max(0, s.ownershipPct)) / 100;

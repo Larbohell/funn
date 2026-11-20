@@ -8,7 +8,6 @@ import { why, type ExplainKey } from '../lib/explain';
 import { useEffect, useState } from 'preact/hooks';
 import { pick } from '../lib/explain';
 import { useOffers } from '../ui/state';
-import { Afford } from './Afford';
 import { Buyers } from './Buyers';
 import { Guide } from './Guide';
 import { Offers } from './Offers';
@@ -83,11 +82,9 @@ export function Money({ book, settings }: { book: Map<string, TrackedListing>; s
         </div>
       </div>
 
-      <Afford settings={settings} />
-
       <div class="bb-money-offers" id="offers">
         <h2 class="bb-serif">{t('offers')}</h2>
-        <Offers book={book} settings={settings} />
+        <Offers settings={settings} />
       </div>
     </section>
   );
