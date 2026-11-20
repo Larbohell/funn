@@ -63,15 +63,19 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
   const isRent = cols[0].l.kind === 'rent';
   const n = (v: number | undefined, fmt: (x: number) => string = (x) => amount(x)) => (v == null || !Number.isFinite(v) ? '' : fmt(v));
   const buy = (c: Col) => (c.cost.kind === 'buy' ? c.cost : undefined);
-  /** Monthly figures mean nothing without a price or rent. */
+  /** Monthly figures mean nothing without a price or rent (and, buying, a loan offer). */
   const known = (c: Col, v: number | undefined) => (c.cost.incomplete ? undefined : v);
+  /** Figures from the price alone, which need no loan offer. */
+  const priced = (c: Col, v: number | undefined) => (buy(c)?.price ? v : undefined);
+  /** Monthly totals as shown (to the nearest 10 kr), so the best mark and the gaps match what you read. */
+  const r10 = (v: number | undefined) => (v == null ? v : Math.round(v / 10) * 10);
   const rent = (c: Col) => (c.cost.kind === 'rent' ? c.cost : undefined);
 
   const rows: RowDef[] = isRent
     ? [
         { label: t('rentLine'), value: (c) => known(c, rent(c)?.rent), better: 'low', group: 'cost' },
         { label: t('deposit'), value: (c) => (rent(c)?.depositSource === 'missing' ? undefined : rent(c)?.deposit), better: 'low', group: 'cost' },
-        { label: t('colMonthly'), value: (c) => known(c, c.cost.monthly), better: 'low', show: (c) => <strong>{n(known(c, c.cost.monthly), (x) => kr(x, { round: 10 }))}</strong>, group: 'cost', delta: true },
+        { label: t('colMonthly'), value: (c) => known(c, r10(c.cost.monthly)), better: 'low', show: (c) => <strong>{n(known(c, r10(c.cost.monthly)), (x) => kr(x))}</strong>, group: 'cost', delta: true },
         { label: t('upfront'), value: (c) => known(c, rent(c)?.upfront), better: 'low', group: 'cost' },
         { label: t('rentPerSqm'), value: (c) => pricePerSqm(c.cost, c.l.facts), better: 'low', group: 'home' },
         { label: t('area'), value: (c) => c.l.facts.area, better: 'high', show: (c) => n(c.l.facts.area, sqm), group: 'home' },
@@ -81,14 +85,15 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
         { label: t('pets'), value: () => undefined, show: (c) => (c.l.facts.petsAllowed == null ? '' : t(c.l.facts.petsAllowed ? 'yes' : 'no')), group: 'home' },
       ]
     : [
-        { label: t('expectedPrice'), value: (c) => known(c, buy(c)?.price), better: 'low', group: 'cost' },
-        { label: t('totalPrice'), value: (c) => c.l.facts.totalPrice, better: 'low', group: 'cost' },
-        { label: t('sharedDebt'), value: (c) => known(c, c.l.facts.sharedDebt ?? 0), better: 'low', group: 'cost' },
-        { label: t('colMonthly'), value: (c) => known(c, c.cost.monthly), better: 'low', show: (c) => <strong>{n(known(c, c.cost.monthly), (x) => kr(x, { round: 10 }))}</strong>, group: 'cost', delta: true },
-        { label: t('afterTax'), value: (c) => known(c, buy(c)?.monthlyAfterTax), better: 'low', group: 'cost' },
+        { label: t('expectedPrice'), value: (c) => priced(c, buy(c)?.price), better: 'low', group: 'cost' },
+        // Price, purchase costs and shared debt, at the price you expect to pay.
+        { label: t('totalPrice'), value: (c) => priced(c, buy(c)?.total), better: 'low', group: 'cost' },
+        { label: t('sharedDebt'), value: (c) => (buy(c)?.sharedDebtSource === 'missing' ? undefined : priced(c, buy(c)?.sharedDebt)), better: 'low', group: 'cost' },
+        { label: t('colMonthly'), value: (c) => known(c, r10(c.cost.monthly)), better: 'low', show: (c) => <strong>{n(known(c, r10(c.cost.monthly)), (x) => kr(x))}</strong>, group: 'cost', delta: true },
+        { label: t('afterTax'), value: (c) => known(c, r10(buy(c)?.monthlyAfterTax)), better: 'low', group: 'cost' },
         { label: t('sharedCost'), value: (c) => (buy(c)?.shared.source === 'missing' ? undefined : buy(c)?.shared.amount), better: 'low', group: 'cost' },
         { label: t('municipal'), value: (c) => (buy(c)?.municipal.source === 'missing' ? undefined : buy(c)?.municipal.amount), better: 'low', group: 'cost' },
-        { label: t('equityNeeded'), value: (c) => known(c, buy(c)?.equityNeeded), better: 'low', group: 'cost' },
+        { label: t('equityNeeded'), value: (c) => priced(c, buy(c)?.equityNeeded), better: 'low', group: 'cost' },
         { label: t('area'), value: (c) => c.l.facts.area, better: 'high', show: (c) => n(c.l.facts.area, sqm), group: 'home' },
         { label: t('pricePerSqm'), value: (c) => pricePerSqm(c.cost, c.l.facts), better: 'low', group: 'home' },
         { label: t('bedrooms'), value: (c) => c.l.facts.bedrooms, better: 'high', group: 'home' },
@@ -155,7 +160,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
               <span class={isBest ? 'bb-best' : undefined} data-bb-tip={isBest ? t('tipBest') : undefined}>
                 {shown[i]}
               </span>
-              {r.delta && b != null && v != null && !isBest && <span class="bb-cmp-delta">{t('vsCheapestMonthly', { amount: amount(Math.round((v - b) / 10) * 10) })}</span>}
+              {r.delta && b != null && v != null && v > b && <span class="bb-cmp-delta">{t('vsCheapestMonthly', { amount: amount(v - b) })}</span>}
             </td>
           );
         })}

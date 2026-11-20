@@ -92,6 +92,10 @@ export interface ListingFacts {
   municipalFeesYearly?: number;
   /** Eiendomsskatt, kr per year. */
   estateTaxYearly?: number;
+  /** The listing says its felleskostnader already pay the kommunale avgifter (see finn/shared-costs.ts). */
+  municipalInShared?: boolean;
+  /** The listing says its felleskostnader already pay the eiendomsskatt. */
+  estateTaxInShared?: boolean;
 
   // Renting
   rentMonthly?: number;

@@ -7,8 +7,8 @@ import { TIP, TIP_ROWS, tipRows } from './tips';
  * The hover note behind "Du mangler X kr i egenkapital": the lending rule in
  * one sentence, then the user's own numbers as a small ledger.
  */
-export function equityTip(cost: BuyCost, sharedDebt: number | undefined, together: boolean): Record<string, string> {
-  const debt = sharedDebt && sharedDebt > 0 ? sharedDebt : 0;
+export function equityTip(cost: BuyCost, together: boolean): Record<string, string> {
+  const debt = cost.sharedDebt > 0 ? cost.sharedDebt : 0;
   const base = cost.price + debt;
   // The share of the price, as the cost model counted it (so the rows always add up).
   const tenPct = Math.max(0, cost.equityNeeded - cost.salesCosts);

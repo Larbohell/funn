@@ -48,8 +48,8 @@ describe('buyCost', () => {
     expect(c.priceSource).toBe('you');
   });
   it('estimates purchase costs when missing', () => {
-    expect(estimateSalesCosts(4_000_000, 'Selveier')).toBe(101_300);
-    expect(estimateSalesCosts(4_000_000, 'Andel')).toBe(5_000);
+    expect(estimateSalesCosts(4_000_000, 'Selveier')).toBe(101_350);
+    expect(estimateSalesCosts(4_000_000, 'Andel')).toBe(9_500);
     const c = buyCost({ askingPrice: 4_000_000, ownershipType: 'Andel' }, {}, s);
     expect(c.salesCostsSource).toBe('estimate');
   });

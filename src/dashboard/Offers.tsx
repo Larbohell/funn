@@ -2,9 +2,8 @@ import { Plus, Trash2 } from 'lucide-preact';
 import { useState } from 'preact/hooks';
 import { amount, kr, pct } from '../lib/format';
 import { t } from '../lib/i18n';
-import { annuityPayment, effectiveRate, totalCostOfCredit } from '../lib/loan';
 import { DEFAULT_YEARS } from '../lib/defaults';
-import { activeOffer, canBorrow, newOfferId } from '../lib/finance';
+import { activeOffer, canBorrow, compareOffers, newOfferId } from '../lib/finance';
 import { saveOffers } from '../lib/store';
 import type { LoanOffer, Settings } from '../lib/types';
 import { Editable } from '../ui/components';
@@ -23,16 +22,8 @@ export function Offers(props: { settings: Settings }) {
   const loan = canBorrow(state);
   const offers = state.offers;
 
-  const rows = offers.map((o) => {
-    const monthly = annuityPayment(loan, o.ratePct, o.years) + o.feeMonthly;
-    return {
-      o,
-      monthly,
-      eff: effectiveRate(loan, o.ratePct, o.years, o.feeMonthly, o.setupFee),
-      total: totalCostOfCredit(loan, o.ratePct, o.years, o.feeMonthly, o.setupFee),
-    };
-  });
-  const cheapest = rows.length ? Math.min(...rows.map((r) => r.total)) : 0;
+  // Cheapest first: lowest effective rate (see compareOffers).
+  const rows = compareOffers(loan, offers);
   const inUse = activeOffer(state);
 
   const ref = inUse ?? offers[0];
@@ -126,13 +117,8 @@ export function Offers(props: { settings: Settings }) {
                 </td>
               </tr>
             )}
-            {rows
-              .slice()
-              .sort((a, b) => a.total - b.total)
-              .map(({ o, monthly, eff, total }) => {
-                const isCheapest = rows.length > 1 && total === cheapest;
-                return (
-                  <tr key={o.id} class={[isCheapest && 'is-best', inUse?.id === o.id && 'is-chosen'].filter(Boolean).join(' ') || undefined}>
+            {rows.map(({ o, monthly, eff, total, best: isBest, more }) => (
+                  <tr key={o.id} class={[isBest && 'is-best', inUse?.id === o.id && 'is-chosen'].filter(Boolean).join(' ') || undefined}>
                     <td class="bb-pick-col">
                       <label class="bb-pick" data-bb-tip={t(inUse?.id === o.id ? 'tipOfferChosen' : 'tipOfferChoose', { bank: o.bank })}>
                         <input
@@ -162,13 +148,15 @@ export function Offers(props: { settings: Settings }) {
                     <td class="bb-num-col">
                       <span class="bb-tip-dotted" data-bb-tip={t('tipOfferMonthly')}>{amount(Math.round(monthly))}</span>
                     </td>
-                    <td class="bb-num-col">{pct(eff, 2)}</td>
                     <td class="bb-num-col">
-                      <span class={isCheapest ? 'bb-best' : undefined} data-bb-tip={isCheapest ? t('cheapestOffer') : undefined}>
-                        {amount(Math.round(total))}
+                      <span class={isBest ? 'bb-best' : undefined} data-bb-tip={isBest ? t('cheapestOffer') : undefined}>
+                        {pct(eff, 2)}
                       </span>
-                      {isCheapest && <span class="bb-sr">{t('cheapestOffer')}</span>}
-                      {!isCheapest && rows.length > 1 && <span class="bb-vs">+{amount(Math.round(total - cheapest))}</span>}
+                      {isBest && <span class="bb-sr">{t('cheapestOffer')}</span>}
+                    </td>
+                    <td class="bb-num-col">
+                      {amount(Math.round(total))}
+                      {more > 0 && <span class="bb-vs">+{amount(more)}</span>}
                     </td>
                     <td class="bb-act-col">
                       <div class="bb-row-acts">
@@ -188,8 +176,7 @@ export function Offers(props: { settings: Settings }) {
                       </div>
                     </td>
                   </tr>
-                );
-              })}
+              ))}
           </tbody>
         </table>
       </div>

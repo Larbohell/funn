@@ -61,13 +61,16 @@ export function CompareTray(props: {
     const l = props.book.get(p.id);
     const facts = l ? { ...l.facts, ...p.ctx.facts } : p.ctx.facts;
     const cost = monthlyCost(p.ctx.kind, facts, l?.overrides ?? {}, settings);
-    return { p, facts, cost: cost.incomplete ? undefined : cost, ppsqm: cost.incomplete ? undefined : pricePerSqm(cost, facts) };
+    // Price per m² needs only the price; the monthly cost needs a loan offer too.
+    return { p, facts, cost: cost.incomplete ? undefined : cost, ppsqm: pricePerSqm(cost, facts) };
   });
-  const monthly = data.map((d) => d.cost?.monthly);
-  const per = data.map((d) => d.ppsqm);
+  // Rounded as shown, so the best mark goes to the figure that reads lowest.
+  const r100 = (v: number | undefined) => (v == null ? v : Math.round(v / 100) * 100);
+  const monthly = data.map((d) => r100(d.cost?.monthly));
+  const per = data.map((d) => r100(d.ppsqm));
   const area = data.map((d) => d.facts.area);
-  rows.push({ label: t('rowMonthly'), values: monthly.map((m) => (m == null ? undefined : `≈ ${kr(m, { round: 100 })}`)), best: bestOf(monthly, true) });
-  rows.push({ label: t('rowPerSqm'), values: per.map((m) => (m == null ? undefined : kr(m, { round: 100 }))), best: bestOf(per, true) });
+  rows.push({ label: t('rowMonthly'), values: monthly.map((m) => (m == null ? undefined : `≈ ${kr(m)}`)), best: bestOf(monthly, true) });
+  rows.push({ label: t('rowPerSqm'), values: per.map((m) => (m == null ? undefined : kr(m))), best: bestOf(per, true) });
   rows.push({
     label: t('rowSize'),
     values: data.map((d) =>

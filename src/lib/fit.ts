@@ -60,10 +60,11 @@ export function limitMark(cost: MonthlyCost | undefined, facts: ListingFacts, s:
   if (!cost) return undefined;
   const hh = s.household ?? s;
   if (cost.kind === 'buy' && cost.price > 0) {
-    // Finn's totalpris (price, purchase costs and shared debt) against the loan plus equity.
+    // The home in all (price, purchase costs and shared debt, like Finn's
+    // totalpris) against what the bank lends plus your equity. Shared debt is
+    // a loan too, so it uses up the same room.
     const reach = (s.canBorrow ?? DEFAULT_BORROW) + hh.equity;
-    const total = cost.price + cost.salesCosts + (facts.sharedDebt ?? 0);
-    if (total > reach) return { kind: 'limit', over: total - reach };
+    if (cost.total > reach) return { kind: 'limit', over: cost.total - reach };
     if (cost.equityShortfall > 0) return { kind: 'equity', over: cost.equityShortfall };
   }
   if (s.budgetMonthly > 0 && !cost.incomplete && cost.monthly > s.budgetMonthly) {

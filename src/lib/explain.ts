@@ -21,8 +21,8 @@ const NOTES = {
     'What you are paid each month, after tax. It is only used to show how much of your income the home would take.',
   ],
   loanAmount: [
-    'Beløpet som står på lånetilbudet eller finansieringsbeviset ditt. Med egenkapitalen din blir det det du kan kjøpe for, og boliger som koster mer får et merke i søket. Tilbudene sammenlignes også på dette beløpet.',
-    'The amount on your loan offer or financing certificate. Together with your equity it’s what you can buy for, and homes that cost more get a mark in the search. The offers are compared on this amount too.',
+    'Beløpet som står på lånetilbudet eller finansieringsbeviset ditt. Med egenkapitalen din blir det det du kan kjøpe for, og boliger med høyere totalpris får et merke i søket. Tilbudene sammenlignes også på dette beløpet.',
+    'The amount on your loan offer or financing certificate. Together with your equity it’s what you can buy for, and homes with a higher total price get a mark in the search. The offers are compared on this amount too.',
   ],
   nominalRate: [
     'Renten banken oppgir, per år. Den viser hva selve lånet koster, uten gebyrene.',
@@ -49,40 +49,40 @@ const NOTES = {
     'Interest, repayment and the monthly fee. We assume equal payments every month (an annuity loan), the most common kind.',
   ],
   totalCredit: [
-    'Alt lånet koster utover beløpet du låner: renter og gebyrer gjennom hele lånetiden.',
-    'Everything the loan costs beyond the amount you borrow: interest and fees over the whole term.',
+    'Alt lånet koster utover beløpet du låner: renter og gebyrer gjennom hele lånetiden, om renten holder seg som nå.',
+    'Everything the loan costs beyond the amount you borrow: interest and fees over the whole term, if the rate stays where it is.',
   ],
   expectedPrice: [
     'Prisantydningen er meglerens anslag. Mange boliger går over, så skriv gjerne inn det du tror du må by.',
     'The asking price is the agent’s estimate. Many homes sell above it, so type in what you think you’ll have to bid.',
   ],
   salesCosts: [
-    'Utgifter ved kjøpet i tillegg til prisen. For selveierboliger er det mest dokumentavgift, 2,5 % av prisen. Andels- og aksjeboliger har ingen dokumentavgift, bare små gebyrer.',
-    'Costs of buying on top of the price. For freehold homes it is mostly stamp duty (dokumentavgift), 2.5 % of the price. Co-op and share homes pay no stamp duty, only small fees.',
+    'Utgifter ved kjøpet i tillegg til prisen. For selveierboliger er det mest dokumentavgift: 2,5 % av prisen og eventuell fellesgjeld, men for nye boliger bare av tomteverdien. Andels- og aksjeboliger har ingen dokumentavgift, bare gebyrer.',
+    'Costs of buying on top of the price. For freehold homes it is mostly stamp duty (dokumentavgift): 2.5 % of the price and any shared debt, but for new builds only of the plot’s value. Co-op and share homes pay no stamp duty, only fees.',
   ],
   sharedCost: [
     'Det du betaler til borettslaget eller sameiet hver måned. Det dekker ofte renter og avdrag på fellesgjelden, forsikring av bygget og drift.',
     'What you pay the housing co-op or owners’ association each month. It often covers interest and repayment on the shared debt, building insurance and running costs.',
   ],
   sharedDebt: [
-    'Din del av borettslagets lån. Du betaler den ned gjennom felleskostnadene, og banken regner den som en del av prisen.',
-    'Your share of the co-op’s loan. You pay it down through the monthly shared costs, and banks count it as part of the price.',
+    'Din del av lånet til borettslaget eller sameiet. Renter og avdrag på den betaler du gjennom felleskostnadene, og banken regner den som en del av prisen.',
+    'Your share of the co-op’s or owners’ association’s loan. You pay its interest and repayments through the monthly shared costs, and banks count it as part of the price.',
   ],
   municipal: [
-    'Vann, avløp og renovasjon til kommunen, og eiendomsskatt der kommunen har det. Annonsen oppgir det ofte per år; her står det per måned.',
-    'Water, sewage and waste charges, plus property tax where the municipality has it. Listings often give it per year; here it is per month.',
+    'Vann, avløp og renovasjon til kommunen, og eiendomsskatt der kommunen har det. Annonsen oppgir det ofte per år; her står det per måned. I mange borettslag og sameier er det med i felleskostnadene.',
+    'Water, sewage and waste charges, plus property tax where the municipality has it. Listings often give it per year; here it is per month. In many co-ops and owners’ associations it is part of the shared costs.',
   ],
   loanPayment: [
     'Det du betaler banken hver måned: renter, og avdrag som betaler ned selve lånet.',
     'What you pay the bank each month: interest, and repayments that pay down the loan itself.',
   ],
   afterTax: [
-    'Du får trekke fra 22 % av rentene på skatten. Tallet gjelder første måned; fradraget blir mindre etter hvert som lånet går ned.',
-    'You can deduct 22 % of the interest from your tax. The figure is for the first month; the deduction shrinks as the loan goes down.',
+    'Renter og termingebyr gjør skatten din lavere, med 22 % av beløpet (18,5 % i Finnmark og deler av Nord-Troms). Det gjelder også din del av rentene på fellesgjelden. Tallet gjelder første måned; fradraget blir mindre etter hvert som lånet går ned.',
+    'Interest and loan fees lower your tax by 22 % of the amount (18.5 % in Finnmark and parts of Nord-Troms). Your share of the interest on the shared debt counts too. The figure is for the first month; the deduction shrinks as the loan goes down.',
   ],
   equityNeeded: [
-    'Lånet kan være høyst 90 % av prisen, og fellesgjelden regnes med. Du trenger altså 10 % selv, pluss omkostningene.',
-    'The loan can be at most 90 % of the price, shared debt included. So you need 10 % yourself, plus the purchase costs.',
+    'Lånet kan være høyst 90 % av prisen, og fellesgjelden regnes med. Du trenger altså 10 % selv, pluss omkostningene. Stiller noen tilleggssikkerhet for deg, for eksempel foreldrene dine, kan banken låne deg mer.',
+    'The loan can be at most 90 % of the price, shared debt included. So you need 10 % yourself, plus the purchase costs. If someone puts up extra security for you, such as your parents, the bank can lend you more.',
   ],
   budget: [
     'Det høyeste du vil bruke på boligen hver måned: lån, felleskostnader og kommunale avgifter. For leie: husleien.',
@@ -100,6 +100,22 @@ export function explain(key: ExplainKey): string {
 
 /** "Hva betyr det for deg": the same idea in the user's own numbers. */
 export const why = {
+  /** The first month's tax deduction in kroner, and what it is made of. */
+  afterTax(c: { interest: number; loanFee: number; sharedInterest: number; taxDeduction: number }, together = false): string | undefined {
+    if (c.taxDeduction <= 0) return undefined;
+    const own = kr(Math.round(c.interest + c.loanFee));
+    const shared = c.sharedInterest > 0 ? kr(Math.round(c.sharedInterest)) : '';
+    const total = kr(Math.round(c.taxDeduction));
+    const your = together ? 'deres' : 'din';
+    return pick([
+      shared
+        ? `Første måned blir skatten ${your} om lag ${total} lavere: 22 % av ${own} i renter og termingebyr og ${shared} i renter på fellesgjelden. Rentene på fellesgjelden er regnet med renten i lånetilbudet ${together ? 'deres' : 'ditt'}.`
+        : `Første måned blir skatten ${your} om lag ${total} lavere: 22 % av ${own} i renter og termingebyr.`,
+      shared
+        ? `In the first month your tax is about ${total} lower: 22 % of ${own} in interest and loan fees and ${shared} in interest on the shared debt. The shared-debt interest uses the rate in your loan offer.`
+        : `In the first month your tax is about ${total} lower: 22 % of ${own} in interest and loan fees.`,
+    ]);
+  },
   /** What 100 000 kr more equity takes off the monthly payment. */
   equity(ratePct: number | undefined, years: number | undefined): string | undefined {
     if (!ratePct || !years) return undefined;
