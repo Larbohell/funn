@@ -155,12 +155,13 @@ const STRINGS = {
   hideAllPhotos: ['Skjul alle', 'Hide all'],
   hideAllHits: ['Skjul disse {n}', 'Hide these {n}'],
   hideAllOthers: ['Skjul alle andre', 'Hide all others'],
+  allPhotosHidden: ['Du har skjult alle bildene. Hent fram de du vil se, nedenfor.', 'You hid every photo. Bring back the ones you want below.'],
   hideAllTitle: ['Skjul alle bildene her. Så kan du hente fram de få du vil se igjen.', 'Hide every photo here. Then bring back the few you want to see.'],
   unhideAllPhotos: ['Vis alle igjen', 'Show all again'],
   photoViewerSetting: ['Åpne bildene i annonsen i {app}s bildevisning', 'Open the listing’s photos in {app}’s photo viewer'],
   photoViewerHint: [
-    'Når du klikker på et bilde i annonsen, åpnes det her, der du kan feste og skjule bilder. Slå av for å bruke Finns egen bildevisning.',
-    'When you click a photo in the listing, it opens here, where you can pin and hide photos. Turn off to use Finn’s own viewer.',
+    'Når du klikker på et bilde i en annonse på Finn, åpnes det i {app}s bildevisning, der du kan feste og skjule bilder. Slå av for å bruke Finns egen bildevisning.',
+    'When you click a photo in a listing on Finn, it opens in {app}’s photo viewer, where you can pin and hide photos. Turn off to use Finn’s own viewer.',
   ],
   listingPage: ['Annonsesiden', 'Listing page'],
   moveEarlier: ['Flytt fram', 'Move earlier'],
@@ -231,6 +232,10 @@ const STRINGS = {
     'Viewings for the homes in your book, day by day. Homes you have ruled out are left out.',
   ],
   planExportAll: ['Last ned alle som én kalenderfil', 'Download all as one calendar file'],
+  planExportHintOne: [
+    'Åpne filen, så legger kalenderen inn visningen. Virker med Apple Kalender, Google Kalender og Outlook.',
+    'Open the file and your calendar adds the viewing. Works with Apple Calendar, Google Calendar and Outlook.',
+  ],
   planExportHint: [
     'Åpne filen, så legger kalenderen inn alle {n} visningene på en gang. Virker med Apple Kalender, Google Kalender og Outlook.',
     'Open the file and your calendar adds all {n} viewings at once. Works with Apple Calendar, Google Calendar and Outlook.',

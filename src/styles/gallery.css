@@ -261,6 +261,14 @@
   border-top: 1px solid var(--rule);
 }
 
+/* Nothing above it (every photo hidden): no rule line on its own. */
+.bb-g-body > .bb-g-hidden:first-child,
+.bb-g-body > .bb-g-tip + .bb-g-hidden {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
 .bb-g-hidden summary {
   cursor: pointer;
   font-family: var(--serif);

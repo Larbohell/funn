@@ -260,6 +260,7 @@ export function GalleryDialog(props: {
               </GridSection>
             )}
             {!q && pinnedShown.length === 0 && restShown.length > 0 && actions && tab === 'photos' && <p class="bb-g-tip bb-small bb-muted">{t('pinTipGallery')}</p>}
+            {!q && actions && pinnedShown.length === 0 && restShown.length === 0 && hiddenShown.length > 0 && <p class="bb-g-tip bb-small bb-muted">{t('allPhotosHidden')}</p>}
             {hiddenShown.length > 0 && (
               <details class="bb-g-hidden" open={hiddenOpen} onToggle={(e) => setHiddenOpen((e.currentTarget as HTMLDetailsElement).open)}>
                 <summary>{t('photosYouHid', { n: hiddenShown.length })}</summary>

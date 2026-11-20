@@ -60,7 +60,7 @@ export function Viewings({ book, settings }: { book: Map<string, TrackedListing>
               <Download aria-hidden="true" />
               {t('planExportAll')}
             </button>
-            <p class="bb-small bb-muted">{t('planExportHint', { n: items.length })}</p>
+            <p class="bb-small bb-muted">{items.length === 1 ? t('planExportHintOne') : t('planExportHint', { n: items.length })}</p>
           </div>
         )}
       </header>

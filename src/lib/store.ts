@@ -29,6 +29,8 @@ export const listingKey = (id: string) => `${LISTING_PREFIX}${id}`;
 export function withSettingsDefaults(s: Partial<Settings> | undefined): Settings {
   const merged = { ...DEFAULT_SETTINGS, ...(s ?? {}) };
   if (!Array.isArray(merged.tags) || !merged.tags.length) merged.tags = DEFAULT_SETTINGS.tags;
+  // 1.1.0 stored 'auto' (follow the browser); that now means Norwegian.
+  if (merged.locale !== 'en') merged.locale = 'nb';
   return merged;
 }
 
