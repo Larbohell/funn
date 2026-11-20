@@ -113,11 +113,6 @@ export async function markOpened(id: string, at = Date.now()): Promise<void> {
   await area().set({ opened: cur });
 }
 
-/** Forget every opened listing (when the "seen" mark is turned off). */
-export async function forgetOpened(): Promise<void> {
-  await area().remove('opened');
-}
-
 function sanitizeOpened(v: unknown): Record<string, number> {
   const out: Record<string, number> = {};
   if (!v || typeof v !== 'object') return out;

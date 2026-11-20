@@ -226,22 +226,8 @@ export interface Settings {
   rentExtrasMonthly: number;
   /** Net monthly income, used to show cost as a share of income. 0 = off. */
   incomeMonthly: number;
-  /** How rejected listings appear in search results. */
-  rejectedInResults: 'collapse' | 'hide';
-  /** Show the estimated monthly cost on search result cards. */
-  showCardCost: boolean;
   /** Most you want to pay a month for a home, all in. 0 = not set. */
   budgetMonthly: number;
-  /** Mark search cards whose monthly cost is above the budget. */
-  markOverBudget: boolean;
-  /** Mark search cards whose totalpris is above what the bank lends plus equity. */
-  markOverLimit: boolean;
-  /** Mark search cards of followed homes whose price dropped since you followed them. */
-  markPriceDrop: boolean;
-  /** Remember which listings you opened, and mark them as seen on search cards. */
-  markSeen: boolean;
-  /** Move through search results with J/K and act with single keys. */
-  keyboardSkim: boolean;
   /** The key card on search pages is open (true) or folded to a small tab. */
   keysCardOpen: boolean;
   /** Re-check followed listings on Finn in the background. */

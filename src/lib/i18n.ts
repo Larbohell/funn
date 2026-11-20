@@ -81,10 +81,6 @@ const STRINGS = {
   reasonCondition: ['Standard', 'Condition'],
   strikeIt: ['Velg bort boligen', 'Rule it out'],
   restore: ['Ta tilbake', 'Bring back'],
-  hiddenCount: ['Du har valgt bort {nw} boliger på denne siden', 'You ruled out {nw} homes on this page'],
-  hiddenCountOne: ['Du har valgt bort én bolig på denne siden', 'You ruled out one home on this page'],
-  showStruck: ['Vis', 'Show'],
-  hideStruck: ['Skjul', 'Hide'],
 
   // Cost
   monthlyCost: ['Månedskostnad', 'Monthly cost'],
@@ -395,11 +391,6 @@ const STRINGS = {
   rentExtras: ['Når du leier, per måned', 'When renting, per month'],
   income: ['Netto inntekt per måned', 'Net income per month'],
   incomeHint: ['Valgfritt. Viser hvor stor del av inntekten boligen tar.', 'Optional. Shows how much of your income the home takes.'],
-  searchResults: ['Søkeresultater', 'Search results'],
-  struckInResults: ['Boliger du har valgt bort', 'Homes you ruled out'],
-  struckCollapse: ['Vis som en tynn linje', 'Show as a thin line'],
-  struckHide: ['Skjul helt', 'Hide completely'],
-  showCardCost: ['Vis månedskostnad på kortene', 'Show monthly cost on cards'],
   yourData: ['Dataene dine', 'Your data'],
   yourDataHint: [
     'Alt ligger bare i denne nettleseren. Ta en sikkerhetskopi før du bytter maskin.',
@@ -472,7 +463,6 @@ const STRINGS = {
   usedOn: ['på {nw} boliger', 'on {nw} homes'],
   usedOnOne: ['på én bolig', 'on one home'],
   usedOnNone: ['ikke brukt ennå', 'not used yet'],
-  tagsHint: ['Nye merkelapper lager du der du merker en bolig.', 'Create new tags where you tag a home.'],
   needsAccess: [
     '{app} trenger lov til å lese finn.no for å vise notatene og månedskostnaden på boligsidene.',
     '{app} needs permission to read finn.no to show your notes and monthly cost on listing pages.',
@@ -694,7 +684,6 @@ const STRINGS = {
   skimSpace: ['Mellomrom', 'Space'],
   tipSkimClose: ['Gjør den liten. Trykk ? for å få den fram igjen.', 'Make it small. Press ? to bring it back.'],
   skimNothingToUndo: ['Ingenting å angre', 'Nothing to undo'],
-  keyboardSkimSetting: ['Bla i søkeresultatene med tastaturet (J og K, Mellomrom, X og flere)', 'Browse search results with the keyboard (J and K, Space, X and more)'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type StringKey = keyof typeof STRINGS;

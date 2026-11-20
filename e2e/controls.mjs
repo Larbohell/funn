@@ -289,7 +289,8 @@ check('upgrade: old rate settings become the offer in use', migrated?.years === 
 check('upgrade: old rate settings are not kept', !('ratePct' in (after?.settings ?? {})));
 
 // Fit marks on search cards: over the borrowing limit, over the monthly budget,
-// nothing on homes that fit, and each mark can be turned off.
+// nothing on homes that fit. The marks are always on: an "off" stored by an
+// older version is ignored.
 await dash.bringToFront();
 await dash.goto(dash.url().replace(/#.*$/, '#money'));
 await dash.waitForTimeout(500);
@@ -297,7 +298,7 @@ check('book: monthly budget field in Finances', (await dash.locator('.bb-set-row
 const setS = (p) => sw.evaluate(async (p) => { const { settings } = await chrome.storage.local.get('settings'); await chrome.storage.local.set({ settings: { ...settings, ...p } }); }, p);
 const setO = (p) => sw.evaluate(async (p) => { const { offers } = await chrome.storage.local.get('offers'); await chrome.storage.local.set({ offers: { ...offers, ...p } }); }, p);
 await setO({ amount: 0 });
-await setS({ together: false, equity: 400000, budgetMonthly: 0, markOverLimit: true, markOverBudget: true });
+await setS({ together: false, equity: 400000, budgetMonthly: 0 });
 await page.bringToFront();
 await go('https://www.finn.no/realestate/homes/search.html');
 const limitMarks = await until(async () => (await ui.loc('.bb-card-limit', { host: CARD }).count()) || undefined, 4000);
@@ -311,8 +312,9 @@ check('card: over budget turns the cost red with how much over', overBudget > 3 
 check('card: limit mark gone when it fits', (await ui.loc('.bb-card-limit', { host: CARD }).count()) === 0);
 await setS({ budgetMonthly: 10000000 });
 check('card: homes that fit get no mark', await until(async () => (await ui.loc('.bb-card-cost--over', { host: CARD }).count()) === 0, 4000));
-await setS({ budgetMonthly: 1000, markOverBudget: false });
-check('card: budget mark can be turned off', await until(async () => (await ui.loc('.bb-card-cost--over', { host: CARD }).count()) === 0, 4000));
+await setS({ budgetMonthly: 1000, markOverBudget: false, showCardCost: false, rejectedInResults: 'hide', keyboardSkim: false });
+check('card: an old "off" for the budget mark is ignored', await until(async () => (await ui.loc('.bb-card-cost--over', { host: CARD }).count()) > 3, 4000));
+check('card: monthly cost shows even with an old "off"', (await ui.loc('.bb-card-cost', { host: CARD }).count()) > 3);
 
 // Seen and price-drop marks: open a listing, come back, and it says you looked
 // at it; a followed home that got cheaper says by how much.
@@ -331,7 +333,21 @@ const di = await indexOf(dropId);
 check('card: a listing you opened says you looked at it', si >= 0 && (await until(async () => (await ui.loc('.bb-card-seen', { host: CARD, hostIndex: si }).innerText()).includes('Du så på den'), 4000)), `card ${si}`);
 check('card: a followed home that got cheaper says by how much', di >= 0 && (await until(async () => /lavere enn da du fulgte den/.test(await ui.loc('.bb-card-drop', { host: CARD, hostIndex: di }).innerText()), 4000)), `card ${di}`);
 await setS({ markSeen: false, markPriceDrop: false });
-check('card: seen and price-drop marks can be turned off', await until(async () => (await ui.loc('.bb-card-seen, .bb-card-drop', { host: CARD }).count()) === 0, 4000));
+await page.waitForTimeout(800);
+check('card: seen and price-drop marks stay with an old "off"', (await ui.loc('.bb-card-seen', { host: CARD, hostIndex: si }).count()) === 1 && (await ui.loc('.bb-card-drop', { host: CARD, hostIndex: di }).count()) === 1);
+
+// Settings has no search-result choices any more, and can make a new tag.
+await dash.bringToFront();
+await dash.goto(dash.url().replace(/#.*$/, '#settings'));
+await dash.waitForTimeout(500);
+check('settings: no search result choices', (await dash.locator('.bb-settings h2', { hasText: 'Søkeresultater' }).count()) === 0 && (await dash.locator('input[name="struck"]').count()) === 0);
+await dash.locator('.bb-tag-admin .bb-tag-add').click();
+await dash.locator('.bb-tag-admin-new input').fill('Nær skolen');
+await dash.locator('.bb-tag-admin-new .bb-swatch[data-color="pink"]').click();
+await dash.locator('.bb-tag-admin-new input').press('Enter');
+const madeTag = await until(async () => (await sw.evaluate(async () => (await chrome.storage.local.get('settings')).settings.tags)).find((t) => t.label === 'Nær skolen'), 4000);
+check('settings: + Ny merkelapp makes a tag with its colour', madeTag?.color === 'pink', JSON.stringify(madeTag));
+check('settings: the new tag is listed', (await dash.locator('.bb-tag-admin li .bb-mark', { hasText: 'Nær skolen' }).count()) === 1);
 
 check('no page errors', errors.length === 0, errors.join(' | '));
 console.log(failed ? `${failed} FAILED` : 'all controls work');

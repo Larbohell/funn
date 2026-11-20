@@ -26,7 +26,7 @@ export interface FitContext {
   openedAt?: number;
 }
 
-type FitSettings = Pick<Settings, 'equity' | 'budgetMonthly' | 'markOverLimit' | 'markOverBudget' | 'markPriceDrop' | 'markSeen' | 'household' | 'loan' | 'canBorrow'>;
+type FitSettings = Pick<Settings, 'equity' | 'budgetMonthly' | 'household' | 'loan' | 'canBorrow'>;
 
 /**
  * How much the price fell since you followed the home: the first recorded
@@ -50,23 +50,23 @@ export function fitMark(cost: MonthlyCost | undefined, facts: ListingFacts, s: F
 }
 
 function otherMark(c: FitContext, facts: ListingFacts, s: FitSettings): FitMark | undefined {
-  const drop = s.markPriceDrop ? priceDrop(c.listing, facts) : 0;
+  const drop = priceDrop(c.listing, facts);
   if (drop > 0) return { kind: 'drop', by: drop };
-  if (s.markSeen && c.openedAt) return { kind: 'seen', at: c.openedAt };
+  if (c.openedAt) return { kind: 'seen', at: c.openedAt };
   return undefined;
 }
 
 export function limitMark(cost: MonthlyCost | undefined, facts: ListingFacts, s: FitSettings): FitMark | undefined {
   if (!cost) return undefined;
   const hh = s.household ?? s;
-  if (s.markOverLimit && cost.kind === 'buy' && cost.price > 0) {
+  if (cost.kind === 'buy' && cost.price > 0) {
     // Finn's totalpris (price, purchase costs and shared debt) against the loan plus equity.
     const reach = (s.canBorrow ?? DEFAULT_BORROW) + hh.equity;
     const total = cost.price + cost.salesCosts + (facts.sharedDebt ?? 0);
     if (total > reach) return { kind: 'limit', over: total - reach };
     if (cost.equityShortfall > 0) return { kind: 'equity', over: cost.equityShortfall };
   }
-  if (s.markOverBudget && s.budgetMonthly > 0 && !cost.incomplete && cost.monthly > s.budgetMonthly) {
+  if (s.budgetMonthly > 0 && !cost.incomplete && cost.monthly > s.budgetMonthly) {
     return { kind: 'budget', over: cost.monthly - s.budgetMonthly };
   }
   return undefined;
@@ -82,8 +82,8 @@ export type FitNote =
 export function fitNotes(facts: ListingFacts, s: FitSettings, c: FitContext & { clash?: TrackedListing } = {}): FitNote[] {
   const out: FitNote[] = [];
   if (c.clash) out.push({ kind: 'clash', with: c.clash });
-  const drop = s.markPriceDrop ? priceDrop(c.listing, facts) : 0;
+  const drop = priceDrop(c.listing, facts);
   if (drop > 0) out.push({ kind: 'drop', by: drop });
-  if (s.markSeen && c.openedAt) out.push({ kind: 'seen', at: c.openedAt });
+  if (c.openedAt) out.push({ kind: 'seen', at: c.openedAt });
   return out;
 }

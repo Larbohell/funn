@@ -17,7 +17,7 @@ WARNINGS YOU MIGHT OTHERWISE MISS
 If the listing says the shared debt is interest-only for just a few more years, that shared costs are going up, or that the housing company has decided on major work, Boligbok points it out and quotes the sentence. When a home is listed again under a new finnkode, Boligbok recognises it and carries over your notes and the price change.
 
 IN SEARCH RESULTS
-Save homes for later, tag them, write notes, rule them out or add the viewing to your calendar straight from the cards. Cards show the monthly cost and add one small mark when a home costs more than you can buy for, is over your budget, has dropped in price since you followed it, or was opened before. Homes you ruled out fold into a thin line in later searches, or disappear if you prefer, with undo everywhere.
+Save homes for later, tag them, write notes, rule them out or add the viewing to your calendar straight from the cards. Cards show the monthly cost and add one small mark when a home costs more than you can buy for, is over your budget, has dropped in price since you followed it, or was opened before. Homes you ruled out fold into a thin line in later searches, with undo everywhere.
 
 FINANCES IN PLAIN LANGUAGE
 Answer a few simple questions about savings, budget and loans, step by step. Every term, from equity to effective rate to shared debt, has a short explanation right next to it. Enter what the bank lends you, and Boligbok knows what you can buy for and compares your loan offers. Buying or renting together? Enter both people's numbers and choose how you split the monthly cost.

@@ -17,7 +17,7 @@ ADVARSLER DU ELLERS KAN GÅ GLIPP AV
 Står det i annonsen at fellesgjelden er avdragsfri bare noen år til, at felleskostnadene skal opp, eller at sameiet har vedtatt store arbeider, sier Boligbok fra og siterer setningen. Blir en bolig lagt ut på nytt med ny finnkode, kjenner Boligbok den igjen og tar med notatene dine og prisendringen.
 
 I SØKERESULTATENE
-Lagre boliger til senere, merk dem, skriv notat, velg dem bort eller legg visningen i kalenderen rett fra kortene. Kortene viser månedskostnaden og sier fra med ett lite merke når en bolig koster mer enn du kan kjøpe for, er over budsjettet ditt, har gått ned i pris siden du fulgte den, eller allerede er åpnet. Boliger du har valgt bort, legger seg som en tynn linje i senere søk, eller forsvinner helt om du vil, og du kan alltid angre.
+Lagre boliger til senere, merk dem, skriv notat, velg dem bort eller legg visningen i kalenderen rett fra kortene. Kortene viser månedskostnaden og sier fra med ett lite merke når en bolig koster mer enn du kan kjøpe for, er over budsjettet ditt, har gått ned i pris siden du fulgte den, eller allerede er åpnet. Boliger du har valgt bort, legger seg som en tynn linje i senere søk, og du kan alltid angre.
 
 ØKONOMI, FORKLART PÅ VANLIG NORSK
 Svar på noen enkle spørsmål om egenkapital, budsjett og lån, steg for steg. Hvert ord som egenkapital, effektiv rente og fellesgjeld har en kort forklaring rett ved siden av. Skriv inn hva banken låner deg, så vet Boligbok hva du kan kjøpe for, og sammenligner lånetilbudene dine. Kjøper eller leier dere sammen, legger dere inn tallene for begge og velger hvordan dere deler månedskostnaden.

@@ -118,7 +118,6 @@ function pageStyle(): HTMLStyleElement {
   el.textContent = `
     article[data-bb-struck="collapse"] > :not([${ATTR}]) { display: none !important; }
     article[data-bb-struck="collapse"] { min-height: 0 !important; box-shadow: none !important; background: transparent !important; }
-    article[data-bb-struck="hide"] { display: none !important; }
     article[data-bb-photo-zoom] > a.sf-search-ad-link { cursor: zoom-in !important; }
     article[data-bb-peek], article[data-bb-kbd] { outline: 2.5px solid #1f2a2e !important; outline-offset: 3px; }
     [${ATTR}="card"] { position: relative; z-index: 11; grid-column: 1 / -1; }
@@ -171,10 +170,9 @@ function ListingApp({ page }: { page: Extract<FinnPage, { type: 'listing' }> }) 
       alive = false;
     };
   }, [page.id]);
-  const markSeen = settings?.markSeen;
   useEffect(() => {
-    if (markSeen) markOpened(page.id);
-  }, [page.id, markSeen]);
+    markOpened(page.id);
+  }, [page.id]);
   if (!settings || !ctx) return null;
   return <Panel ctx={ctx} settings={settings} gallery={gallery} />;
 }

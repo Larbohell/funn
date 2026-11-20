@@ -516,7 +516,7 @@ export function Panel({ ctx, settings, gallery, peek }: { ctx: ListingContext; s
                 <X aria-hidden="true" />
                 {t('notInterested')}
               </button>
-              {peek && settings.keyboardSkim && (
+              {peek && (
                 <span class="bb-peek-keys bb-small bb-muted">
                   <kbd>J</kbd>
                   <kbd>K</kbd>

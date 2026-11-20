@@ -39,10 +39,6 @@ describe('fit marks', () => {
     expect(mark({ rentMonthly: 20_000 }, s({ budgetMonthly: 15_000 }), 'rent')?.kind).toBe('budget');
     expect(mark({ rentMonthly: 20_000 }, s({ canBorrow: 1 }), 'rent')).toBeUndefined();
   });
-  it('can be turned off one by one', () => {
-    expect(mark({ askingPrice: 5_000_000 }, s({ markOverLimit: false }))).toBeUndefined();
-    expect(mark({ askingPrice: 3_000_000 }, s({ budgetMonthly: 10_000, markOverBudget: false }))).toBeUndefined();
-  });
   it('uses the example loan until the user types one', () => {
     // 3 mill. example + 600 000 equity.
     expect(mark({ askingPrice: 3_800_000, ownershipType: 'Selveier' }, s({ canBorrow: undefined }))?.kind).toBe('limit');
@@ -67,8 +63,8 @@ describe('fit marks', () => {
     const listing = followed({});
     expect(mark(f, s())).toBeUndefined();
     expect(fitMark(monthlyCost('buy', f, {}, s()), f, s(), { listing, openedAt: 5 })).toEqual({ kind: 'drop', by: 200_000 });
-    expect(fitMark(monthlyCost('buy', f, {}, s()), f, s({ markPriceDrop: false }), { listing, openedAt: 5 })).toEqual({ kind: 'seen', at: 5 });
-    expect(fitMark(monthlyCost('buy', f, {}, s()), f, s({ markPriceDrop: false, markSeen: false }), { listing, openedAt: 5 })).toBeUndefined();
+    expect(fitMark(monthlyCost('buy', f, {}, s()), f, s(), { listing: followed({ facts: f }), openedAt: 5 })).toEqual({ kind: 'seen', at: 5 });
+    expect(fitMark(monthlyCost('buy', f, {}, s()), f, s(), { listing: followed({ facts: f }) })).toBeUndefined();
     const big = { ...f, askingPrice: 6_000_000 };
     expect(fitMark(monthlyCost('buy', big, {}, s()), big, s(), { listing: followed({ facts: { askingPrice: 7_000_000 } }), openedAt: 5 })?.kind).toBe('limit');
   });

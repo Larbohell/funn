@@ -1,4 +1,4 @@
-import { ArrowUpToLine, CalendarCheck, CalendarPlus, CalendarX2, Check, Columns3, Eye, EyeOff, FileSearchCorner, NotebookPen, Tag, TrendingDown, Undo2, X } from 'lucide-preact';
+import { ArrowUpToLine, CalendarCheck, CalendarPlus, CalendarX2, Check, Columns3, Eye, FileSearchCorner, NotebookPen, Tag, TrendingDown, Undo2, X } from 'lucide-preact';
 import { createPortal, memo } from 'preact/compat';
 import { finnTopInset } from './finnChrome';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -120,7 +120,6 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
   const opened = useOpened();
   const [pop, setPop] = useState<Pop>();
   const [toast, setToast] = useState<ToastState>();
-  const [reveal, setReveal] = useState(false);
   const recorded = useRef(new Set<string>());
   const relisted = useRelistedFor(props.slots, book);
   const [peekId, setPeekId] = useState<string>();
@@ -203,15 +202,14 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
     }
   }, [props.slots, book]);
 
-  // Mark struck cards so the page stylesheet can fold or hide them.
-  const mode = reveal ? 'collapse' : props.settings.rejectedInResults;
+  // Mark struck cards so the page stylesheet folds them to a thin line.
   useLayoutEffect(() => {
     for (const s of props.slots) {
       const struck = book?.get(s.id)?.rejected;
-      if (struck) s.article.setAttribute('data-bb-struck', mode);
+      if (struck) s.article.setAttribute('data-bb-struck', 'collapse');
       else s.article.removeAttribute('data-bb-struck');
     }
-  }, [props.slots, book, mode]);
+  }, [props.slots, book]);
 
   // The card the keys are on gets an ink outline (main.tsx page style).
   useEffect(() => {
@@ -229,10 +227,9 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
   keyState.current = { props, book, pop, peekId, focusId, picks };
   const onKeyRef = useRef<(e: KeyboardEvent) => void>();
   useEffect(() => {
-    if (!props.settings.keyboardSkim) return;
     setKeyHandler((e) => onKeyRef.current?.(e));
     return () => setKeyHandler(undefined);
-  }, [props.settings.keyboardSkim]);
+  }, []);
 
   const togglePick = (slot: CardSlot) => {
     const cur = keptPicks;
@@ -357,7 +354,6 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
   };
 
   if (!book) return null;
-  const struckHere = props.slots.filter((s) => book.get(s.id)?.rejected).length;
   const peekSlot = peekId ? props.slots.find((s) => s.id === peekId) : undefined;
   // The homes just before and after, so their first photo (and, while the
   // quick look is open, their page) is ready when you press J or K.
@@ -462,26 +458,17 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
               {pop.kind === 'reason' && <ReasonForm slot={pop.slot} listing={book.get(pop.slot.id)} onDone={() => setPop(undefined)} />}
             </Popover>
           )}
-          {struckHere > 0 && props.settings.rejectedInResults === 'hide' && (
-            <button type="button" class="bb-hidden-count" onClick={() => setReveal((r) => !r)}>
-              {reveal ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-              {tn('hiddenCountOne', 'hiddenCount', struckHere)}
-              <span class="bb-link">{reveal ? t('hideStruck') : t('showStruck')}</span>
-            </button>
-          )}
           {viewer && <CardViewer key={viewer.slot.id} slot={viewer.slot} open={viewer.open} listing={book.get(viewer.slot.id)} onClose={() => setViewer(undefined)} />}
           {peekSlot && (
             <Peek key="peek" slot={peekSlot} around={peekAround} settings={props.settings} listing={book.get(peekSlot.id)} onClose={() => setPeekId(undefined)} />
           )}
-          {props.settings.keyboardSkim && (
-            <SkimKeys
-              open={props.settings.keysCardOpen}
-              seen={seenHere.current.size}
-              total={props.slots.filter((s) => !book.get(s.id)?.rejected).length}
-              trayOpen={picks.length > 0}
-              onToggle={(open) => saveSettings({ keysCardOpen: open })}
-            />
-          )}
+          <SkimKeys
+            open={props.settings.keysCardOpen}
+            seen={seenHere.current.size}
+            total={props.slots.filter((s) => !book.get(s.id)?.rejected).length}
+            trayOpen={picks.length > 0}
+            onToggle={(open) => saveSettings({ keysCardOpen: open })}
+          />
           <CompareTray
             picks={picks}
             book={book}
@@ -594,8 +581,7 @@ const CardBar = memo(function CardBar(props: {
   }
 
   const facts = listing ? { ...listing.facts, ...slot.ctx.facts } : slot.ctx.facts;
-  const wantsMark = settings.markOverLimit || (settings.markOverBudget && settings.budgetMonthly > 0);
-  const cost = settings.showCardCost || wantsMark ? monthlyCost(slot.ctx.kind, facts, listing?.overrides ?? {}, settings) : undefined;
+  const cost = monthlyCost(slot.ctx.kind, facts, listing?.overrides ?? {}, settings);
   // A relisting already has its own line about the earlier price, so no drop or seen mark.
   // The first line keeps the one money mark; the second line says how the home fits.
   const mark = limitMark(cost, facts, settings);
@@ -622,7 +608,7 @@ const CardBar = memo(function CardBar(props: {
       <div class="bb-card-info">
         {listing && listing.tags.length > 0 && <TagMarks ids={listing.tags} tags={settings.tags} />}
         {props.relisted && <CardRelisted previous={props.relisted} kind={slot.ctx.kind} facts={slot.ctx.facts} />}
-        {cost && !cost.incomplete && (settings.showCardCost || overBudget) && (
+        {cost && !cost.incomplete && (
           <span class={`bb-card-cost${overBudget ? ' bb-card-cost--over' : ''}`} data-bb-tip={overBudget ? budgetWhy : undefined}>
             ≈ <span class="bb-num">{kr(cost.monthly, { round: 100 })}</span>
             <span class="bb-muted">{t('perMonth')}</span>
@@ -634,7 +620,7 @@ const CardBar = memo(function CardBar(props: {
             )}
           </span>
         )}
-        {budget > 0 && cost && !cost.incomplete && (settings.showCardCost || overBudget) && (
+        {budget > 0 && cost && !cost.incomplete && (
           <BudgetScale monthly={cost.monthly} budget={budget} />
         )}
         {(mark?.kind === 'limit' || mark?.kind === 'equity') && (

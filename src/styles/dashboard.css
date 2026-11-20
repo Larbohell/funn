@@ -1073,6 +1073,17 @@ tr:hover .bb-row-acts,
   margin-left: auto;
 }
 
+/* "+ Ny merkelapp": the list's last row, no rule under it. */
+.bb-tag-admin li.bb-tag-admin-new {
+  border-bottom: 0;
+  margin-top: 0;
+  min-height: 42px;
+}
+
+.bb-tag-admin-new .bb-tag-add {
+  margin-left: -4px;
+}
+
 .bb-confirm {
   font-size: 13px;
   color: var(--pen);

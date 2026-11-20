@@ -31,7 +31,7 @@ try {
   await driver.switchTo().window(main);
   await driver.get(D); await sleep(1000);
   await exec(() => browser.storage.local.set({
-    settings: { equity: 800000, budgetMonthly: 30000, guideDone: true, together: true, markOverLimit: true, markOverBudget: true, ownershipPct: 50, payBy: 'ownership', partner: { name: 'Kari', equity: 300000, incomeMonthly: 35000 } },
+    settings: { equity: 800000, budgetMonthly: 30000, guideDone: true, together: true, ownershipPct: 50, payBy: 'ownership', partner: { name: 'Kari', equity: 300000, incomeMonthly: 35000 } },
     offers: { amount: 0, offers: [{ bank: 'DNB', feeMonthly: 50, id: 'x1', ratePct: 5.2, setupFee: 0, years: 25 }], selected: 'x1' },
   }));
   await driver.get(D + '#money'); await sleep(1200);

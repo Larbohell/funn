@@ -43,7 +43,7 @@ export function Peek(props: { slot: CardSlot; around: CardSlot[]; settings: Sett
     setSlow(false);
     const timers: ReturnType<typeof setTimeout>[] = [];
     // Only a home you stop on counts as seen, not every one J flies past.
-    timers.push(setTimeout(() => alive && props.settings.markSeen && markOpened(slot.id), SETTLE_MS));
+    timers.push(setTimeout(() => alive && markOpened(slot.id), SETTLE_MS));
     if (known) recordFacts(slot.id, known.facts, true);
     // Moving on or closing also stops a read-ahead already on its way.
     const stop = new AbortController();

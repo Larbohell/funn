@@ -1,11 +1,10 @@
-import { Download, Trash2, Upload } from 'lucide-preact';
-import { useRef, useState } from 'preact/hooks';
+import { Check, Download, Plus, Trash2, Upload } from 'lucide-preact';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { BRAND } from '../brand';
-import { pick } from '../lib/explain';
 import { t } from '../lib/i18n';
-import { clearAll, exportAll, forgetOpened, importAll, putListing, saveSettings } from '../lib/store';
-import type { Settings, TagColor, TrackedListing } from '../lib/types';
-import { TAG_COLORS, colorName, tagLabel } from '../ui/components';
+import { clearAll, exportAll, importAll, putListing, saveSettings } from '../lib/store';
+import type { Settings, TagColor, TagDef, TrackedListing } from '../lib/types';
+import { TAG_COLORS, colorName, newTagId, tagLabel } from '../ui/components';
 
 export function SettingsView({ book, settings }: { book: Map<string, TrackedListing>; settings: Settings }) {
   const [msg, setMsg] = useState('');
@@ -48,60 +47,6 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
           {t('autoCheck')}
         </label>
         <p class="bb-small bb-muted">{t('autoCheckHint')}</p>
-      </div>
-
-      <div class="bb-set-group">
-        <h2 class="bb-serif">{t('searchResults')}</h2>
-        <fieldset class="bb-choice">
-          <legend>{t('struckInResults')}</legend>
-          {(['collapse', 'hide'] as const).map((v) => (
-            <label key={v}>
-              <input type="radio" name="struck" checked={settings.rejectedInResults === v} onChange={() => set({ rejectedInResults: v })} />
-              {t(v === 'collapse' ? 'struckCollapse' : 'struckHide')}
-            </label>
-          ))}
-        </fieldset>
-        <label class="bb-check">
-          <input type="checkbox" checked={settings.showCardCost} onChange={(e) => set({ showCardCost: (e.target as HTMLInputElement).checked })} />
-          {t('showCardCost')}
-        </label>
-        <fieldset class="bb-choice">
-          <legend>{pick(['Merk boliger i søket', 'Mark homes in the search'])}</legend>
-          <label class="bb-check">
-            <input type="checkbox" checked={settings.markOverLimit} onChange={(e) => set({ markOverLimit: (e.target as HTMLInputElement).checked })} />
-            {pick(['som koster mer enn du kan kjøpe for', 'that cost more than you can buy for'])}
-          </label>
-          <label class="bb-check">
-            <input type="checkbox" checked={settings.markOverBudget} onChange={(e) => set({ markOverBudget: (e.target as HTMLInputElement).checked })} />
-            {pick(['som koster mer i måneden enn budsjettet ditt', 'that cost more a month than your budget'])}
-          </label>
-          <label class="bb-check">
-            <input type="checkbox" checked={settings.markPriceDrop} onChange={(e) => set({ markPriceDrop: (e.target as HTMLInputElement).checked })} />
-            {pick(['som har gått ned i pris siden du fulgte dem', 'whose price dropped since you followed them'])}
-          </label>
-          <label class="bb-check">
-            <input
-              type="checkbox"
-              checked={settings.markSeen}
-              onChange={async (e) => {
-                const on = (e.target as HTMLInputElement).checked;
-                await set({ markSeen: on });
-                if (!on) await forgetOpened();
-              }}
-            />
-            {pick(['som du har åpnet før', 'that you have opened before'])}
-          </label>
-          <p class="bb-small bb-muted">
-            {pick([
-              'Inntekt, gjeld og budsjett fyller du inn under Økonomi.',
-              'Fill in your income, debt and budget under Finances.',
-            ])}
-          </p>
-        </fieldset>
-        <label class="bb-check">
-          <input type="checkbox" checked={settings.keyboardSkim} onChange={(e) => set({ keyboardSkim: (e.target as HTMLInputElement).checked })} />
-          {t('keyboardSkimSetting')}
-        </label>
       </div>
 
       <div class="bb-set-group">
@@ -166,8 +111,8 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
               </li>
             );
           })}
+          <NewTagRow tags={settings.tags} onCreate={(tag) => set({ tags: [...settings.tags, tag] })} />
         </ul>
-        <p class="bb-small bb-muted">{t('tagsHint')}</p>
       </div>
 
       <div class="bb-set-group">
@@ -232,5 +177,74 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
         {msg && <p role="status">{msg}</p>}
       </div>
     </section>
+  );
+}
+
+/** The last row of the tag list: "+ Ny merkelapp", which opens into a name and a colour. */
+function NewTagRow(props: { tags: TagDef[]; onCreate: (tag: TagDef) => void }) {
+  const [adding, setAdding] = useState(false);
+  const [label, setLabel] = useState('');
+  const [color, setColor] = useState<TagColor>('blue');
+  const input = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    if (adding) input.current?.focus();
+  }, [adding]);
+
+  const close = () => {
+    setLabel('');
+    setAdding(false);
+  };
+  const create = () => {
+    const l = label.trim();
+    if (l && !props.tags.some((x) => tagLabel(x).toLowerCase() === l.toLowerCase())) {
+      props.onCreate({ id: newTagId(l), label: l, color });
+    }
+    close();
+  };
+
+  if (!adding) {
+    return (
+      <li class="bb-tag-admin-new">
+        <button type="button" class="bb-tag-add" onClick={() => setAdding(true)}>
+          <Plus aria-hidden="true" />
+          {t('newTag')}
+        </button>
+      </li>
+    );
+  }
+  return (
+    <li class="bb-tag-admin-new bb-tag-new">
+      <input
+        ref={input}
+        value={label}
+        placeholder={t('newTagPlaceholder')}
+        aria-label={t('newTag')}
+        maxLength={32}
+        onInput={(e) => setLabel((e.target as HTMLInputElement).value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') create();
+          if (e.key === 'Escape') close();
+        }}
+      />
+      <span class="bb-swatches" role="radiogroup" aria-label={t('tagColor')}>
+        {TAG_COLORS.map((c) => (
+          <button
+            key={c}
+            type="button"
+            class="bb-swatch"
+            data-color={c}
+            role="radio"
+            aria-checked={c === color}
+            aria-pressed={c === color}
+            aria-label={colorName(c)}
+            data-bb-tip={colorName(c)}
+            onClick={() => setColor(c)}
+          />
+        ))}
+      </span>
+      <button type="button" class="bb-icon-btn" aria-label={t('add')} onClick={create}>
+        <Check />
+      </button>
+    </li>
   );
 }
