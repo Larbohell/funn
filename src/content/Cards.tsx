@@ -645,7 +645,7 @@ const CardBar = memo(function CardBar(props: {
           </span>
         )}
         {budget > 0 && cost && !cost.incomplete && (
-          <BudgetScale monthly={cost.monthly} budget={budget} />
+          <BudgetScale monthly={cost.monthly} budget={budget} muted={mark?.kind === 'limit'} together={we} />
         )}
         {(mark?.kind === 'limit' || mark?.kind === 'equity') && (
           <span class="bb-card-limit" data-bb-tip={limitWhy}>
@@ -747,20 +747,24 @@ const CardBar = memo(function CardBar(props: {
   );
 });
 
-/** A short scale under the monthly cost: how far it is from the budget. */
-function BudgetScale({ monthly, budget }: { monthly: number; budget: number }) {
+/**
+ * A short scale under the monthly cost: how far it is from the budget. Muted
+ * when the home is over what you can buy for: then that is the one verdict,
+ * and room left under the budget means nothing.
+ */
+function BudgetScale({ monthly, budget, muted, together }: { monthly: number; budget: number; muted: boolean; together: boolean }) {
   const max = budget * 1.4;
   const pct = Math.min(1, monthly / max) * 100;
   const over = monthly > budget;
   // Room left, rounded down so it is never more than there really is.
   const under = Math.floor((budget - monthly) / 100) * 100;
   return (
-    <span class="bb-scale-wrap" data-bb-tip={t('tipBudgetScale', { amount: kr(budget) })}>
-      <span class={`bb-scale${over ? ' bb-scale--over' : ''}`} aria-hidden="true">
+    <span class="bb-scale-wrap" data-bb-tip={t(together ? 'tipBudgetScaleTogether' : 'tipBudgetScale', { amount: kr(budget) })}>
+      <span class={`bb-scale${muted ? ' bb-scale--muted' : over ? ' bb-scale--over' : ''}`} aria-hidden="true">
         <i style={{ width: `${pct}%` }} />
         <b style={{ left: `${(budget / max) * 100}%` }} />
       </span>
-      {under >= 100 && <span class="bb-card-under bb-num">{t('fitUnder', { amount: amount(under) })}</span>}
+      {!muted && under >= 100 && <span class="bb-card-under bb-num">{t('fitUnder', { amount: amount(under) })}</span>}
     </span>
   );
 }

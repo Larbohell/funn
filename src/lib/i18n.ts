@@ -668,6 +668,7 @@ const STRINGS = {
   tipFitClash: ['Du har lagt visningen i {address} i kalenderen, og den er samtidig.', "You put the viewing at {address} in your calendar, and it's at the same time."],
   fitUnder: ['{amount} under', '{amount} under'],
   tipBudgetScale: ['Streken er budsjettet ditt på {amount} i måneden.', 'The line is your budget of {amount} a month.'],
+  tipBudgetScaleTogether: ['Streken er budsjettet deres på {amount} i måneden.', 'The line is your budget of {amount} a month.'],
   skimTitle: ['Bla med tastaturet', 'Browse with the keyboard'],
   skimNext: ['Neste og forrige', 'Next and previous'],
   skimLook: ['Forhåndsvis', 'Quick look'],

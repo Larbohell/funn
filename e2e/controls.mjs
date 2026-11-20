@@ -301,10 +301,43 @@ await setO({ amount: 0 });
 await setS({ together: false, equity: 400000, budgetMonthly: 0 });
 await page.bringToFront();
 await go('https://www.finn.no/realestate/homes/search.html');
+// Each card's money line: its mark (the words and the tip) and its budget scale.
+const cardStates = async () => {
+  const out = [];
+  for (let i = 0, n = await ui.hosts(CARD); i < n; i++) {
+    const s = await ui.loc('.bb-card', { host: CARD, hostIndex: i }).evaluate((el) => {
+      const mark = el.querySelector('.bb-card-limit');
+      const scale = el.querySelector('.bb-scale');
+      return {
+        mark: !!mark,
+        over: !!mark && mark.textContent.includes('Over det du kan kjøpe for'),
+        equity: !!mark && mark.textContent.includes('For lite egenkapital'),
+        tip: mark?.getAttribute('data-bb-tip') ?? '',
+        scale: !!scale,
+        muted: !!scale?.classList.contains('bb-scale--muted'),
+        under: !!el.querySelector('.bb-card-under'),
+      };
+    }).catch(() => null);
+    if (s) out.push(s);
+  }
+  return out;
+};
 const limitMarks = await until(async () => (await ui.loc('.bb-card-limit', { host: CARD }).count()) || undefined, 4000);
 check('card: homes over the borrowing limit get a pencil mark', limitMarks > 3, `${limitMarks} marked`);
-check('card: the mark says why', ((await ui.loc('.bb-card-limit', { host: CARD }).first().innerText().catch(() => '')) || '').includes('Over det du kan kjøpe for'));
-check('card: with the example loan, the mark says where to change it', ((await ui.loc('.bb-card-limit', { host: CARD }).first().getAttribute('data-bb-tip').catch(() => '')) || '').includes('bare et eksempel'));
+// Homes within reach but short on equity get the same pencil mark with other
+// words, and which home comes first on Finn varies, so look at every mark.
+const marks = (await cardStates()).filter((s) => s.mark);
+const overMarks = marks.filter((s) => s.over);
+check('card: the mark says why', overMarks.length > 0 && marks.every((s) => s.over || s.equity), `${overMarks.length} over, ${marks.filter((s) => s.equity).length} short on equity, ${marks.filter((s) => !s.over && !s.equity).length} other`);
+check('card: with the example loan, the mark says where to change it', overMarks.length > 0 && overMarks.every((s) => s.tip.includes('bare et eksempel')), `${overMarks.filter((s) => !s.tip.includes('bare et eksempel')).length} of ${overMarks.length} without`);
+// Over what you can buy for is then the one money verdict, however high the
+// budget: the budget scale goes grey and says nothing about room under it.
+await setS({ budgetMonthly: 10000000 });
+const scales = (await until(async () => { const s = (await cardStates()).filter((x) => x.scale); return s.some((x) => x.over) && s.some((x) => !x.over) ? s : undefined; }, 4000)) ?? [];
+const scalesOver = scales.filter((s) => s.over);
+const scalesRest = scales.filter((s) => !s.over);
+check('card: over what you can buy for, the budget scale goes grey with no "under"', scalesOver.length > 3 && scalesOver.every((s) => s.muted && !s.under), `${scalesOver.length} over, ${scalesOver.filter((s) => !s.muted || s.under).length} wrong`);
+check('card: other homes keep the coloured scale and the room left', scalesRest.length > 0 && scalesRest.every((s) => !s.muted && s.under), `${scalesRest.length} others, ${scalesRest.filter((s) => s.muted || !s.under).length} wrong`);
 await setO({ amount: 100000000 });
 await setS({ equity: 50000000, budgetMonthly: 1000 });
 const overBudget = await until(async () => (await ui.loc('.bb-card-cost--over', { host: CARD }).count()) || undefined, 4000);

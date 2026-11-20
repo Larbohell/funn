@@ -833,6 +833,13 @@
 .bb-scale--over i {
   background: var(--pen);
 }
+/* Over what you can buy for: the scale steps back and gives no verdict. */
+.bb-scale--muted i {
+  background: var(--rule-strong);
+}
+.bb-scale--muted b {
+  background: var(--ink-3);
+}
 .bb-scale b {
   position: absolute;
   top: 0;
