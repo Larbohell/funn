@@ -20,7 +20,7 @@ const SECTIONS: Record<string, ListingKind> = {
 
 /**
  * Listing page URLs (as content script match patterns) for the sections
- * Boligbok shows a panel on. Other sections (plots, businesssale, abroad …)
+ * Funn shows a panel on. Other sections (plots, businesssale, abroad …)
  * get no panel, so they must get no reserved room either.
  */
 export const PANEL_LISTING_MATCHES: string[] = Object.keys(SECTIONS).flatMap((s) => [

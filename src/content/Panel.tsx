@@ -595,7 +595,6 @@ export function ProspectusLink({ href }: { href: string }) {
         <span>{t('prospectusLink')}</span>
         <ExternalLink aria-hidden="true" class="bb-ext" />
       </a>
-      <p class="bb-small bb-muted">{t('prospectusHint')}</p>
     </div>
   );
 }

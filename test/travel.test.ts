@@ -111,7 +111,7 @@ describe('travel settings from storage or backups', () => {
 
   it('a backup brings places along but never turns travel time on', async () => {
     await saveTravel({ enabled: true, places: [work] });
-    const file = await exportAll('Boligbok');
+    const file = await exportAll('Funn');
     expect(file.travel).toEqual({ enabled: true, places: [work] });
     await saveTravel({ enabled: false, places: [] });
     await importAll(file);
@@ -142,7 +142,7 @@ describe('background travel job', () => {
     expect(f).toHaveBeenCalledTimes(1);
     const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('https://api.entur.io/journey-planner/v3/graphql');
-    expect((init.headers as Record<string, string>)['ET-Client-Name']).toBe('boligbok-browserextension');
+    expect((init.headers as Record<string, string>)['ET-Client-Name']).toBe('funn-browserextension');
     expect(init.credentials).toBe('omit');
     expect(lookup(home, [work], await getTravelCache())[0].min).toBe(23);
     await travelTimes([home], f as unknown as typeof fetch);

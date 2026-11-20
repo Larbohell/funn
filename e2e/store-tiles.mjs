@@ -20,7 +20,7 @@ const page = (w, h, t) => `<!doctype html><html><head><style>
   mark{background:linear-gradient(100deg,transparent 2%,#bfe0b8 4%,#bfe0b8 95%,transparent 98%);background-size:100% 46%;background-position:0 85%;background-repeat:no-repeat;color:inherit;padding:0 .08em}
   .sub{font-family:system-ui,'Segoe UI',Roboto,Arial,sans-serif;font-size:${h * 0.05}px;color:#56625f;margin-top:${h * 0.05}px}
   .small .sub{display:none}
-</style></head><body class="${w < 600 ? 'small' : ''}">${icon}<div><div class="name">Boligbok</div>
+</style></head><body class="${w < 600 ? 'small' : ''}">${icon}<div><div class="name">Funn</div>
   <div class="line">${t.line[0]} <mark>${t.line[1]}</mark> ${t.line[2]}</div><div class="sub">${t.sub}</div></div></body></html>`;
 const b = await chromium.launch();
 for (const [lang, t] of Object.entries(text)) {

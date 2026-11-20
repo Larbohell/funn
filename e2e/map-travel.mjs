@@ -144,7 +144,7 @@ check('keyboard − zooms out', zKey === zBefore - 1, `${zBefore} → ${zKey}`);
 // ---------------- Travel time: opt-in ----------------
 check('nothing sent to Entur before opting in', entur.length === 0, `${entur.length} requests`);
 const setup = dash.locator('.bb-travel-setup');
-check('opt-in says what is sent to Entur', (await setup.innerText()).includes('sender Boligbok posisjonen til boligene og stedene dine, og adressene du søker etter, til Entur'));
+check('opt-in says what is sent to Entur', (await setup.innerText()).includes('sender Funn posisjonen til boligene og stedene dine, og adressene du søker etter, til Entur'));
 await setup.locator('button', { hasText: 'Slå på reisetid' }).click();
 await dash.waitForTimeout(400);
 await setup.locator('.bb-place--new input[type="text"]').fill('');

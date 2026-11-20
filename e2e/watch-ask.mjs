@@ -1,4 +1,4 @@
-// "Skal Boligbok følge med?": background re-checks stay off until the user
+// "Skal Funn følge med?": background re-checks stay off until the user
 // answers, asked on the first save (search card, panel) and, for people who
 // saved homes before the question existed, in the book. Production build,
 // real clicks.
@@ -74,7 +74,7 @@ await art.scrollIntoViewIfNeeded();
 await page.waitForTimeout(400);
 await ui.loc('.bb-card button[data-bb-save]', { host: CARD, hostIndex: 1 }).click();
 check('search: saving a home asks once', await until(async () => (await ASK.count()) === 1));
-check('search: the question reads plainly', (await ASK.innerText()).includes('Skal Boligbok følge med på pris og salg'));
+check('search: the question reads plainly', (await ASK.innerText()).includes('Skal Funn følge med på pris og salg'));
 await shot('ask-search');
 s = await settings();
 check('search: still off while unanswered', s.autoCheck !== true);

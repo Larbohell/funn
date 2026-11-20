@@ -167,7 +167,6 @@ const STRINGS = {
   // Condition report (tilstandsrapport)
   conditionSection: ['Tilstandsrapporten', 'Condition report'],
   prospectusLink: ['Salgsoppgave og tilstandsrapport', 'Sales prospectus and condition report'],
-  prospectusHint: ['Åpnes hos megleren. Noen ber om e-postadressen din.', 'Opens on the estate agent’s site. Some ask for your email address.'],
   tgCount: ['{n} × TG{g}', '{n} × TG{g}'],
   tgNone: ['Ingen TG{g}', 'No TG{g}'],
   tgShare: ['TG{g} på {pct} av punktene', 'TG{g} on {pct} of the items'],

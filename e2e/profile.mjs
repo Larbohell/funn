@@ -1,4 +1,4 @@
-// CPU-profiles Boligbok's content script on a live Finn page.
+// CPU-profiles Funn's content script on a live Finn page.
 // Usage: node e2e/profile.mjs [url] [seed=0]
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';

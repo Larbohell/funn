@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { sanitizeListing, sanitizeOffers, sanitizeSettings } from '../src/lib/sanitize';
 
-// Storage exactly as Boligbok 1.1.0 wrote it (e2e/fixtures/profile-1.1.0.json).
+// Storage exactly as Funn (then named Boligbok) 1.1.0 wrote it (e2e/fixtures/profile-1.1.0.json).
 const profile = JSON.parse(readFileSync(resolve(__dirname, '../e2e/fixtures/profile-1.1.0.json'), 'utf8')) as Record<string, unknown>;
 const listings = Object.entries(profile).filter(([k]) => k.startsWith('listing:')).map(([, v]) => v as Record<string, unknown>);
 

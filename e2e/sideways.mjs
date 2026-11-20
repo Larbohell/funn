@@ -1,4 +1,4 @@
-// Guard: Boligbok never gives Finn's pages a sideways scrollbar they don't
+// Guard: Funn never gives Finn's pages a sideways scrollbar they don't
 // already have. Each page is loaded without and with the extension at several
 // window widths; with the extension, the page may not be wider than without.
 //

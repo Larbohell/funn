@@ -93,7 +93,7 @@ check('condition: says where it came from', (await P('.bb-tg-source').innerText(
 const href = await P('a.bb-prospectus-link').getAttribute('href').catch(() => null);
 check('condition: prospectus link to the agent', /^https:\/\/[^/]*\.(no|com)\//.test(href ?? '') && !/finn\.no/.test(href), href);
 check('condition: prospectus link opens a new tab without referrer', (await P('a.bb-prospectus-link').getAttribute('rel')).includes('noreferrer') && (await P('a.bb-prospectus-link').getAttribute('target')) === '_blank');
-check('condition: honest hint about the agent site', (await P('.bb-prospectus').innerText()).includes('Noen ber om e-postadressen din'));
+check('condition: no clutter line under the prospectus link', !(await P('.bb-prospectus').innerText()).includes('e-postadressen'));
 await P('.bb-p-cond').evaluate((el) => el.scrollIntoView({ block: 'center' }));
 await page.screenshot({ path: 'e2e/out/photos-panel-condition.png' });
 

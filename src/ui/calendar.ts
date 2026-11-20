@@ -71,7 +71,7 @@ function vevent(e: CalEvent, now: number): string[] {
 
 /** One calendar file holding every event given. */
 export function eventsIcs(events: CalEvent[], now = Date.now()): string {
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Boligbok//Viewing//NB', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', ...events.flatMap((e) => vevent(e, now)), 'END:VCALENDAR'];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Funn//Viewing//NB', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', ...events.flatMap((e) => vevent(e, now)), 'END:VCALENDAR'];
   return lines.map(fold).join('\r\n') + '\r\n';
 }
 

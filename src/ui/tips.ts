@@ -1,5 +1,5 @@
 /**
- * Boligbok's own hover notes, in place of the browser's grey title tooltips.
+ * Funn's own hover notes, in place of the browser's grey title tooltips.
  *
  * Anything with `data-bb-tip="…"` gets a small note on hover (after a short
  * pause) and when it gets keyboard focus. `data-bb-tip-title` adds a bold

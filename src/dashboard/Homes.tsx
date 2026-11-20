@@ -642,8 +642,7 @@ function HomeRowImpl(props: RowProps) {
               href={safeLinkUrl(f.prospectusUrl)}
               target="_blank"
               rel="noopener noreferrer"
-              data-bb-tip-title={t('prospectusLink')}
-              data-bb-tip={t('prospectusHint')}
+              data-bb-tip={t('prospectusLink')}
               aria-label={t('prospectusLink')}
             >
               <FileText />
