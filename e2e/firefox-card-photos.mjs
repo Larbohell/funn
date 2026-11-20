@@ -74,7 +74,13 @@ try {
   check('card controls are on the cards', (await page.$$('[data-boligbok="card"]')).length > 10);
   const readsAtStart = listingReads().length;
 
-  const n = 2;
+  // Third card or later with one photo: a card showing two photos side by
+  // side has both fetched by Finn, which the hover check would count.
+  const n = await page.evaluate(() => {
+    const as = [...document.querySelectorAll('article:has(> [data-boligbok="card"])')];
+    const i = as.findIndex((a, i) => i >= 2 && a.querySelectorAll('img:not([alt*="logo" i])').length === 1);
+    return i < 0 ? 2 : i;
+  });
   const box = async () =>
     page.evaluate((i) => {
       const a = document.querySelectorAll('article:has(> [data-boligbok="card"])')[i];

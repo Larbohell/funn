@@ -80,8 +80,14 @@ const ids = await page.$$eval(`${CARD} a.sf-search-ad-link`, (as) => as.map((a) 
 check('search page has cards', ids.length > 10, String(ids.length));
 check('no photo roots before anyone goes near a card', (await page.locator(PHOTO).count()) === 0);
 
-// The third card (the first can be Finn's rotating "Ukens bolig").
-const n = 2;
+// The third card or later (the first can be Finn's rotating "Ukens bolig"),
+// with one photo: cards showing two photos side by side step past the
+// second (see card-photos-more.mjs), which would throw the counts below off.
+const n = await page.$$eval(CARD, (as) => {
+  const one = (a) => a.querySelectorAll('img:not([alt*="logo" i])').length === 1;
+  const i = as.findIndex((a, i) => i >= 2 && one(a));
+  return i < 0 ? 2 : i;
+});
 const card = page.locator(CARD).nth(n);
 // Finn jumps back to the top a while after load; scroll once that is over.
 await page.waitForTimeout(1500);

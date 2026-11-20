@@ -30,7 +30,7 @@ import { Peek } from './Peek';
 import { WatchAsk } from '../ui/WatchAsk';
 import { SkimKeys } from './SkimKeys';
 import { CardRelisted, useRelistedFor } from './Relisted';
-import { CardPhotos, notePointer, stepCardPhoto } from './CardPhotos';
+import { CardPhotos, notePointer, photoClick, stepCardPhoto } from './CardPhotos';
 import { CardViewer } from './CardViewer';
 
 /**
@@ -127,6 +127,20 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
   const [viewer, setViewer] = useState<{ slot: CardSlot; open: string | undefined }>();
   const openViewer = useMemo(() => (slot: CardSlot, open: string | undefined) => setViewer({ slot, open }), []);
   const photos = usePhotoMounts(props.slots, focusId);
+  // A click on a card's photo opens the photo viewer (CardPhotos.tsx photoClick).
+  const slotsRef = useRef(props.slots);
+  slotsRef.current = props.slots;
+  const photoViewer = props.settings.photoViewer;
+  useEffect(() => {
+    if (!photoViewer) return;
+    const onClick = (e: MouseEvent) => {
+      const article = (e.target as Element | null)?.closest?.('article');
+      const slot = article && slotsRef.current.find((s) => s.article === article);
+      if (slot) photoClick(e, slot, openViewer);
+    };
+    window.addEventListener('click', onClick, true);
+    return () => window.removeEventListener('click', onClick, true);
+  }, [photoViewer, openViewer]);
   const seenHere = useRef(new Set<string>());
   // The first home that goes into the book from this page asks whether to
   // keep an eye on saved homes (once; see WatchAsk).

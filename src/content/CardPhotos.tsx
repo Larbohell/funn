@@ -108,6 +108,41 @@ export function photoBox(article: HTMLElement): HTMLElement | undefined {
   return box;
 }
 
+/** Finn's own photo on a card, as the photo key the viewer knows. */
+export function coverOf(article: HTMLElement): string | undefined {
+  const img = photoBox(article)?.querySelector('img');
+  const src = (img?.currentSrc || img?.src || '').split('?')[0];
+  return src && safeImageUrl(src) ? photoKey(src) : undefined;
+}
+
+/** The photo each card with arrows shows now (undefined = Finn's own). */
+const shownNow = new Map<string, () => string | undefined>();
+
+/**
+ * A plain click on a card's photo opens the viewer at the photo shown,
+ * instead of the listing. Listened for on the whole page (capture), not per
+ * card, so the very first click or tap works even before the pointer has
+ * set up that card's arrows. Cmd/Ctrl/Shift/Alt-click and the middle button
+ * still open the listing the way Finn's link does, and the text under the
+ * photo still opens it as before. Returns true when it took the click.
+ */
+export function photoClick(e: MouseEvent, slot: CardSlot, open: (slot: CardSlot, uri: string | undefined) => void): boolean {
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.defaultPrevented) return false;
+  const target = e.target as Element | null;
+  // Our own arrows and buttons, and Finn's buttons over the photo (the heart), keep their clicks.
+  if (!target?.closest || target.closest('[data-boligbok]')) return false;
+  const control = target.closest('button, w-button, [role="button"], input, label');
+  if (control && slot.article.contains(control)) return false;
+  const box = photoBox(slot.article);
+  if (!box) return false;
+  const r = box.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return false;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  open(slot, shownNow.get(slot.id)?.() ?? coverOf(slot.article));
+  return true;
+}
+
 /**
  * Reads a card's listing page (for its photos), once, after any read queued
  * before it. Remembered inside the queued job, so a quick look or viewer
@@ -155,8 +190,7 @@ export const CardPhotos = memo(function CardPhotos(props: {
   // Finn's own photo and how big it is drawn, read when the card is set up.
   useEffect(() => {
     const img = photoBox(slot.article)?.querySelector('img');
-    const src = img?.currentSrc || img?.src;
-    state.current.cover = src ? safeImageUrl(src.split('?')[0]) && photoKey(src.split('?')[0]) : undefined;
+    state.current.cover = coverOf(slot.article);
     const sizes = img?.getAttribute('sizes');
     if (sizes && sizes.length < 300) state.current.sizes = sizes;
     // Some cards show a second photo beside the first. Stepping passes over
@@ -195,34 +229,17 @@ export const CardPhotos = memo(function CardPhotos(props: {
     };
   }, [slot.article]);
 
-  // A plain click on the photo opens the viewer at the photo shown, instead
-  // of the listing. Cmd/Ctrl/Shift-click and the middle button still open
-  // the listing the way Finn's link does, and the text under the photo
-  // still opens it as before.
-  const openRef = useRef(props.onOpen);
-  openRef.current = props.onOpen;
+  // The photo the viewer should open on, for the page-wide click handler
+  // (photoClick below), which works on cards whose arrows aren't set up yet.
   const shownRef = useRef(shown);
   shownRef.current = shown;
   useEffect(() => {
-    const box = photoBox(slot.article);
-    if (!box) return;
-    const onClick = (e: MouseEvent) => {
-      const open = openRef.current;
-      if (!open || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.defaultPrevented) return;
-      const target = e.target as Element | null;
-      // Our own arrows, and Finn's buttons over the photo (the heart), keep their clicks.
-      if (!target?.closest || target.closest('[data-boligbok]')) return;
-      const control = target.closest('button, w-button, [role="button"], input, label');
-      if (control && slot.article.contains(control)) return;
-      const r = box.getBoundingClientRect();
-      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      open(slot, shownRef.current ?? state.current.cover);
+    const get = () => shownRef.current ?? state.current.cover;
+    shownNow.set(slot.id, get);
+    return () => {
+      if (shownNow.get(slot.id) === get) shownNow.delete(slot.id);
     };
-    slot.article.addEventListener('click', onClick, true);
-    return () => slot.article.removeEventListener('click', onClick, true);
-  }, [slot.article]);
+  }, [slot.id]);
   // The pointer shows a magnifier over the photo (page style in main.tsx).
   const zoom = over && !!props.onOpen;
   useEffect(() => {

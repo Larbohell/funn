@@ -44,13 +44,18 @@ const mounts = new WeakMap<HTMLElement, HTMLElement>();
 const allMounts = new Set<HTMLElement>();
 /** The user's theme. 'system' follows Finn's page (see pageIsDark). */
 let theme: Settings['theme'] = 'system';
-const wantDark = () => theme === 'dark' || (theme === 'system' && pageIsDark());
+/**
+ * Card bars sit inside Finn's own cards, with no paper of their own, so they
+ * always follow the page: a dark theme would put pale ink on Finn's white
+ * card. Everything with its own paper (panel, quick look, key card,
+ * popovers) follows the user's theme.
+ */
+const wantDark = (kind?: string) => (kind === 'card' ? pageIsDark() : theme === 'dark' || (theme === 'system' && pageIsDark()));
 function applyTheme(next: Settings['theme']) {
   theme = next;
-  const d = wantDark();
   for (const m of allMounts) {
     if (!m.isConnected) allMounts.delete(m);
-    else m.classList.toggle('bb-dark', d);
+    else m.classList.toggle('bb-dark', wantDark(m.dataset.kind));
   }
 }
 
@@ -85,7 +90,8 @@ function shadowHost(kind: string, style?: Partial<CSSStyleDeclaration>): { host:
   const css = document.createElement('style');
   css.textContent = SHEETS[kind] ?? CSS;
   const mount = document.createElement('div');
-  mount.className = wantDark() ? 'bb-root bb-dark' : 'bb-root';
+  mount.dataset.kind = kind;
+  mount.className = wantDark(kind) ? 'bb-root bb-dark' : 'bb-root';
   allMounts.add(mount);
   root.append(css, mount);
   // Keep Finn's keyboard shortcuts and click handlers out of our UI.

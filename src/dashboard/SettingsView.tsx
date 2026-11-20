@@ -63,7 +63,7 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
       </div>
 
       <div class="bb-set-group">
-        <h2 class="bb-serif">{t('listingPage')}</h2>
+        <h2 class="bb-serif">{t('photosGroup')}</h2>
         <label class="bb-check">
           <input type="checkbox" checked={settings.photoViewer} onChange={(e) => set({ photoViewer: (e.target as HTMLInputElement).checked })} />
           {t('photoViewerSetting')}

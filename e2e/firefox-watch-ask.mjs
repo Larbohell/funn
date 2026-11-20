@@ -72,7 +72,7 @@ try {
   await press(Key.ESCAPE); await press(Key.ESCAPE);
 
   // X then the next home sits in view; Ctrl+Z undoes
-  await press('ArrowDown'); await press('ArrowDown'); await sleep(900);
+  await press(Key.ARROW_DOWN); await press(Key.ARROW_DOWN); await sleep(900);
   const id = await kbdId();
   await press('x'); await sleep(1500);
   const pos = await driver.executeScript(`const a = document.querySelector('article[data-bb-kbd]'); if (!a) return null; const r = a.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, Math.max(0, r.top) + 6); return [Math.round(r.top), !!hit && (a.contains(hit) || !!hit.closest('[data-boligbok]'))]`);
