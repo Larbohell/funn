@@ -144,7 +144,7 @@ if (unitHref) {
   const unit = unitHref.match(/(\d{6,})/)[1];
   await strikeId(unit);
   check('elsewhere: struck project unit is marked live', await until(async () => (await page.locator(MARKED).count()) > 0, 3000));
-  check('elsewhere: marked unit says the user ruled it out', ((await page.locator(MARKED).first().getAttribute('title')) ?? '').startsWith('Du valgte bort'));
+  check('elsewhere: marked unit says the user ruled it out', ((await page.locator(MARKED).first().getAttribute('data-bb-tip')) ?? '').startsWith('Du valgte bort'));
   check('elsewhere: marked unit is still a link', (await page.locator(`${MARKED} a[href*="${unit}"], a${MARKED}[href*="${unit}"]`).count()) > 0);
   await strikeId(unit, false);
   check('elsewhere: restoring unmarks it', await until(async () => (await page.locator(MARKED).count()) === 0, 3000));
@@ -255,7 +255,7 @@ check('book: Bruk switches the offer in use', (await offers()).selected === seco
 await page.bringToFront();
 check('panel: follows the offer in use', await until(async () => (await P('.bb-ledger').innerText()).includes('Sbanken · 4,50 % · 25'), 3000), await P('.bb-ledger').innerText().catch(() => ''));
 await dash.bringToFront();
-await dash.locator('.bb-offer-table tr', { hasText: 'Sbanken' }).locator('button[aria-label="Fjern"]').click();
+await dash.locator('.bb-offer-table tr', { hasText: 'Sbanken' }).locator('button[aria-label="Slett lånetilbudet"]').click();
 await dash.waitForTimeout(300);
 check('book: removing the offer in use falls back to the other', (await offers()).selected === first.id && (await offers()).offers.length === 1);
 await page.bringToFront();

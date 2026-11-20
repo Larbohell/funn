@@ -201,7 +201,7 @@ function Match(props: { ctx: ListingContext; facts: ListingFacts; previous: Trac
 export function CardRelisted({ previous, kind, facts }: { previous: TrackedListing; kind: ListingKind; facts: ListingFacts }) {
   const field = priceField(kind);
   return (
-    <span class="bb-card-relist" title={previous.note || undefined}>
+    <span class="bb-card-relist" data-bb-tip={previous.note || undefined}>
       <History aria-hidden="true" />
       <span>{t(previous.rejected ? 'cardRuledOutBefore' : 'cardFollowedBefore')}</span>
       <PriceDelta then={previous.facts[field]} now={facts[field]} />

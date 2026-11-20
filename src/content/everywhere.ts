@@ -10,13 +10,14 @@ import { browser } from 'wxt/browser';
 import { BRAND } from '../brand';
 import { CARD_SELECTOR } from '../lib/finn/parse-card';
 import { classifyUrl } from '../lib/finn/url';
+import tipsCss from '../styles/tips.css?inline';
+import { installTips, TIP } from '../ui/tips';
 
 const MARK = `data-${BRAND.slug}-struck`;
 /** Storage key the background keeps with the ruled-out finnkoder (see background.ts). */
 export const STRUCK_KEY = 'struckIds';
 const PREFIX = 'listing:';
-const TITLED = `data-${BRAND.slug}-titled`;
-// A native tooltip so it's clear the user, not the extension, chose this.
+// A hover note so it's clear the user, not the extension, chose this.
 // Kept inline rather than importing the whole string table.
 const TITLE = { nb: 'Du valgte bort denne', en: 'You ruled this out' };
 
@@ -82,10 +83,7 @@ export function markStruckEverywhere(): () => void {
 
   const unmark = (el: Element) => {
     el.removeAttribute(MARK);
-    if (el.hasAttribute(TITLED)) {
-      el.removeAttribute('title');
-      el.removeAttribute(TITLED);
-    }
+    el.removeAttribute(TIP);
   };
 
   const scan = () => {
@@ -105,11 +103,7 @@ export function markStruckEverywhere(): () => void {
     for (const el of marked) if (!next.has(el)) unmark(el);
     for (const el of next) {
       if (!el.hasAttribute(MARK)) el.setAttribute(MARK, '');
-      // Never overwrite a tooltip Finn put there itself.
-      if (!el.hasAttribute('title') || el.hasAttribute(TITLED)) {
-        el.setAttribute('title', title);
-        el.setAttribute(TITLED, '');
-      }
+      if (el.getAttribute(TIP) !== title) el.setAttribute(TIP, title);
     }
     marked.clear();
     for (const el of next) marked.add(el);
@@ -165,11 +159,30 @@ export function markStruckEverywhere(): () => void {
     if (touched) schedule();
   };
 
+  // Our own hover note, drawn in a closed shadow host so Finn's CSS can't reach it.
+  let layer: HTMLElement | undefined;
+  let mount: HTMLElement | undefined;
+  const stopTips = installTips(document, () => {
+    if (layer?.isConnected && mount) return mount;
+    layer = document.createElement('div');
+    layer.setAttribute(`data-${BRAND.slug}`, 'struck-tips');
+    Object.assign(layer.style, { position: 'fixed', top: '0', left: '0', width: '0', height: '0', zIndex: '2147483647' });
+    const root = layer.attachShadow({ mode: 'open' });
+    const sheet = document.createElement('style');
+    sheet.textContent = tipsCss;
+    mount = document.createElement('div');
+    root.append(sheet, mount);
+    document.documentElement.append(layer);
+    return mount;
+  });
+
   browser.storage.onChanged.addListener(onChanged);
   observer.observe(document.body, { childList: true, subtree: true });
   load();
 
   return () => {
+    stopTips();
+    layer?.remove();
     observer.disconnect();
     browser.storage.onChanged.removeListener(onChanged);
     cancelAnimationFrame(pending);

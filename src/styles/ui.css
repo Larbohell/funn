@@ -249,6 +249,55 @@
   height: 18px;
 }
 
+/* Save: a bookmark and a word. Saved fills the bookmark in the accent ink. */
+.bb-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 10px 0 8px;
+  border-radius: 6px;
+  color: var(--ink-2);
+  font-weight: 550;
+  white-space: nowrap;
+  transition: background-color 0.15s var(--ease), color 0.15s var(--ease);
+}
+
+.bb-save:hover {
+  background: var(--paper-2);
+  color: var(--ink);
+}
+
+.bb-save svg,
+.bb-save-icon svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.bb-save[aria-pressed='true'],
+.bb-save-icon[aria-pressed='true'] {
+  color: var(--accent);
+}
+
+.bb-save[aria-pressed='true'] svg,
+.bb-save-icon[aria-pressed='true'] svg {
+  fill: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+/* "Remove from your book?" asked in place, on paper, before anything is lost. */
+.bb-unsave p {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.bb-unsave strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .bb-link {
   color: var(--accent);
   text-decoration: underline;

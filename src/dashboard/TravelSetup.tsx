@@ -136,12 +136,12 @@ function PlaceRow({ place, onChange, onRemove }: { place: Place; onChange: (p: P
       ) : (
         <div class="bb-place-addr">
           <span class="bb-field-label">{t('travelPlaceAddress')}</span>
-          <button type="button" class="bb-link" title={t('travelChangeAddress')} onClick={() => setMoving(true)}>
+          <button type="button" class="bb-link" data-bb-tip={t('travelChangeAddress')} onClick={() => setMoving(true)}>
             {place.address}
           </button>
         </div>
       )}
-      <button type="button" class="bb-icon-btn bb-place-x" aria-label={t('travelRemovePlace', { place: name })} title={t('travelRemovePlace', { place: name })} onClick={onRemove}>
+      <button type="button" class="bb-icon-btn bb-place-x" aria-label={t('travelRemovePlace', { place: name })} data-bb-tip={t('travelRemovePlace', { place: name })} onClick={onRemove}>
         <Trash2 />
       </button>
     </li>

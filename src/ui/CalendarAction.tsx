@@ -54,7 +54,7 @@ export function CalendarAction(props: {
       <button
         type="button"
         class={cls}
-        title={title}
+        data-bb-tip={title}
         aria-label={props.icon ? title : undefined}
         aria-pressed={props.icon ? !!props.inCalendar : undefined}
         data-bb-cal="ics"
@@ -74,7 +74,7 @@ export function CalendarAction(props: {
       href={webCalendarUrl(link, event)}
       target="_blank"
       rel="noopener noreferrer"
-      title={title}
+      data-bb-tip={title}
       aria-label={props.icon ? title : undefined}
       data-bb-cal={link}
       onClick={(e) => {

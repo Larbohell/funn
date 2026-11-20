@@ -528,16 +528,67 @@ tr:hover .bb-placeholder,
 }
 
 .bb-cell-pop {
-  position: absolute;
-  z-index: 20;
-  top: calc(100% - 4px);
-  left: 0;
+  position: fixed;
+  z-index: 60;
   width: 280px;
   padding: 12px 14px;
   background: var(--paper);
   border: 1px solid var(--rule);
   border-radius: 8px;
   box-shadow: var(--shadow);
+}
+
+/* Tags in the book: the marks, then a quiet plus that says "more". */
+.bb-tags-btn {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.bb-tag-more {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 4px;
+  color: var(--ink-3);
+  opacity: 0;
+  transition: opacity 0.15s, background-color 0.15s;
+}
+
+.bb-tag-more svg {
+  width: 15px;
+  height: 15px;
+}
+
+tr:hover .bb-tag-more,
+.bb-tags-btn:focus-visible .bb-tag-more,
+.bb-tags-btn[aria-expanded='true'] .bb-tag-more {
+  opacity: 1;
+}
+
+.bb-tags-btn:hover .bb-tag-more {
+  background: var(--paper-2);
+  color: var(--ink);
+}
+
+@media (hover: none) {
+  .bb-tag-more {
+    opacity: 1;
+  }
+}
+
+/* Saved but not tagged yet: a pencilled reminder, not an alarm. */
+.bb-not-judged {
+  color: var(--ink-3);
+  font-style: italic;
+}
+
+.bb-tags-btn:hover .bb-not-judged {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .bb-note-col {
@@ -1220,57 +1271,103 @@ tr:hover .bb-row-acts,
   margin-top: 24px;
 }
 
-/* ---------- Viewing plan ---------- */
+/* ---------- Viewing view (inside Homes) ---------- */
 
-.bb-plan {
-  max-width: 920px;
-}
-
-.bb-plan-head {
+/* List or by viewing: two words on a hairline, the chosen one in ink. */
+.bb-views {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 24px 40px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
+  align-items: center;
+  margin-left: auto;
+  font-size: 13px;
 }
 
-.bb-plan-head h2 {
-  font-size: 26px;
-  margin: 0 0 4px;
+.bb-views button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  color: var(--ink-3);
+  font-weight: 500;
 }
 
-.bb-plan-head p {
-  margin: 0;
-  max-width: 460px;
+.bb-views button + button {
+  border-left: 1px solid var(--rule-strong);
+}
+
+.bb-views button:first-child {
+  padding-left: 0;
+}
+
+.bb-views button svg {
+  width: 15px;
+  height: 15px;
+}
+
+.bb-views button span {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.bb-views button[aria-pressed='true'] {
+  color: var(--ink);
+  text-decoration: underline 2px var(--accent);
+  text-underline-offset: 6px;
+}
+
+.bb-views button:hover {
+  color: var(--ink);
 }
 
 .bb-plan-export {
-  max-width: 320px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 2px 0 6px;
 }
 
 .bb-plan-export p {
-  margin-top: 6px;
-}
-
-.bb-plan-day {
-  margin-top: 28px;
-  /* A big book can have hundreds of viewings: lay out only the days on screen. */
-  content-visibility: auto;
-  contain-intrinsic-size: auto 480px;
+  margin: 0;
+  max-width: 520px;
 }
 
 /* A day in the diary: the date on a double rule, like a page heading. */
+.bb-table .bb-day-row th {
+  padding: 30px 10px 6px;
+  border-bottom: 3px double var(--rule-strong);
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 600;
+  white-space: normal;
+}
+
+.bb-table .bb-day:first-of-type .bb-day-row th {
+  padding-top: 14px;
+}
+
+.bb-table tbody tr.bb-day-row:hover {
+  background: transparent;
+}
+
 .bb-plan-date {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  margin: 0;
-  padding-bottom: 6px;
-  border-bottom: 3px double var(--rule-strong);
-  font-size: 19px;
-  font-weight: 600;
+}
+
+.bb-plan-day-name {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.bb-plan-abs {
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 450;
+  color: var(--ink-2);
 }
 
 .bb-plan-clash-count {
@@ -1290,28 +1387,37 @@ tr:hover .bb-row-acts,
   flex: none;
 }
 
-.bb-plan-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.bb-table .bb-time-col {
+  width: 112px;
+  white-space: nowrap;
 }
 
-.bb-plan-item {
-  display: grid;
-  grid-template-columns: 92px 72px minmax(0, 1fr) auto;
-  gap: 16px;
-  align-items: start;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--rule);
+.bb-time-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.bb-time-wrap .bb-icon-btn {
+  margin-top: 1px;
+}
+
+.bb-when {
+  display: inline-flex;
+  flex-direction: column;
+}
+
+.bb-when-rel {
+  font-weight: 600;
 }
 
 .bb-plan-time {
   display: flex;
   flex-direction: column;
   font-family: var(--serif);
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 
 .bb-plan-until {
@@ -1322,20 +1428,23 @@ tr:hover .bb-row-acts,
 }
 
 .bb-plan-until.is-guess {
+  align-self: flex-start;
   color: var(--ink-3);
   text-decoration: underline dotted var(--rule-strong);
   text-underline-offset: 3px;
 }
 
-.bb-plan-home {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
+/* How long until it starts, today only: written in the margin in ink. */
+.bb-countdown {
+  display: block;
+  margin-top: 4px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--accent);
 }
 
-.bb-plan-home .bb-marks {
-  margin-top: 3px;
+.bb-countdown.is-now {
+  color: var(--pen);
 }
 
 .bb-plan-note {
@@ -1351,34 +1460,12 @@ tr:hover .bb-row-acts,
   color: var(--pen);
 }
 
-.bb-plan-act {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-}
-
-.bb-plan-act .is-added {
-  color: var(--ink-3);
-  font-weight: 450;
+.bb-plan-empty {
+  margin-top: 24px;
 }
 
 .bb-plan-foot {
-  margin-top: 20px;
-}
-
-@media (max-width: 700px) {
-  .bb-plan-item {
-    grid-template-columns: 72px minmax(0, 1fr);
-  }
-  .bb-plan-item .bb-thumb,
-  .bb-plan-item .bb-photo-open {
-    display: none;
-  }
-  .bb-plan-act {
-    grid-column: 2;
-    align-items: flex-start;
-  }
+  margin-top: 16px;
 }
 
 /* ---------- What can you afford ---------- */

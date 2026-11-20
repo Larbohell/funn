@@ -228,3 +228,36 @@ export function viewingPlan(listings: Iterable<TrackedListing>, now = Date.now()
   }
   return [...days].map(([day, list]) => ({ day, items: list }));
 }
+
+/** Whole days from one Norwegian date ("2026-11-20") to another. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);
+}
+
+export type RelativeDay = { unit: 'today' } | { unit: 'tomorrow' } | { unit: 'days'; n: number } | { unit: 'weeks'; n: number };
+
+/**
+ * How far away a Norwegian date is, the way people say it: today, tomorrow,
+ * in three days, in two weeks (from fourteen days on).
+ */
+export function relativeDay(day: string, now = Date.now()): RelativeDay {
+  const n = daysBetween(osloDay(now), day);
+  if (n <= 0) return { unit: 'today' };
+  if (n === 1) return { unit: 'tomorrow' };
+  if (n < 14) return { unit: 'days', n };
+  return { unit: 'weeks', n: Math.floor(n / 7) };
+}
+
+export type Countdown = { unit: 'now' } | { unit: 'min'; n: number } | { unit: 'hours'; n: number };
+
+/**
+ * Time left until a viewing today: "on now", minutes under the hour, then
+ * whole hours. Nothing for viewings on another day (their date says it).
+ */
+export function countdown(startMs: number, endMs: number, now = Date.now()): Countdown | undefined {
+  if (endMs <= now || osloDay(startMs) !== osloDay(now)) return undefined;
+  if (startMs <= now) return { unit: 'now' };
+  const min = Math.ceil((startMs - now) / 60_000);
+  if (min < 60) return { unit: 'min', n: min };
+  return { unit: 'hours', n: Math.round(min / 60) };
+}

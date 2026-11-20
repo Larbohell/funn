@@ -63,14 +63,14 @@ console.log('2 planned total:', await P.loc('.bb-l-total').evaluate((el) => el.i
 await go(page, 'https://www.finn.no/realestate/homes/ad.html?finnkode=480871289', 3500);
 await P.loc('button.bb-mark', { hasText: 'Kanskje' }).click(); await page.waitForTimeout(300);
 // The cost ledger is folded under "Slik er det regnet" since the design pass.
-if (!(await P.loc('button.bb-editable[title^="Pris du regner med"]').count())) { await P.loc('button.bb-disclose').click(); await page.waitForTimeout(300); }
-await P.loc('button.bb-editable[title^="Pris du regner med"]').click(); await page.waitForTimeout(200);
+if (!(await P.loc('button.bb-editable[data-bb-tip^="Pris du regner med"]').count())) { await P.loc('button.bb-disclose').click(); await page.waitForTimeout(300); }
+await P.loc('button.bb-editable[data-bb-tip^="Pris du regner med"]').click(); await page.waitForTimeout(200);
 await P.loc('textarea').click(); await page.waitForTimeout(300);
 console.log('3 overrides after click-away', JSON.stringify((await st())['listing:480871289'].overrides));
-await P.loc('button.bb-editable[title^="Pris du regner med"]').click(); await page.waitForTimeout(200);
+await P.loc('button.bb-editable[data-bb-tip^="Pris du regner med"]').click(); await page.waitForTimeout(200);
 await page.keyboard.press('Control+A'); await page.keyboard.type('1800000'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
 console.log('3 overrides after edit', JSON.stringify((await st())['listing:480871289'].overrides));
-await P.loc('button.bb-editable[title^="Pris du regner med"]').click(); await page.waitForTimeout(200);
+await P.loc('button.bb-editable[data-bb-tip^="Pris du regner med"]').click(); await page.waitForTimeout(200);
 await page.keyboard.press('Control+A'); await page.keyboard.press('Backspace'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
 console.log('3 overrides after clearing', JSON.stringify((await st())['listing:480871289'].overrides));
 // 4 panel strike-undo on a home not in book

@@ -106,7 +106,7 @@ function BuyLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'bu
               why={why.rate(c.loan)}
               label={t('loanPayment')}
               hint={
-                <button type="button" class="bb-link" title={t('changeOffer')} onClick={() => openDashboard('money')}>
+                <button type="button" class="bb-link" data-bb-tip={t('changeOffer')} onClick={() => openDashboard('money')}>
                   {`${c.loanTerms.bank} · ${pct(c.loanTerms.ratePct, 2)} · ${amount(c.loanTerms.years)} ${t('years')}`}
                 </button>
               }
@@ -136,7 +136,7 @@ function BuyLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'bu
           <span class="bb-l-total-value">{c.incomplete ? '–' : kr(c.monthly, { round: 10 })}</span>
         </div>
         <div class="bb-l-after">
-          <span title={t('afterTaxHint')}>
+          <span data-bb-tip={t('afterTaxHint')}>
             {t('afterTax')}
             <WhatIs k="afterTax" label={t('afterTax')} x={x} />
           </span>

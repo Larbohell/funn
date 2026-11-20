@@ -154,3 +154,29 @@ describe('calendar output', () => {
     expect(ics.replace(/\r\n/g, '')).not.toMatch(/[\u0000-\u001f\u007f]/);
   });
 });
+
+describe('relative days and countdowns', () => {
+  const now = at('2026-11-20T09:00:00Z'); // 10:00 in Oslo, a Friday
+  it('says today, tomorrow, days and weeks', async () => {
+    const { relativeDay } = await import('../src/lib/viewings');
+    expect(relativeDay('2026-11-20', now)).toEqual({ unit: 'today' });
+    expect(relativeDay('2026-11-21', now)).toEqual({ unit: 'tomorrow' });
+    expect(relativeDay('2026-11-23', now)).toEqual({ unit: 'days', n: 3 });
+    expect(relativeDay('2026-12-03', now)).toEqual({ unit: 'days', n: 13 });
+    expect(relativeDay('2026-12-04', now)).toEqual({ unit: 'weeks', n: 2 });
+  });
+  it('uses the Norwegian date late in the evening', async () => {
+    const { relativeDay } = await import('../src/lib/viewings');
+    // 23:30 UTC on the 20th is already the 21st in Oslo.
+    expect(relativeDay('2026-11-21', at('2026-11-20T23:30:00Z'))).toEqual({ unit: 'today' });
+  });
+  it('counts down to a viewing today only', async () => {
+    const { countdown } = await import('../src/lib/viewings');
+    const h = 3_600_000;
+    expect(countdown(now + 15 * 60_000, now + h, now)).toEqual({ unit: 'min', n: 15 });
+    expect(countdown(now + 2.4 * h, now + 3 * h, now)).toEqual({ unit: 'hours', n: 2 });
+    expect(countdown(now - 10 * 60_000, now + 20 * 60_000, now)).toEqual({ unit: 'now' });
+    expect(countdown(now + 24 * h, now + 25 * h, now)).toBeUndefined();
+    expect(countdown(now - 2 * h, now - h, now)).toBeUndefined();
+  });
+});

@@ -8,7 +8,7 @@ En privat notatbok for boligjakten på finn.no: notater, månedskostnad, visning
 Boligjakt på finn.no betyr fort mange åpne faner, notater på telefonen og et regneark som aldri er oppdatert. Boligbok samler alt på annonsene selv, for boliger til salgs og til leie.
 
 PÅ HVER ANNONSE
-Et panel til høyre viser først hva boligen faktisk koster deg i måneden, og under «Slik er det regnet» ser du hvert tall og kan rette det. Der er også neste visning, et notat som lagres mens du skriver, merkelapper som «Sterk kandidat» og «Kanskje» (eller dine egne), og en «Velg bort»-knapp med plass til hvorfor.
+Et panel til høyre viser først hva boligen faktisk koster deg i måneden, og under «Slik er det regnet» ser du hvert tall og kan rette det. Der er også en Lagre-knapp (en merkelapp eller et notat lagrer boligen også), neste visning, et notat som lagres mens du skriver, merkelapper som «Sterk kandidat» og «Kanskje» (eller dine egne), og en «Velg bort»-knapp med plass til hvorfor.
 
 BILDER OG PAPIRER
 Gå gjennom bildene i ro og fest dem du vil huske. De dukker opp i panelet og i boken. Søk i bildetekstene («bad», «kjøkken»), skjul dem du ikke trenger, og se plantegningene for seg. Boligbok lenker til meglerens salgsoppgave og tilstandsrapport, og der megleren oppgir det, ser du hvor mange avvik (TG2 og TG3) rapporten fant, med meglerens egne ord.
@@ -17,7 +17,7 @@ ADVARSLER DU ELLERS KAN GÅ GLIPP AV
 Står det i annonsen at fellesgjelden er avdragsfri bare noen år til, at felleskostnadene skal opp, eller at sameiet har vedtatt store arbeider, sier Boligbok fra og siterer setningen. Blir en bolig lagt ut på nytt med ny finnkode, kjenner Boligbok den igjen og tar med notatene dine og prisendringen.
 
 I SØKERESULTATENE
-Merk boliger, skriv notat, velg dem bort eller legg visningen i kalenderen rett fra kortene. Kortene viser månedskostnaden og sier fra med ett lite merke når en bolig koster mer enn du kan kjøpe for, er over budsjettet ditt, har gått ned i pris siden du fulgte den, eller allerede er åpnet. Boliger du har valgt bort, legger seg som en tynn linje i senere søk, eller forsvinner helt om du vil, og du kan alltid angre.
+Lagre boliger til senere, merk dem, skriv notat, velg dem bort eller legg visningen i kalenderen rett fra kortene. Kortene viser månedskostnaden og sier fra med ett lite merke når en bolig koster mer enn du kan kjøpe for, er over budsjettet ditt, har gått ned i pris siden du fulgte den, eller allerede er åpnet. Boliger du har valgt bort, legger seg som en tynn linje i senere søk, eller forsvinner helt om du vil, og du kan alltid angre.
 
 ØKONOMI, FORKLART PÅ VANLIG NORSK
 Svar på noen enkle spørsmål om egenkapital, inntekt og lån, steg for steg. Hvert ord som egenkapital, effektiv rente og fellesgjeld har en kort forklaring rett ved siden av. Boligbok regner ut omtrent hva bankene vil låne deg etter utlånsreglene, og hva du da kan kjøpe for. Kjøper eller leier dere sammen, legger dere inn tallene for begge og velger hvordan dere deler månedskostnaden.

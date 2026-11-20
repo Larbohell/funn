@@ -142,7 +142,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
     const same = plain.every((x) => x !== null && x === plain[0]);
     const b = best(r);
     return (
-      <tr key={r.label} class={same ? 'bb-cmp-same' : undefined} title={same ? t('sameForAll') : undefined}>
+      <tr key={r.label} class={same ? 'bb-cmp-same' : undefined} data-bb-tip={same ? t('sameForAll') : undefined}>
         <th scope="row" class="bb-cmp-label">
           {r.label}
         </th>
@@ -151,7 +151,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
           const isBest = b != null && v === b;
           return (
             <td key={c.l.id} class="bb-num">
-              <span class={isBest ? 'bb-best' : undefined} title={isBest ? t('best') : undefined}>
+              <span class={isBest ? 'bb-best' : undefined} data-bb-tip={isBest ? t('tipBest') : undefined}>
                 {shown[i]}
               </span>
               {r.delta && b != null && v != null && !isBest && <span class="bb-cmp-delta">{t('vsCheapestMonthly', { amount: amount(Math.round((v - b) / 10) * 10) })}</span>}
@@ -201,7 +201,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
                     <ExternalLink aria-hidden="true" />
                   </a>
                   <span class="bb-home-place">{placeLine(c.l.facts.localArea, c.l.facts.city)}</span>
-                  <button type="button" class="bb-icon-btn bb-cmp-x" aria-label={t('remove')} title={t('remove')} onClick={() => remove(c.l.id)}>
+                  <button type="button" class="bb-icon-btn bb-cmp-x" aria-label={t('removeFromCompare')} data-bb-tip-title={t('removeFromCompare')} data-bb-tip={t('tipRemoveFromCompare')} onClick={() => remove(c.l.id)}>
                     <X />
                   </button>
                 </th>
@@ -236,7 +236,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
                     {c.l.facts.floorPlans?.length ? (
                       <div class="bb-cmp-plans">
                         {c.l.facts.floorPlans.map((p) => (
-                          <button key={p.uri} type="button" class="bb-cmp-plan" title={t('tapToEnlarge')} onClick={() => setPlans({ id: c.l.id, open: p.uri })}>
+                          <button key={p.uri} type="button" class="bb-cmp-plan" data-bb-tip={t('tapToEnlarge')} onClick={() => setPlans({ id: c.l.id, open: p.uri })}>
                             <FinnPhoto photo={p} width={480} sizes={`calc((100vw - 260px) / ${cols.length})`} alt={p.caption ? '' : t('floorPlans')} />
                             {p.caption && <span class="bb-cmp-plan-cap">{p.caption}</span>}
                           </button>
@@ -259,7 +259,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
                   return (
                     <td key={c.l.id}>
                       {href ? (
-                        <a class="bb-prospectus-link" href={href} target="_blank" rel="noopener noreferrer" title={t('prospectusHint')}>
+                        <a class="bb-prospectus-link" href={href} target="_blank" rel="noopener noreferrer" data-bb-tip={t('prospectusHint')}>
                           <FileText aria-hidden="true" />
                           {t('prospectusShort')}
                           <ExternalLink aria-hidden="true" class="bb-ext" />
