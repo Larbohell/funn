@@ -136,7 +136,7 @@ await page.waitForTimeout(700);
 // J follows with the panel, without closing and reopening it
 await panel.evaluate((el) => (el.dataset.e2eMark = '1'));
 const readsBeforeJ = listingReads.length;
-await page.keyboard.press('j');
+await page.keyboard.press('ArrowDown');
 await page.waitForTimeout(150);
 const nextText = await panel.innerText();
 check('J shows the next home\'s full details at once (read ahead)', /Slik er det regnet/.test(nextText) && !/Henter resten/.test(nextText));
@@ -149,7 +149,7 @@ const afterJ = readCodes().slice(readsBeforeJ);
 check('landing on a home read ahead does not read it again; only the new neighbour is read', afterJ.length <= 1 && afterJ.every((c) => c === ids[4]), afterJ.join(' '));
 // Holding J does not read every page it passes
 const readsBeforeRun = listingReads.length;
-for (let i = 0; i < 4; i++) await page.keyboard.press('j');
+for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown');
 await page.waitForTimeout(2500);
 const run = readCodes().slice(readsBeforeRun);
 check('fast J presses read only where you stop and its neighbours', run.length <= 3 && run.every((c) => [ids[6], ids[7], ids[8]].includes(c)), `${run.join(' ')} / ${ids.slice(5, 9).join(' ')}`);
@@ -184,7 +184,7 @@ await ui.loc('button[aria-label="Lagre"]', { host: CARD, hostIndex: 4 }).click()
 await page.waitForTimeout(700);
 const savedN = () => store().then((st) => Object.keys(st).filter((k) => k.startsWith('listing:')).length);
 const n0 = await savedN();
-await page.keyboard.press('j');
+await page.keyboard.press('ArrowDown');
 await page.waitForTimeout(400);
 await page.keyboard.press(' ');
 await page.waitForTimeout(700);
@@ -202,7 +202,7 @@ check('Esc closes only the tag menu', (await ui.loc('.bb-pop').count()) === 0 &&
 await allPhotos.click().catch(() => {});
 await page.waitForTimeout(800);
 const inViewer = await page.locator('article[data-bb-kbd] a.sf-search-ad-link').first().getAttribute('id');
-await page.keyboard.press('j');
+await page.keyboard.press('ArrowDown');
 await page.waitForTimeout(400);
 check('keys rest while the photo viewer is open', (await page.locator('article[data-bb-kbd] a.sf-search-ad-link').first().getAttribute('id')) === inViewer);
 await page.keyboard.press('Escape');
@@ -213,11 +213,11 @@ await page.keyboard.press('Escape');
 await page.waitForTimeout(300);
 
 // ---- Keyboard ----
-await page.keyboard.press('j');
+await page.keyboard.press('ArrowDown');
 await page.waitForTimeout(600);
 check('key card counts the homes you looked at', /Du har sett/.test(await ui.loc('.bb-keys', { host: OVER }).innerText()));
-const kbdId = () => page.locator('article[data-bb-kbd] a.sf-search-ad-link').first().getAttribute('id');
-const a = await kbdId();
+const keysOn = () => page.locator('article[data-bb-kbd] a.sf-search-ad-link').first().getAttribute('id');
+const a = await keysOn();
 await page.keyboard.press('l');
 await until(async () => (await store())[`listing:${a}`]);
 check('L saves the home', !!(await store())[`listing:${a}`]);
@@ -227,7 +227,7 @@ check('1 sets the first tag', (await store())[`listing:${a}`]?.tags?.includes('s
 await page.keyboard.press('x');
 await until(async () => (await store())[`listing:${a}`]?.rejected);
 check('X rules the home out', !!(await store())[`listing:${a}`]?.rejected);
-check('X moves on to the next home', (await kbdId()) !== a);
+check('X moves on to the next home', (await keysOn()) !== a);
 // Regression (Lars): after X the next home ended up almost off the top,
 // because the scroll was measured before the ruled-out card folded.
 const kbdTop = () => page.evaluate(() => {
@@ -245,13 +245,13 @@ check('after X the next home sits fully in view under Finn\'s bar', inView(pos),
 await page.keyboard.press('Control+z');
 await until(async () => !(await store())[`listing:${a}`]?.rejected);
 check('Ctrl+Z undoes it', !(await store())[`listing:${a}`]?.rejected);
-for (const k of ['j', 'j', 'k']) { await page.keyboard.press(k); await page.waitForTimeout(150); }
+for (const k of ['ArrowDown', 'ArrowDown', 'ArrowUp']) { await page.keyboard.press(k); await page.waitForTimeout(150); }
 await page.waitForTimeout(1200);
 pos = await kbdTop();
-check('after K the home sits in view under Finn\'s bar', inView(pos), JSON.stringify(pos));
-for (let i = 0; i < 2; i++) { await page.keyboard.press('k'); await page.waitForTimeout(500); }
+check('after Up the home sits in view under Finn\'s bar', inView(pos), JSON.stringify(pos));
+for (let i = 0; i < 2; i++) { await page.keyboard.press('ArrowUp'); await page.waitForTimeout(500); }
 await page.waitForTimeout(800);
-check('back on the ruled-out-then-restored home', (await kbdId()) === a);
+check('back on the ruled-out-then-restored home', (await keysOn()) === a);
 await page.keyboard.press('x');
 await until(async () => (await store())[`listing:${a}`]?.rejected);
 await page.keyboard.press('z');
@@ -264,7 +264,7 @@ await page.keyboard.press('c');
 await page.waitForTimeout(300);
 const tray = ui.loc('.bb-tray', { host: OVER });
 check('C puts the home in the tray', /Én bolig valgt/.test(await tray.innerText().catch(() => '')));
-await page.keyboard.press('j');
+await page.keyboard.press('ArrowDown');
 await page.waitForTimeout(500);
 await page.keyboard.press('c');
 await page.waitForTimeout(300);
@@ -275,7 +275,7 @@ check('tray holds three homes side by side', /Tre boliger side om side/.test(tra
 check('tray marks a best value', (await ui.loc('.bb-tray .bb-best', { host: OVER }).count()) >= 1);
 await page.screenshot({ path: `${out}/tray.png` });
 // Regression: the quick look covered the tray's buttons.
-await page.keyboard.press('j'); // J lets go of the tray button clicked last
+await page.keyboard.press('ArrowDown'); // J lets go of the tray button clicked last
 await page.waitForTimeout(400);
 await page.keyboard.press(' ');
 await page.waitForTimeout(900);
@@ -317,6 +317,51 @@ if (withViewing) {
   const line = idx >= 0 ? await ui.loc('.bb-card-fit', { host: CARD, hostIndex: idx }).innerText().catch(() => '') : '(card not on page)';
   check('a viewing at the same time as a planned one shows a clash', /kolliderer med Testveien 1/.test(line), line.replace(/\n/g, ' | '));
 } else check('a saved home with an upcoming viewing to test the clash with', false);
+
+// ---- Next and previous keys: Up/Down by default, J/K as a setting ----
+const arrowHome = () => page.locator('article[data-bb-kbd] a.sf-search-ad-link').first().getAttribute('id', { timeout: 1500 }).catch(() => null);
+await page.mouse.click(5, 300);
+for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
+await page.evaluate(() => scrollTo(0, 0));
+await page.waitForTimeout(400);
+check('no home has the keys after Esc', (await arrowHome()) === null);
+await page.keyboard.press('ArrowDown');
+await page.waitForTimeout(500);
+const firstDown = await arrowHome();
+check('Down arrow goes to a home right away', !!firstDown, String(firstDown));
+await page.keyboard.press('ArrowDown');
+await page.waitForTimeout(500);
+const secondDown = await arrowHome();
+await page.keyboard.press('ArrowUp');
+await page.waitForTimeout(500);
+check('Down and Up step from home to home', !!secondDown && secondDown !== firstDown && (await arrowHome()) === firstDown, `${firstDown} ${secondDown}`);
+const keysText = async () => (await ui.loc('.bb-keys-list', { host: OVER }).innerText().catch(() => '')).replace(/\n/g, ' ');
+check('the key card shows the arrows', /↓\s*↑/.test(await keysText()) && !/\bJ\s*K\b/.test(await keysText()), await keysText());
+await page.keyboard.press('j');
+await page.waitForTimeout(400);
+check('J does nothing by default', (await arrowHome()) === firstDown);
+// Choose J and K
+await sw.evaluate(async () => {
+  const { settings } = await chrome.storage.local.get('settings');
+  await chrome.storage.local.set({ settings: { ...settings, skimKeys: 'jk' } });
+});
+await page.waitForTimeout(800);
+check('with J and K chosen, the key card shows J and K', /J\s*K/.test(await keysText()) && !/↓/.test(await keysText()), await keysText());
+await page.keyboard.press('j');
+await page.waitForTimeout(500);
+const jId = await arrowHome();
+check('with J and K chosen, J moves', !!jId && jId !== firstDown, String(jId));
+await page.keyboard.press('ArrowDown');
+await page.waitForTimeout(500);
+check('with J and K chosen, Down arrow no longer moves', (await arrowHome()) === jId);
+await page.keyboard.press('k');
+await page.waitForTimeout(500);
+check('with J and K chosen, K moves back', (await arrowHome()) === firstDown);
+await sw.evaluate(async () => {
+  const { settings } = await chrome.storage.local.get('settings');
+  await chrome.storage.local.set({ settings: { ...settings, skimKeys: 'arrows' } });
+});
+await page.waitForTimeout(500);
 
 check('no page errors', errors.length === 0, errors.join(' | '));
 await ctx.close();

@@ -63,7 +63,7 @@ try {
   check('quick look keeps clear of Finn ads at the top of the page', pr && (await adsHit(pr)) === 0, JSON.stringify(pr));
   const first = await peekId();
   await driver.executeScript('arguments[0].dataset.e2eMark = "1"', panel);
-  await press('j');
+  await press('ArrowDown');
   check('J moves the quick look on', (await peekId()) && (await peekId()) !== first, `${first} -> ${await peekId()}`);
   check('the panel stays open while moving (no close and reopen)', (await driver.executeScript('return arguments[0].dataset.e2eMark', (await ours('.bb-panel--peek'))[0])) === '1');
   await press(Key.ESCAPE);
@@ -76,7 +76,7 @@ try {
   await driver.executeScript('scrollTo(0, 0)'); await sleep(600);
   await (await (await card(2)).findElement(By.css('button[aria-label="Lagre"]'))).click(); await sleep(900);
   const savedBefore = Object.keys(await store()).filter((k) => k.startsWith('listing:')).length;
-  await press('j'); await press(' '); await sleep(600);
+  await press('ArrowDown'); await press(' '); await sleep(600);
   check('after clicking Lagre, J then Space opens the quick look', (await ours('.bb-panel--peek')).length === 1);
   check('…and does not unsave the home clicked before', Object.keys(await store()).filter((k) => k.startsWith('listing:')).length === savedBefore, savedBefore);
   // Esc with a tag menu open closes only the menu.
@@ -92,7 +92,7 @@ try {
   check('next Esc closes the quick look', (await ours('.bb-panel--peek')).length === 0);
 
   // Keys
-  await press('j');
+  await press('ArrowDown');
   check('key card counts the homes you looked at', /Du har sett/.test(await (await ours('.bb-keys'))[0].getText()));
   await press('?');
   check('? folds the key card to a tab', (await ours('.bb-keys')).length === 0 && (await ours('.bb-keys-tab')).length === 1);
@@ -115,7 +115,7 @@ try {
   check('C puts one home in the tray', /Én bolig valgt/.test(await (await tray())?.getText().catch(() => '')));
   let openBtn; for (const b of await ours('.bb-tray button')) if ((await b.getText()).includes('Åpne i boken')) openBtn = b;
   check('with one home, Åpne i boken waits for a second', openBtn && !(await openBtn.isEnabled()));
-  await press('j'); await press('c');
+  await press('ArrowDown'); await press('c');
   check('two homes side by side', /To boliger side om side/.test(await (await tray()).getText()));
   for (const i of [5, 6, 7]) {
     // Keep the card's buttons clear of the tray at the bottom of the window.

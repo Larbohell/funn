@@ -403,6 +403,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     rentExtrasMonthly: num(s.rentExtrasMonthly, 0) ?? d.rentExtrasMonthly,
     incomeMonthly: num(s.incomeMonthly, 0) ?? d.incomeMonthly,
     budgetMonthly: num(s.budgetMonthly, 0, 10_000_000) ?? d.budgetMonthly,
+    skimKeys: oneOf(s.skimKeys, ['arrows', 'jk'] as const) ?? d.skimKeys,
     keysCardOpen: bool(s.keysCardOpen, d.keysCardOpen),
     autoCheck: bool(s.autoCheck, d.autoCheck),
     autoCheckAsked: bool(s.autoCheckAsked, d.autoCheckAsked),

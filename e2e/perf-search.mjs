@@ -141,8 +141,8 @@ const before = await heap();
 await cdp.send('Profiler.start');
 const ui = await closedUI(page);
 for (let round = 0; round < 10; round++) {
-  for (let i = 0; i < 15; i++) await page.keyboard.press('j');
-  for (let i = 0; i < 15; i++) await page.keyboard.press('k');
+  for (let i = 0; i < 15; i++) await page.keyboard.press('ArrowDown');
+  for (let i = 0; i < 15; i++) await page.keyboard.press('ArrowUp');
   await page.waitForTimeout(400);
   // Tags popover open and closed, a hover note, the key card toggled.
   await ui.loc('button[aria-label="Merkelapper"]', { host: '[data-boligbok="card"]', hostIndex: 2 }).click().catch(() => {});

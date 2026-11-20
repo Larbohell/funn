@@ -9,7 +9,7 @@ import { resultsBox } from './finnChrome';
  * there is hidden or removed), so it never meets the quick look on the left
  * or the comparison tray below the results. Folded, it is a small tab.
  */
-export function SkimKeys(props: { open: boolean; seen: number; total: number; trayOpen: boolean; onToggle: (open: boolean) => void }) {
+export function SkimKeys(props: { open: boolean; jk: boolean; seen: number; total: number; trayOpen: boolean; onToggle: (open: boolean) => void }) {
   const place = useRightColumn();
   if (!props.open || !place.wide) {
     return (
@@ -17,7 +17,7 @@ export function SkimKeys(props: { open: boolean; seen: number; total: number; tr
         type="button"
         class={`bb-keys-tab${props.trayOpen && !place.wide ? ' bb-keys-tab--above-tray' : ''}`}
         style={place.tabStyle}
-        data-bb-tip={t('tipKeysOpenTab')}
+        data-bb-tip={t(props.jk ? 'tipKeysOpenTabJk' : 'tipKeysOpenTab')}
         onClick={() => props.onToggle(true)}
       >
         <Keyboard aria-hidden="true" />
@@ -27,7 +27,7 @@ export function SkimKeys(props: { open: boolean; seen: number; total: number; tr
     );
   }
   const rows: [preact.ComponentChildren, string][] = [
-    [<><kbd>J</kbd><kbd>K</kbd></>, t('skimNext')],
+    [props.jk ? <><kbd>J</kbd><kbd>K</kbd></> : <><kbd aria-label={t('keyDown')}>↓</kbd><kbd aria-label={t('keyUp')}>↑</kbd></>, t('skimNext')],
     [<kbd>{t('skimSpace')}</kbd>, t('skimLook')],
     [<><kbd aria-label={t('keyLeft')}>←</kbd><kbd aria-label={t('keyRight')}>→</kbd></>, t('skimPhotos')],
     [<kbd>O</kbd>, t('skimOpen')],

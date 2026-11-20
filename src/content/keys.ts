@@ -47,7 +47,7 @@ export function fromPage(e: KeyboardEvent) {
 }
 
 /**
- * Lets go of the button or link the keys were pressed on. After J or K the
+ * Lets go of the button or link the keys were pressed on. After next or previous the
  * keys belong to another home, so Space and Enter must not press the button
  * that still has focus on the home you left (it would unsave it, say).
  */

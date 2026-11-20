@@ -151,7 +151,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
   const lastUndo = useRef<() => Promise<unknown>>();
   // Card buttons call through this, so the callbacks a card gets never change
   // and a card re-renders only when its own home does (CardBar is memo'd):
-  // J and K then repaint two cards, not fifty.
+  // Next and previous then repaint two cards, not fifty.
   const cardActs = useRef<CardActions>();
   const acts = useMemo<CardActions>(
     () => ({
@@ -316,7 +316,10 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
       if (f) return (take(), setFocusId(undefined));
       return;
     }
-    if (key === 'j') return (take(), release(e), move(1));
+    // Next and previous: Up and Down by default, J and K if chosen in Settings.
+    const jk = p.settings.skimKeys === 'jk';
+    const step = jk ? (key === 'j' ? 1 : key === 'k' ? -1 : 0) : !e.shiftKey && !ownsArrows(e) ? (key === 'ArrowDown' ? 1 : key === 'ArrowUp' ? -1 : 0) : 0;
+    if (step) return (take(), release(e), move(step));
     // Left and right step through the photos of the card the keys are on
     // (an arrow with focus handles its own, see CardPhotos).
     if ((key === 'ArrowLeft' || key === 'ArrowRight') && !e.shiftKey && !e.defaultPrevented && f) {
@@ -324,7 +327,6 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
       take();
       return stepCardPhoto(f, key === 'ArrowLeft' ? -1 : 1);
     }
-    if (key === 'k') return (take(), release(e), move(-1));
     if (key === '?') return (take(), saveSettings({ keysCardOpen: !p.settings.keysCardOpen }));
     // Undo is Cmd+Z (Mac) or Ctrl+Z, and plain Z too. Never inside a text
     // field: keys.ts doesn't pass those on, so the browser's text undo works.
@@ -356,7 +358,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
   if (!book) return null;
   const peekSlot = peekId ? props.slots.find((s) => s.id === peekId) : undefined;
   // The homes just before and after, so their first photo (and, while the
-  // quick look is open, their page) is ready when you press J or K.
+  // quick look is open, their page) is ready when you move to it.
   const peekAround = (() => {
     if (!peekSlot) return [];
     const list = browsable(props.slots, book);
@@ -464,6 +466,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
           )}
           <SkimKeys
             open={props.settings.keysCardOpen}
+            jk={props.settings.skimKeys === 'jk'}
             seen={seenHere.current.size}
             total={props.slots.filter((s) => !book.get(s.id)?.rejected).length}
             trayOpen={picks.length > 0}
@@ -909,7 +912,16 @@ function Popover(props: { pop: Pop; onClose: () => void; children: preact.Compon
   );
 }
 
-/** Cards that J and K step through: on the page, shown, and not ruled out. */
+/**
+ * Finn's own lists, menus and sliders use Up and Down while they have focus:
+ * leave those keys to them.
+ */
+function ownsArrows(e: KeyboardEvent): boolean {
+  const el = e.composedPath()[0] as HTMLElement | undefined;
+  return !!el?.closest?.('[role=listbox],[role=menu],[role=menubar],[role=combobox],[role=tree],[role=grid],[role=slider],[role=spinbutton],[role=radiogroup],[role=tablist]');
+}
+
+/** Cards that next and previous step through: on the page, shown, and not ruled out. */
 function browsable(slots: CardSlot[], book: Map<string, TrackedListing> | undefined): CardSlot[] {
   return slots.filter((s) => !book?.get(s.id)?.rejected && s.article.isConnected && s.article.offsetParent !== null);
 }

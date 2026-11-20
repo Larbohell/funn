@@ -110,7 +110,7 @@ await art(1).screenshot({ path: `${out}/en-dark-hover.png` });
 // ---- Race: press the arrow, then open the quick look while the read is on its way
 const before = reads.length;
 await next.click();
-await page.keyboard.press('j').catch(() => {});
+await page.keyboard.press('ArrowDown').catch(() => {});
 await ui.loc('[data-bb-peek-btn]', { host: '[data-boligbok="card"]', hostIndex: 1 }).click();
 await until(() => ui.loc('.bb-panel--peek', { host: '[data-boligbok="overlay"]' }).count(), 8000);
 await page.waitForTimeout(3500);

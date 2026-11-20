@@ -203,7 +203,7 @@ await page.waitForTimeout(300);
 // ---- Keys: J moves to a card, the arrow keys step its photos ----
 await page.mouse.click(5, 300);
 const before2 = listingReads.length;
-await page.keyboard.press('j');
+await page.keyboard.press('ArrowDown');
 await page.waitForTimeout(400);
 const kbdId = await page.$eval('article[data-bb-kbd] a.sf-search-ad-link', (a) => (a.id.match(/\d+/) || [])[0]).catch(() => undefined);
 await page.keyboard.press('ArrowRight');

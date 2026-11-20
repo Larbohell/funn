@@ -50,6 +50,19 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
       </div>
 
       <div class="bb-set-group">
+        <h2 class="bb-serif">{t('keyboard')}</h2>
+        <fieldset class="bb-choice">
+          <legend>{t('skimKeysSetting')}</legend>
+          {(['arrows', 'jk'] as const).map((v) => (
+            <label key={v}>
+              <input type="radio" name="skimKeys" checked={settings.skimKeys === v} onChange={() => set({ skimKeys: v })} />
+              {t(v === 'arrows' ? 'skimKeysArrows' : 'skimKeysJk')}
+            </label>
+          ))}
+        </fieldset>
+      </div>
+
+      <div class="bb-set-group">
         <h2 class="bb-serif">{t('listingPage')}</h2>
         <label class="bb-check">
           <input type="checkbox" checked={settings.photoViewer} onChange={(e) => set({ photoViewer: (e.target as HTMLInputElement).checked })} />

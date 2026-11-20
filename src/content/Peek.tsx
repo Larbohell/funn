@@ -6,7 +6,7 @@
  * only when the user asks for this home (a click, or Space on the focused
  * card), one page at a time, the same request as opening the listing. While
  * the panel stays open, the homes right before and after are read too (at most
- * two, cancelled when the user moves on or closes), so J and K are instant.
+ * two, cancelled when the user moves on or closes), so next and previous are instant.
  * Nothing is fetched on hover, while the panel is closed or in the background,
  * and photos are shown from Finn's own image server, never stored.
  */
@@ -98,7 +98,7 @@ export function Peek(props: { slot: CardSlot; around: CardSlot[]; settings: Sett
 
 /**
  * While the quick look is open, read the pages of the homes right before and
- * after this one (at most two, one at a time), so J and K show them at once.
+ * after this one (at most two, one at a time), so next and previous show them at once.
  * Stops as soon as the user moves on or closes the quick look.
  */
 function readAhead(around: CardSlot[], stop: AbortSignal) {

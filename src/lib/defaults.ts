@@ -13,6 +13,7 @@ export const DEFAULT_SETTINGS: Settings = {
   rentExtrasMonthly: 1_200,
   incomeMonthly: 0,
   budgetMonthly: 0,
+  skimKeys: 'arrows',
   keysCardOpen: true,
   autoCheck: false,
   autoCheckAsked: false,

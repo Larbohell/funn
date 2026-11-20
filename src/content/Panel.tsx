@@ -60,7 +60,7 @@ export function Panel({ ctx, settings, gallery, peek }: { ctx: ListingContext; s
   const stored = peek ? (peek.listing === null ? undefined : peek.listing) : own;
   const [striking, setStriking] = useState(false);
   const [showGallery, setShowGallery] = useState<{ tab: GalleryTab; open?: string }>();
-  // While the photo viewer is open, J, K, Esc and the rest belong to it, not to browsing the list.
+  // While the photo viewer is open, the arrows, Esc and the rest belong to it, not to browsing the list.
   const galleryOpen = !!showGallery;
   useEffect(() => (galleryOpen ? holdKeys() : undefined), [galleryOpen]);
   const [toast, setToast] = useState<ToastState>();
@@ -520,8 +520,11 @@ export function Panel({ ctx, settings, gallery, peek }: { ctx: ListingContext; s
               </button>
               {peek && (
                 <span class="bb-peek-keys bb-small bb-muted">
-                  <kbd>J</kbd>
-                  <kbd>K</kbd>
+                  {settings.skimKeys === 'jk' ? (
+                    <kbd>J</kbd>
+                  ) : (
+                    <kbd aria-label={t('keyDown')}>↓</kbd>
+                  )}
                   {t('quickKeysHint')}
                 </span>
               )}

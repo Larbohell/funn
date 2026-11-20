@@ -129,7 +129,7 @@ try {
   // Keys: J moves to a card, the right arrow key steps its photo.
   await page.mouse.click(5, 400);
   const before = listingReads().length;
-  await page.keyboard.press('j');
+  await page.keyboard.press('ArrowDown');
   await sleep(500);
   const kbd = await page.evaluate(() => (document.querySelector('article[data-bb-kbd] a.sf-search-ad-link')?.id.match(/\d+/) || [])[0]);
   await page.keyboard.press('ArrowRight');

@@ -166,7 +166,7 @@ if (want('rent')) {
   const costText = await ui.loc('.bb-card', { host: CARD, hostIndex: 1 }).innerText().catch(() => '');
   check('rent: cards show a monthly figure', /kr|mnd|\/m/i.test(costText), costText.slice(0, 80));
   await page.screenshot({ path: `${out}/rent-before-j.png` });
-  await page.keyboard.press('j');
+  await page.keyboard.press('ArrowDown');
   await page.waitForTimeout(500);
   const kid = (await page.locator('article[data-bb-kbd] a.sf-search-ad-link').first().getAttribute('id').catch(() => ''))?.match(/\d{6,}/)?.[0];
   check('rent: J picks a home', !!kid);
@@ -208,7 +208,7 @@ for (const [w, h] of want('narrow') ? [[1024, 700], [1366, 768]] : []) {
   check(`${w}px en dark: cards speak English`, !/Lagre|Velg bort/.test(bar));
   const keys = await ui.loc('.bb-keys, .bb-keys-tab', { host: OVER }).count();
   check(`${w}px en dark: key card or its tab is there`, keys === 1);
-  await page.keyboard.press('j');
+  await page.keyboard.press('ArrowDown');
   await page.waitForTimeout(400);
   await page.keyboard.press(' ');
   await page.waitForTimeout(1500);

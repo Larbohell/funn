@@ -228,6 +228,8 @@ export interface Settings {
   incomeMonthly: number;
   /** Most you want to pay a month for a home, all in. 0 = not set. */
   budgetMonthly: number;
+  /** Keys for next and previous home on search pages: Up/Down arrows, or J and K. */
+  skimKeys: 'arrows' | 'jk';
   /** The key card on search pages is open (true) or folded to a small tab. */
   keysCardOpen: boolean;
   /** Re-check followed listings on Finn in the background. */
