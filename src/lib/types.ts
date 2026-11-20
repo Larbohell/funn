@@ -246,6 +246,8 @@ export interface Settings {
   wantArea: number;
   /** Move through search results with J/K and act with single keys. */
   keyboardSkim: boolean;
+  /** The key card on search pages is open (true) or folded to a small tab. */
+  keysCardOpen: boolean;
   /** Re-check followed listings on Finn in the background. */
   autoCheck: boolean;
   /** Listing page panel open or tucked away. */

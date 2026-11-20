@@ -46,15 +46,25 @@ export interface PeekMode {
   loading?: boolean;
   /** The listing's own page could not be read; we show what the card said. */
   failed?: boolean;
+  /** The home as the book has it (undefined: not saved; null: not known yet). Given by
+   *  the search page, so moving between homes never blanks the panel while it loads. */
+  listing?: TrackedListing | null;
 }
 
 export function Panel({ ctx, settings, gallery, peek }: { ctx: ListingContext; settings: Settings; gallery?: Gallery; peek?: PeekMode }) {
-  const stored = useListing(ctx.id);
+  const own = useListing(peek ? undefined : ctx.id);
+  const stored = peek ? (peek.listing === null ? undefined : peek.listing) : own;
   const [striking, setStriking] = useState(false);
   const [showGallery, setShowGallery] = useState<{ tab: GalleryTab; open?: string }>();
   const [toast, setToast] = useState<ToastState>();
   const [confirmUnsave, setConfirmUnsave] = useState(false);
   const asideRef = useRef<HTMLElement>(null);
+  // In the quick look the panel moves from home to home without closing.
+  useEffect(() => {
+    setStriking(false);
+    setShowGallery(undefined);
+    setConfirmUnsave(false);
+  }, [ctx.id]);
   const open = peek ? true : settings.panelOpen;
   // The page's room for the panel (main.tsx and room.css read this).
   useEffect(() => {
@@ -459,6 +469,13 @@ export function Panel({ ctx, settings, gallery, peek }: { ctx: ListingContext; s
                 <X aria-hidden="true" />
                 {t('notInterested')}
               </button>
+              {peek && settings.keyboardSkim && (
+                <span class="bb-peek-keys bb-small bb-muted">
+                  <kbd>J</kbd>
+                  <kbd>K</kbd>
+                  {t('quickKeysHint')}
+                </span>
+              )}
             </div>
           )}
         </footer>

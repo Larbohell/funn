@@ -23,6 +23,7 @@ export const DEFAULT_SETTINGS: Settings = {
   wantBedrooms: 0,
   wantArea: 0,
   keyboardSkim: true,
+  keysCardOpen: true,
   autoCheck: true,
   panelOpen: true,
   ledgerOpen: false,

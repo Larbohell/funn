@@ -69,6 +69,13 @@ check('fit line shows on cards', (await ui.loc('.bb-card-fit li', { host: CARD }
 check('budget scale shows on cards', (await ui.loc('.bb-scale', { host: CARD }).count()) > 3);
 check('no listing page read before anyone asks', listingReads.length === 0, listingReads.join(' '));
 
+// ---- Key card is there from the start, right of the results ----
+const keysBox = await ui.loc('.bb-keys', { host: OVER }).evaluate((el) => el.getBoundingClientRect().toJSON()).catch(() => null);
+const listBox = () => page.evaluate(() => document.querySelector('.sf-result-list').getBoundingClientRect().toJSON());
+const before = await listBox();
+check('key card shows on the search page without pressing anything', !!keysBox);
+check('key card sits right of the results', !!keysBox && keysBox.left >= before.right, `${keysBox?.left} vs ${before.right}`);
+
 // ---- Quick look ----
 const peekBtn = (i) => ui.loc('[data-bb-peek-btn]', { host: CARD, hostIndex: i });
 const ids = await page.$$eval(`article:has(> ${CARD}) a.sf-search-ad-link`, (as) => as.map((a) => a.id));
@@ -76,7 +83,11 @@ await peekBtn(2).click();
 const panel = ui.loc('.bb-panel--peek', { host: OVER });
 check('quick look opens beside the results', !!(await until(() => panel.count())));
 check('the open card is marked', (await page.locator('article[data-bb-peek]').count()) === 1);
-check('Finn filters make room (hidden while open)', await page.evaluate(() => [...document.querySelectorAll('.sf-result-list')].some((l) => { let g = l.parentElement; while (g && getComputedStyle(g).display !== 'grid') g = g.parentElement; return g && g.style.gridTemplateColumns.startsWith('400px'); })));
+const during = await listBox();
+check('opening the quick look moves nothing on Finn\'s page', during.left === before.left && during.width === before.width, `${before.left}/${before.width} -> ${during.left}/${during.width}`);
+const pb = await panel.evaluate((el) => el.getBoundingClientRect().toJSON());
+check('quick look floats left of the results', pb.right <= during.left, `${pb.right} vs ${during.left}`);
+check('quick look and key card do not overlap', !keysBox || pb.right <= keysBox.left);
 const photo = await until(() => ui.loc('.bb-peek-photo img', { host: OVER }).count(), 12000);
 check('quick look shows the listing photos', !!photo);
 check('exactly one listing page read, on request', listingReads.length === 1, String(listingReads.length));
@@ -84,11 +95,14 @@ const text = await panel.innerText();
 check('quick look shows a monthly cost', /kr/.test(text) && /i måneden|mnd/.test(text), text.slice(0, 80));
 await page.screenshot({ path: `${out}/quick-look.png` });
 
-// J follows with the panel
+// J follows with the panel, without closing and reopening it
+await panel.evaluate((el) => (el.dataset.e2eMark = '1'));
 await page.keyboard.press('j');
 await page.waitForTimeout(700);
 const peekId = await page.locator('article[data-bb-peek] a.sf-search-ad-link').first().getAttribute('id').catch(() => null);
 check('J moves the quick look to the next home', !!peekId && peekId !== ids[2], `${peekId} vs ${ids[2]}`);
+check('the panel stays open while moving (no close and reopen)', (await panel.evaluate((el) => el.dataset.e2eMark)) === '1');
+check('the panel shows photos at once while the next home loads', (await ui.loc('.bb-peek-photo img', { host: OVER }).count()) > 0);
 await until(() => listingReads.length >= 2, 5000);
 check('the next home is read only once you land on it', listingReads.length === 2, String(listingReads.length));
 // Holding J does not read every page it passes
@@ -99,12 +113,13 @@ check('fast J presses read only where you stop', listingReads.length === 3, Stri
 await page.keyboard.press('Escape');
 await page.waitForTimeout(400);
 check('Esc closes the quick look', (await panel.count()) === 0);
-check('Finn filters come back', await page.evaluate(() => [...document.querySelectorAll('.sf-result-list')].every((l) => { let g = l.parentElement; while (g && getComputedStyle(g).display !== 'grid') g = g.parentElement; return !g || !g.style.gridTemplateColumns; })));
+const after = await listBox();
+check('closing moves nothing either', after.left === before.left && after.width === before.width);
 
 // ---- Keyboard ----
 await page.keyboard.press('j');
 await page.waitForTimeout(600);
-check('keys card shows while browsing', (await ui.loc('.bb-keys', { host: OVER }).count()) === 1);
+check('key card counts the homes you looked at', /Du har sett/.test(await ui.loc('.bb-keys', { host: OVER }).innerText()));
 const kbdId = () => page.locator('article[data-bb-kbd] a.sf-search-ad-link').first().getAttribute('id');
 const a = await kbdId();
 await page.keyboard.press('l');

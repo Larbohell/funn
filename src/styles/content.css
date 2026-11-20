@@ -938,20 +938,44 @@
 
 .bb-keys {
   position: fixed;
-  left: 16px;
   bottom: 16px;
-  width: 270px;
-  padding: 12px 14px 14px;
+  padding: 12px 12px 12px 14px;
   background: var(--paper);
   color: var(--ink);
   border: 1px solid var(--rule);
   border-radius: 10px;
   box-shadow: var(--shadow);
   z-index: 2147482000;
-  font-size: 13.5px;
+  font-size: 13px;
 }
-.bb-keys--above-tray {
-  bottom: 250px;
+.bb-keys-tab {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  background: var(--paper);
+  color: var(--ink-2);
+  border: 1px solid var(--rule-strong);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  z-index: 2147482000;
+  font-size: 13px;
+}
+.bb-keys-tab[style*='left'] {
+  right: auto;
+}
+.bb-keys-tab:hover {
+  color: var(--ink);
+}
+.bb-keys-tab svg {
+  width: 16px;
+  height: 16px;
+}
+.bb-keys-tab--above-tray {
+  bottom: 260px;
 }
 .bb-keys-head {
   display: flex;
@@ -967,16 +991,17 @@
 .bb-keys-list {
   margin: 0;
 }
-.bb-keys-list div {
-  display: flex;
+.bb-keys-list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 5px 10px;
   align-items: center;
-  gap: 10px;
-  padding: 3px 0;
+}
+.bb-keys-list div {
+  display: contents;
 }
 .bb-keys-list dt {
-  width: 96px;
-  flex: none;
-  color: var(--ink-3);
+  white-space: nowrap;
 }
 .bb-keys-list dd {
   margin: 0;
@@ -1132,4 +1157,23 @@
 /* A toast shown while the tray is open sits above it. */
 .bb-tray ~ .bb-toast {
   bottom: 260px;
+}
+.bb-peek-keys {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.bb-peek-keys kbd,
+.bb-keys-tab kbd {
+  display: inline-block;
+  min-width: 18px;
+  padding: 2px 5px;
+  border: 1px solid var(--rule-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--paper-2);
+  color: var(--ink);
+  font: 600 11px/1 var(--sans);
+  text-align: center;
 }

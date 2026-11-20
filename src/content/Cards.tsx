@@ -1,4 +1,4 @@
-import { ArrowUpToLine, CalendarCheck, CalendarPlus, CalendarX2, Check, Columns3, Eye, EyeOff, NotebookPen, PanelLeftOpen, Tag, TrendingDown, Undo2, X } from 'lucide-preact';
+import { ArrowUpToLine, CalendarCheck, CalendarPlus, CalendarX2, Check, Columns3, Eye, EyeOff, NotebookPen, Tag, TrendingDown, Undo2, X, ZoomIn } from 'lucide-preact';
 import { createPortal } from 'preact/compat';
 import { finnTopInset } from './finnChrome';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -10,7 +10,7 @@ import { isInCalendar, upcoming, viewingClash } from '../lib/viewings';
 import { addedMessage, CalendarAction } from '../ui/CalendarAction';
 import { t, tn } from '../lib/i18n';
 import { fetchListingFacts } from '../lib/finn/fetch';
-import { recordFacts, type ListingContext } from '../lib/store';
+import { recordFacts, saveSettings, type ListingContext } from '../lib/store';
 
 /** One listing page at a time, so we never hammer Finn. */
 let fetchQueue: Promise<void> = Promise.resolve();
@@ -28,8 +28,7 @@ const roundUp = (n: number, step = 10) => Math.ceil(n / step) * step;
 
 /** Kept for the whole tab, so the picks survive Finn's in-page moves between result pages. */
 let keptPicks: Pick[] = [];
-/** The key card was closed in this tab; ? brings it back. */
-let keysDismissed = false;
+
 
 export interface CardSlot {
   /** finnkode */
@@ -63,7 +62,6 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
   const all = useAllListings();
   const [peekId, setPeekId] = useState<string>();
   const [focusId, setFocusId] = useState<string>();
-  const [keysOpen, setKeysOpen] = useState(false);
   const seenHere = useRef(new Set<string>());
   const [picks, setPicksState] = useState<Pick[]>(keptPicks);
   const setPicks = (next: Pick[]) => {
@@ -158,7 +156,6 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
     setFocusId(next.id);
     seenHere.current.add(next.id);
     if (pk) setPeekId(next.id);
-    if (!keysDismissed) setKeysOpen(true);
     const r = next.article.getBoundingClientRect();
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     window.scrollBy({ top: r.top - (finnTopInset() + 16), behavior: reduce ? 'auto' : 'smooth' });
@@ -176,12 +173,12 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
     if (key === 'Escape') {
       if (open) return;
       if (pk) return (take(), setPeekId(undefined));
-      if (f) return (take(), setFocusId(undefined), setKeysOpen(false));
+      if (f) return (take(), setFocusId(undefined));
       return;
     }
     if (key === 'j') return (take(), move(1));
     if (key === 'k') return (take(), move(-1));
-    if (key === '?') return (take(), (keysDismissed = false), setKeysOpen((o) => !o));
+    if (key === '?') return (take(), saveSettings({ keysCardOpen: !p.settings.keysCardOpen }));
     if (key === 'z') {
       take();
       const undo = lastUndo.current;
@@ -306,16 +303,16 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
               <span class="bb-link">{reveal ? t('hideStruck') : t('showStruck')}</span>
             </button>
           )}
-          {peekSlot && <Peek key="peek" slot={peekSlot} settings={props.settings} onClose={() => setPeekId(undefined)} />}
-          {keysOpen && props.settings.keyboardSkim && !peekSlot && (
+          {peekSlot && (
+            <Peek key="peek" slot={peekSlot} settings={props.settings} listing={all ? all.get(peekSlot.id) : null} onClose={() => setPeekId(undefined)} />
+          )}
+          {props.settings.keyboardSkim && (
             <SkimKeys
+              open={props.settings.keysCardOpen}
               seen={seenHere.current.size}
               total={props.slots.filter((s) => !book.get(s.id)?.rejected).length}
-              above={picks.length > 0}
-              onClose={() => {
-                keysDismissed = true;
-                setKeysOpen(false);
-              }}
+              trayOpen={picks.length > 0}
+              onToggle={(open) => saveSettings({ keysCardOpen: open })}
             />
           )}
           <CompareTray
@@ -486,7 +483,7 @@ function CardBar(props: {
           data-bb-peek-btn=""
           onClick={props.onPeek}
         >
-          <PanelLeftOpen />
+          <ZoomIn />
         </button>
         <SaveToggle icon saved={!!listing} onToggle={props.onSave} />
         <button

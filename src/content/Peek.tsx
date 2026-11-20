@@ -8,13 +8,14 @@
  * is fetched ahead on hover or in the background, and photos are shown from
  * Finn's own image server, never stored.
  */
-import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'preact/hooks';
 import { fetchListingPage } from '../lib/finn/fetch';
 import type { ListingPage } from '../lib/finn/parse-listing';
 import { markOpened, recordFacts } from '../lib/store';
-import type { Settings } from '../lib/types';
+import type { Photo, Settings, TrackedListing } from '../lib/types';
+import { safeImageUrl } from '../lib/sanitize';
 import type { CardSlot } from './Cards';
-import { finnTopInset, watchTopInset } from './finnChrome';
+import { finnTopInset, resultsBox, watchTopInset } from './finnChrome';
 import { Panel } from './Panel';
 
 /** Pages read in this tab, so going back and forth with J and K does not read them again. */
@@ -25,18 +26,23 @@ let queue: Promise<unknown> = Promise.resolve();
 const SETTLE_MS = 350;
 
 export const PEEK_WIDTH = 400;
+/** Show "getting the rest" only when it takes a while, so moving between homes does not flicker. */
+const SLOW_MS = 700;
 
-export function Peek(props: { slot: CardSlot; settings: Settings; onClose: () => void }) {
+export function Peek(props: { slot: CardSlot; settings: Settings; listing: TrackedListing | undefined | null; onClose: () => void }) {
   const { slot } = props;
   const [page, setPage] = useState<ListingPage | null | undefined>(() => pages.get(slot.id));
+  const [slow, setSlow] = useState(false);
   const place = usePlacement();
 
   useEffect(() => {
     let alive = true;
     const known = pages.get(slot.id);
     setPage(known);
+    setSlow(false);
     if (props.settings.markSeen) markOpened(slot.id);
     if (known !== undefined) return;
+    const slowTimer = setTimeout(() => alive && setSlow(true), SLOW_MS);
     const timer = setTimeout(() => {
       queue = queue.then(async () => {
         if (!alive) return;
@@ -49,6 +55,7 @@ export function Peek(props: { slot: CardSlot; settings: Settings; onClose: () =>
     return () => {
       alive = false;
       clearTimeout(timer);
+      clearTimeout(slowTimer);
     };
   }, [slot.id]);
 
@@ -58,68 +65,57 @@ export function Peek(props: { slot: CardSlot; settings: Settings; onClose: () =>
     return () => slot.article.removeAttribute('data-bb-peek');
   }, [slot.article]);
 
+  // Until the listing's own page is read, show the photos the card already has,
+  // so moving from home to home never blanks the panel.
+  const cardPhotos = useMemo(() => cardImages(slot.article), [slot.article]);
   const facts = page ? { ...slot.ctx.facts, ...page.facts } : slot.ctx.facts;
+  const gallery = page?.gallery.photos.length ? page.gallery : { photos: cardPhotos, floorPlans: page?.gallery.floorPlans ?? [] };
   return (
     <Panel
-      key={slot.id}
       ctx={{ ...slot.ctx, facts }}
       settings={props.settings}
-      gallery={page?.gallery}
-      peek={{ onClose: props.onClose, style: place, loading: page === undefined, failed: page === null }}
+      gallery={gallery}
+      peek={{ onClose: props.onClose, style: place, loading: page === undefined && slow, failed: page === null, listing: props.listing }}
     />
   );
 }
 
+function cardImages(article: HTMLElement): Photo[] {
+  const out: Photo[] = [];
+  for (const img of article.querySelectorAll<HTMLImageElement>('img')) {
+    if (/logo/i.test(img.alt)) continue;
+    const uri = safeImageUrl(img.currentSrc || img.src)?.replace(/\/dynamic\/[a-z0-9]+\//i, '/dynamic/default/');
+    if (uri && !out.some((p) => p.uri === uri)) out.push({ uri });
+  }
+  return out;
+}
+
 /**
- * Where the panel goes. On a wide page, Finn's filter column makes room: the
- * results grid gets a wider first column, the filters are hidden while the
- * panel is open and come back on close. Finn's ads and results stay where
- * they are. Elsewhere the panel floats over the right edge.
+ * Where the panel goes: it floats over Finn's filter column, with its right
+ * edge just left of the results, so nothing on Finn's page moves or shrinks.
+ * When there is not room beside the results, it floats over their right side.
  */
 function usePlacement(): Record<string, string> {
   const [top, setTop] = useState(() => finnTopInset());
-  const [left, setLeft] = useState<number | undefined>();
+  const [box, setBox] = useState<{ left: number; width: number } | undefined>();
   useEffect(() => watchTopInset(setTop), []);
   useLayoutEffect(() => {
-    const room = makeRoom();
-    const update = () => setLeft(room?.left());
+    const update = () => {
+      const list = document.querySelector('.sf-result-list') ?? document.querySelector('article.sf-search-ad');
+      const r = list?.getBoundingClientRect();
+      if (!r || window.innerWidth < 1024) return setBox(undefined);
+      // Stay inside Finn's own layout (over the filters), off the left ad column.
+      const right = r.left - 16;
+      const from = resultsBox()?.left ?? 8;
+      const width = Math.min(PEEK_WIDTH, Math.max(300, right - from));
+      setBox(right - width >= 8 ? { left: right - width, width } : undefined);
+    };
     update();
     window.addEventListener('resize', update);
-    return () => {
-      window.removeEventListener('resize', update);
-      room?.undo();
-    };
+    return () => window.removeEventListener('resize', update);
   }, []);
   const t = `${top + 12}px`;
-  return left != null
-    ? { top: t, bottom: '12px', left: `${left}px`, width: `${PEEK_WIDTH}px` }
+  return box
+    ? { top: t, bottom: '12px', left: `${box.left}px`, width: `${box.width}px` }
     : { top: t, bottom: '12px', right: '12px', width: `min(${PEEK_WIDTH}px, calc(100vw - 24px))` };
-}
-
-/** Finn's results grid: filters in the first column, results spanning the rest. */
-function makeRoom(): { left: () => number | undefined; undo: () => void } | undefined {
-  if (window.innerWidth < 1024) return undefined;
-  const list = document.querySelector<HTMLElement>('.sf-result-list') ?? document.querySelector<HTMLElement>('article.sf-search-ad')?.parentElement ?? null;
-  let grid: HTMLElement | null = list?.parentElement ?? null;
-  while (grid && !(getComputedStyle(grid).display === 'grid' && getComputedStyle(grid).gridTemplateColumns.split(' ').length >= 3)) grid = grid.parentElement;
-  if (!grid || !list) return undefined;
-  const filters = [...grid.children].find((c) => !c.contains(list)) as HTMLElement | undefined;
-  const results = [...grid.children].find((c) => c.contains(list)) as HTMLElement | undefined;
-  if (!filters || !results) return undefined;
-  const saved = { cols: grid.style.gridTemplateColumns, vis: filters.style.visibility, col: results.style.gridColumn };
-  const g = grid;
-  const apply = () => {
-    g.style.gridTemplateColumns = `${PEEK_WIDTH}px minmax(0, 1fr)`;
-    filters.style.visibility = 'hidden';
-    results.style.gridColumn = '2';
-  };
-  apply();
-  return {
-    left: () => (g.isConnected ? g.getBoundingClientRect().left : undefined),
-    undo: () => {
-      g.style.gridTemplateColumns = saved.cols;
-      filters.style.visibility = saved.vis;
-      results.style.gridColumn = saved.col;
-    },
-  };
 }

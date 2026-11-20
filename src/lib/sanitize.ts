@@ -404,6 +404,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     wantBedrooms: num(s.wantBedrooms, 0, 20) ?? d.wantBedrooms,
     wantArea: num(s.wantArea, 0, 2000) ?? d.wantArea,
     keyboardSkim: bool(s.keyboardSkim, d.keyboardSkim),
+    keysCardOpen: bool(s.keysCardOpen, d.keysCardOpen),
     autoCheck: bool(s.autoCheck, d.autoCheck),
     panelOpen: bool(s.panelOpen, d.panelOpen),
     ledgerOpen: bool(s.ledgerOpen, d.ledgerOpen),
