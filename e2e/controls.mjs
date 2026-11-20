@@ -199,6 +199,12 @@ dash ??= ctx.pages().find((p) => p.url().includes('dashboard.html'));
 await dash.waitForLoadState('domcontentloaded');
 await dash.waitForTimeout(800);
 check('panel: nudge opens Finances', dash.url().includes('#money'), dash.url());
+check('book: first visit to Finances opens the guide', (await dash.locator('.bb-guide').count()) === 1);
+await dash.locator('.bb-guide-top button').click();
+await dash.waitForTimeout(300);
+check('book: guide can be skipped, and stays skipped', (await dash.locator('.bb-guide').count()) === 0 && (await store()).settings?.guideDone === true);
+await dash.locator('.bb-set-row .bb-whatis').first().click();
+check('book: "Hva er dette?" opens a note', (await dash.locator('.bb-set-row .bb-explain').innerText().catch(() => '')).includes('BSU'));
 check('book: no standalone rate field', (await dash.locator('.bb-set-list', { hasText: 'Nedbetaling' }).count()) === 0);
 const addOffer = async (bank, rate, years = '') => {
   const f = dash.locator('.bb-offer-form input');
@@ -215,6 +221,8 @@ check('book: lone offer shows as in use', (await dash.locator('.bb-offer-table .
 await page.bringToFront();
 check('panel: cost shows once there is an offer', await until(async () => (await P('.bb-sum-amount').count()) === 1, 3000));
 check('panel: ledger names the offer', await until(async () => (await P('.bb-ledger').innerText()).includes('Anslag · 4,90'), 3000));
+await P('.bb-ledger .bb-whatis').first().click();
+check('panel: "Hva er dette?" opens a note in the ledger', await until(async () => (await P('.bb-ledger .bb-explain').count()) === 1));
 await dash.bringToFront();
 await addOffer('Sbanken', '4,5', '25');
 check('book: adding a second keeps the first in use', (await offers()).selected === first.id);

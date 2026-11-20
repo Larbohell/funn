@@ -17,6 +17,7 @@ export const DEFAULT_SETTINGS: Settings = {
   panelOpen: true,
   ledgerOpen: false,
   tags: DEFAULT_TAGS,
+  guideDone: false,
 };
 
 /** Repayment period for a new offer when the user leaves it blank. */

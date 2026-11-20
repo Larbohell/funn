@@ -839,6 +839,7 @@ tr:hover .bb-row-acts,
 
 .bb-set-row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;
@@ -1078,4 +1079,73 @@ tr:hover .bb-row-acts,
 .bb-nudge--book p {
   margin: 0;
   max-width: 60ch;
+}
+
+.bb-set-row > .bb-explain {
+  flex-basis: 100%;
+  margin-top: 2px;
+}
+
+.bb-explain-row td {
+  padding-top: 0;
+  border-bottom: 0;
+}
+
+/* ---------- First-visit walk-through in Finances ---------- */
+
+.bb-guide {
+  max-width: 640px;
+  margin: 0 0 40px;
+  padding: 18px 0 26px;
+  border-top: 1px solid var(--rule-strong);
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.bb-guide-top {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.bb-guide-count {
+  margin-right: auto;
+}
+
+.bb-guide-step h2 {
+  font-size: 24px;
+  line-height: 1.25;
+  margin: 18px 0 6px;
+}
+
+.bb-guide-step .bb-explain {
+  font-size: 14px;
+  margin-bottom: 18px;
+}
+
+.bb-guide-step .bb-field {
+  width: 180px;
+  font-size: 12.5px;
+}
+
+.bb-guide-step .bb-field input {
+  font-family: var(--serif);
+  font-size: 19px;
+}
+
+.bb-guide-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+
+.bb-guide-fields .bb-field--wide {
+  max-width: 260px;
+}
+
+.bb-guide-nav {
+  display: flex;
+  gap: 10px;
+  margin-top: 24px;
 }

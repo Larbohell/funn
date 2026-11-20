@@ -725,3 +725,60 @@
     animation: none !important;
   }
 }
+
+/* ---------- "Hva er dette?" notes ---------- */
+
+.bb-whatis {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: -2px;
+  margin-left: 4px;
+  padding: 1px;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+  border-radius: 50%;
+}
+
+.bb-whatis svg {
+  width: 13px;
+  height: 13px;
+}
+
+.bb-whatis:hover,
+.bb-whatis[aria-expanded='true'] {
+  color: var(--ink);
+}
+
+.bb-whatis--text {
+  margin-left: 8px;
+  border-radius: 0;
+  font-size: 12px;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+/* Written like a pencil note in the margin: no box, just a quieter hand. */
+.bb-explain {
+  margin: 4px 0 6px;
+  max-width: 56ch;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-2);
+  white-space: normal;
+  text-align: left;
+}
+
+.bb-explain-why {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink);
+}
+
+.bb-ledger > .bb-l-explain {
+  grid-column: 1 / -1;
+  margin-top: 0;
+}

@@ -9,6 +9,8 @@ import { activeOffer, newOfferId } from '../lib/finance';
 import { saveOffers } from '../lib/store';
 import type { LoanOffer, Settings, TrackedListing } from '../lib/types';
 import { Editable } from '../ui/components';
+import { ExplainNote, useExplain, WhatIs } from '../ui/Explain';
+import { why, type ExplainKey } from '../lib/explain';
 import { useOffers } from '../ui/state';
 import { groupOf } from './Homes';
 
@@ -34,6 +36,7 @@ function hasPricedHome(book: Map<string, TrackedListing>): boolean {
 export function Offers(props: { book: Map<string, TrackedListing>; settings: Settings }) {
   const state = useOffers();
   const [draft, setDraft] = useState({ bank: '', rate: '', fee: '', setup: '', years: '' });
+  const x = useExplain();
   if (!state) return null;
 
   const suggested = suggestedLoan(props.book, props.settings);
@@ -51,6 +54,16 @@ export function Offers(props: { book: Map<string, TrackedListing>; settings: Set
   });
   const cheapest = rows.length ? Math.min(...rows.map((r) => r.total)) : 0;
   const inUse = activeOffer(state);
+
+  const ref = inUse ?? offers[0];
+  const whyFor = (k: ExplainKey) =>
+    k === 'nominalRate' ? why.rate(loan) : k === 'loanFee' && ref ? why.fee(ref.feeMonthly, ref.years) : k === 'term' && ref ? why.term(loan, ref.ratePct, ref.years) : undefined;
+  const head = (k: ExplainKey, label: Parameters<typeof t>[0]) => (
+    <th scope="col" class="bb-num-col">
+      {t(label)}
+      <WhatIs k={k} label={t(label)} x={x} />
+    </th>
+  );
 
   const update = (id: string, patch: Partial<LoanOffer>) =>
     saveOffers({ ...state, offers: offers.map((o) => (o.id === id ? { ...o, ...patch } : o)) });
@@ -77,29 +90,38 @@ export function Offers(props: { book: Map<string, TrackedListing>; settings: Set
     <section class="bb-offers">
       <p class="bb-lede">{t('offersIntro')}</p>
       <p class="bb-loan-amount">
-        <span>{t('loanAmount')}</span>{' '}
+        <span>{t('loanAmount')}</span>
+        <WhatIs k="loanAmount" label={t('loanAmount')} x={x} />{' '}
         <span class="bb-serif bb-big">
           <Editable label={t('loanAmount')} value={loan} source={state.amount ? 'you' : undefined} onSave={(n) => saveOffers({ ...state, amount: n ?? 0 })} />
         </span>{' '}
         <span class="bb-small bb-muted">{state.amount ? t('sourceYou') : !hasPricedHome(props.book) ? t('amountExample') : t('amountFromBook')}</span>
       </p>
+      <ExplainNote k="loanAmount" x={x} />
 
       <div class="bb-table-wrap">
         <table class="bb-table bb-offer-table">
           <thead>
             <tr>
               <th scope="col">{t('bank')}</th>
-              <th scope="col" class="bb-num-col">{t('nominalRate')}</th>
-              <th scope="col" class="bb-num-col">{t('loanFee')}</th>
-              <th scope="col" class="bb-num-col">{t('setupFee')}</th>
-              <th scope="col" class="bb-num-col">{t('term')}</th>
-              <th scope="col" class="bb-num-col">{t('monthlyPayment')}</th>
-              <th scope="col" class="bb-num-col">{t('effectiveRate')}</th>
-              <th scope="col" class="bb-num-col">{t('totalCredit')}</th>
+              {head('nominalRate', 'nominalRate')}
+              {head('loanFee', 'loanFee')}
+              {head('setupFee', 'setupFee')}
+              {head('term', 'term')}
+              {head('monthlyPayment', 'monthlyPayment')}
+              {head('effectiveRate', 'effectiveRate')}
+              {head('totalCredit', 'totalCredit')}
               <th scope="col" class="bb-act-col">
                 <span class="bb-sr">{t('actions')}</span>
               </th>
             </tr>
+            {x.open && x.open !== 'loanAmount' && (
+              <tr class="bb-explain-row">
+                <td colSpan={9}>
+                  <ExplainNote k={x.open} x={x} why={whyFor(x.open)} />
+                </td>
+              </tr>
+            )}
           </thead>
           <tbody>
             {rows.length === 0 && (

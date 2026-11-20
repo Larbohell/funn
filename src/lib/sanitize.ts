@@ -263,6 +263,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     panelOpen: bool(s.panelOpen, d.panelOpen),
     ledgerOpen: bool(s.ledgerOpen, d.ledgerOpen),
     tags: tagDefs(s.tags) ?? d.tags,
+    guideDone: bool(s.guideDone, d.guideDone),
   };
 }
 

@@ -164,6 +164,8 @@ export interface Settings {
   /** Cost breakdown in the listing panel expanded. */
   ledgerOpen: boolean;
   tags: TagDef[];
+  /** The walk-through in Finances was finished or skipped. */
+  guideDone: boolean;
   /**
    * The loan the costs use: the selected offer's terms. Filled in when read
    * (see ui/state.ts useSettings and lib/finance.ts), never stored.
