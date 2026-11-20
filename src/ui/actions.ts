@@ -72,12 +72,20 @@ function firstVisible(photos: Photo[] | undefined, hidden: string[], prev?: Phot
 export const pinPhoto = (ctx: ListingContext, photo: Photo) =>
   editListing(ctx, (l) =>
     withPicks(l, (p) => ({
+      ...p,
       pinned: p.pinned.some((x) => x.uri === photo.uri)
         ? p.pinned
         : [...p.pinned, { uri: photo.uri, ...(photo.caption ? { caption: photo.caption } : {}), ...(photo.w && photo.h ? { w: photo.w, h: photo.h } : {}) }].slice(0, MAX_PINNED),
       hidden: p.hidden.filter((u) => u !== photo.uri),
     })),
   );
+
+/**
+ * Notes the first photo still kept once Finn's full list is known (the book
+ * may hide a cover before the list has arrived, or without it at all).
+ */
+export const refreshFallback = (ctx: ListingContext, all: Photo[]) =>
+  editListing(ctx, (l) => withPicks(l, (p) => ({ ...p, fallback: firstVisible(all, p.hidden, p.fallback) })));
 
 export const unpinPhoto = (ctx: ListingContext, uri: string) =>
   editListing(ctx, (l) => withPicks(l, (p) => ({ ...p, pinned: p.pinned.filter((x) => x.uri !== uri) })));

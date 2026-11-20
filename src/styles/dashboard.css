@@ -423,6 +423,11 @@ a.bb-btn {
   color: var(--ink-3);
 }
 
+.bb-cmp-img.bb-thumb--none svg {
+  width: 32px;
+  height: 32px;
+}
+
 .bb-thumb--none svg {
   width: 20px;
   height: 20px;

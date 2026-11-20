@@ -186,6 +186,12 @@ const coverAfter = await until(async () => { const k = keyOf(await thumbOf()); r
 check('the home picture switches to a photo you kept', !!coverAfter && !(await second()).photos.hidden.includes(coverAfter), `${coverBefore} -> ${coverAfter}`);
 await D(`tr:has(a[href*="${SECOND}"]) .bb-photo-open`).first().click();
 check('clicking it opens the viewer on that photo', await until(async () => keyOf(await D('.bb-g .bb-g-big').getAttribute('src')) === coverAfter));
+// Pin and unpin while the cover is hidden: the kept photo must stay the picture.
+await dash.locator('.bb-g .bb-g-viewer-foot button', { hasText: 'Fest' }).click();
+await page.waitForTimeout(400);
+await dash.locator('.bb-g .bb-g-viewer-foot button', { hasText: 'Løsne' }).click();
+await page.waitForTimeout(600);
+check('pinning and unpinning keeps the kept photo as the picture', (await second())?.photos?.fallback?.uri === coverAfter, JSON.stringify((await second())?.photos?.fallback));
 await dash.keyboard.press('Escape');
 await dash.keyboard.press('Escape');
 

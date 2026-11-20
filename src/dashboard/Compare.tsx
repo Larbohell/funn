@@ -1,6 +1,6 @@
 import { listingUrl } from '../lib/finn/url';
 import { finnImage, safeLinkUrl } from '../lib/sanitize';
-import { ExternalLink, FileText, X } from 'lucide-preact';
+import { ExternalLink, FileText, House, KeyRound, X } from 'lucide-preact';
 import { useState } from 'preact/hooks';
 import { coverImage } from '../ui/actions';
 import { FinnPhoto, GalleryDialog } from '../ui/Gallery';
@@ -190,6 +190,11 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
                       decoding="async"
                     />
                     </PhotoButton>
+                  )}
+                  {!finnImage(coverImage(c.l), 480) && (
+                    <span class="bb-cmp-img bb-thumb--none" aria-hidden="true">
+                      {c.l.kind === 'rent' ? <KeyRound /> : <House />}
+                    </span>
                   )}
                   <a href={listingUrl(c.l.id, c.l.url)} target="_blank" rel="noopener" class="bb-cmp-addr bb-serif">
                     {c.l.facts.address || c.l.facts.title || c.l.id}

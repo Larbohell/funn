@@ -18,6 +18,7 @@ import type { Photo, TrackedListing } from '../lib/types';
 import * as act from '../ui/actions';
 import { GalleryDialog, type PhotoActions } from '../ui/Gallery';
 import { useListing } from '../ui/state';
+import { getListing as getListingNow } from '../lib/store';
 
 /** Full galleries read this session, by finnkode. */
 const fetched = new Map<string, Gallery>();
@@ -50,6 +51,12 @@ function BookGallery(props: { listing: TrackedListing; open?: string; onClose: (
       if (!g || (!g.photos.length && !g.floorPlans.length)) return;
       fetched.set(live.id, g);
       if (alive) setGallery(g);
+      // A photo may have been hidden before Finn's list arrived.
+      void getListingNow(live.id).then((cur) => {
+        const fb = cur?.photos?.hidden.length ? cur.photos.fallback?.uri : undefined;
+        const want = cur?.photos?.hidden.length ? g.photos.find((p) => !cur.photos!.hidden.includes(p.uri))?.uri : undefined;
+        if (cur && want !== fb) act.refreshFallback(act.ctxOf(cur), g.photos);
+      });
     });
     return () => {
       alive = false;
@@ -58,7 +65,9 @@ function BookGallery(props: { listing: TrackedListing; open?: string; onClose: (
 
   const ctx = act.ctxOf(live);
   // Only Finn's full list says which photo comes first; the book's own few don't.
-  const fullList = fetched.get(live.id)?.photos;
+  // Until it arrives (or if Finn can't be read), the book's own few photos
+  // in their order are better than nothing.
+  const fullList = fetched.get(live.id)?.photos ?? gallery.photos;
   const actions: PhotoActions = {
     pin: (p) => act.pinPhoto(ctx, p),
     unpin: (uri) => act.unpinPhoto(ctx, uri),
