@@ -209,7 +209,7 @@ function CardBar(props: {
     return (
       <div class="bb-card bb-card--struck" onClick={stop}>
         {/* Still a way in: a struck home may deserve a second look. */}
-        <a class="bb-card-struck-title bb-struck" href={slot.ctx.url} title={`${t('struckOn', { date: date(listing.rejected.at) })}. ${t('openOnFinn')}`}>
+        <a class="bb-card-struck-title bb-struck" href={slot.ctx.url} data-bb-tip-title={t('struckOn', { date: date(listing.rejected.at) })} data-bb-tip={t('tipStruckLink')}>
           {listing.facts.title ?? slot.ctx.facts.title ?? listing.facts.address ?? slot.id}
         </a>
         <span class="bb-card-struck-meta">
@@ -222,7 +222,7 @@ function CardBar(props: {
               {t('addReason')}
             </button>
           )}
-          <button type="button" class="bb-btn bb-btn--quiet bb-btn--small" onClick={() => act.restore(slot.ctx)}>
+          <button type="button" class="bb-btn bb-btn--quiet bb-btn--small" data-bb-tip={t('tipRestore')} onClick={() => act.restore(slot.ctx)}>
             <Undo2 aria-hidden="true" />
             {t('restore')}
           </button>
@@ -253,7 +253,7 @@ function CardBar(props: {
         {listing && listing.tags.length > 0 && <TagMarks ids={listing.tags} tags={settings.tags} />}
         {props.relisted && <CardRelisted previous={props.relisted} kind={slot.ctx.kind} facts={slot.ctx.facts} />}
         {cost && !cost.incomplete && (settings.showCardCost || overBudget) && (
-          <span class={`bb-card-cost${overBudget ? ' bb-card-cost--over' : ''}`} title={overBudget ? budgetWhy : t('monthlyCost')}>
+          <span class={`bb-card-cost${overBudget ? ' bb-card-cost--over' : ''}`} data-bb-tip={overBudget ? budgetWhy : t('monthlyCost')}>
             ≈ <span class="bb-num">{kr(cost.monthly, { round: 100 })}</span>
             <span class="bb-muted">{t('perMonth')}</span>
             {overBudget && (
@@ -265,26 +265,26 @@ function CardBar(props: {
           </span>
         )}
         {mark?.kind === 'drop' && (
-          <span class="bb-card-drop" title={pick([`Prisen har gått ned ${kr(mark.by)} siden du begynte å følge boligen`, `The price has dropped ${kr(mark.by)} since you started following this home`])}>
+          <span class="bb-card-drop" data-bb-tip={pick([`Prisen har gått ned ${kr(mark.by)} siden du begynte å følge boligen`, `The price has dropped ${kr(mark.by)} since you started following this home`])}>
             <TrendingDown aria-hidden="true" />
             {pick([`${kr(mark.by)} lavere enn da du fulgte den`, `${kr(mark.by)} lower than when you followed it`])}
           </span>
         )}
         {mark?.kind === 'seen' && (
-          <span class="bb-card-seen" title={pick([`Du åpnet annonsen ${date(mark.at)}`, `You opened this listing on ${date(mark.at)}`])}>
+          <span class="bb-card-seen" data-bb-tip={pick([`Du åpnet annonsen ${date(mark.at)}`, `You opened this listing on ${date(mark.at)}`])}>
             <Check aria-hidden="true" />
             {pick([`Du så på den ${date(mark.at)}`, `You looked at it ${date(mark.at)}`])}
           </span>
         )}
         {(mark?.kind === 'limit' || mark?.kind === 'equity') && (
-          <span class="bb-card-limit" title={limitWhy}>
+          <span class="bb-card-limit" data-bb-tip={limitWhy}>
             <ArrowUpToLine aria-hidden="true" />
             {mark.kind === 'limit' ? pick(['Over det du kan kjøpe for', 'More than you can buy for']) : pick(['For lite egenkapital', 'Not enough equity'])}
             <span class="bb-sr">. {limitWhy}</span>
           </span>
         )}
         {firstLine && (
-          <button type="button" class="bb-card-note" onClick={(e) => props.onOpen('note', e.currentTarget)} title={listing?.note}>
+          <button type="button" class="bb-card-note" onClick={(e) => props.onOpen('note', e.currentTarget)} data-bb-tip={listing && listing.note.trim() !== firstLine ? listing.note : undefined}>
             {firstLine}
           </button>
         )}
@@ -307,7 +307,7 @@ function CardBar(props: {
             class="bb-icon-btn"
             aria-pressed={props.active === 'viewings' || anyInCalendar}
             aria-label={t('calPickViewing')}
-            title={t('calPickViewing')}
+            data-bb-tip={t('calPickViewing')}
             data-bb-cal="pick"
             onClick={(e) => props.onOpen('viewings', e.currentTarget)}
           >
@@ -320,7 +320,8 @@ function CardBar(props: {
           class="bb-icon-btn"
           aria-pressed={props.active === 'tags' || (listing?.tags.length ?? 0) > 0}
           aria-label={t('tags')}
-          title={t('tags')}
+          data-bb-tip-title={t('tags')}
+          data-bb-tip={t('tipTags')}
           onClick={(e) => props.onOpen('tags', e.currentTarget)}
         >
           <Tag />
@@ -330,12 +331,13 @@ function CardBar(props: {
           class="bb-icon-btn"
           aria-pressed={props.active === 'note' || !!listing?.note}
           aria-label={t('note')}
-          title={t('note')}
+          data-bb-tip-title={t('note')}
+          data-bb-tip={t('tipNote')}
           onClick={(e) => props.onOpen('note', e.currentTarget)}
         >
           <NotebookPen />
         </button>
-        <button type="button" class="bb-icon-btn bb-icon-btn--pen" aria-label={t('notInterested')} title={t('notInterested')} onClick={props.onStrike}>
+        <button type="button" class="bb-icon-btn bb-icon-btn--pen" aria-label={t('notInterested')} data-bb-tip-title={t('notInterested')} data-bb-tip={t('strikeHint')} onClick={props.onStrike}>
           <X />
         </button>
       </div>

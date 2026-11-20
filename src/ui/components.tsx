@@ -6,6 +6,9 @@ import { amount, parseInput } from '../lib/format';
 import type { TagColor, TagDef } from '../lib/types';
 
 export const TAG_COLORS: TagColor[] = ['green', 'yellow', 'blue', 'pink', 'orange', 'grey'];
+const COLOR_KEY = { green: 'colorGreen', yellow: 'colorYellow', blue: 'colorBlue', pink: 'colorPink', orange: 'colorOrange', grey: 'colorGrey' } as const;
+/** A tag colour's name in the user's language. */
+export const colorName = (c: TagColor) => t(COLOR_KEY[c]);
 
 export function tagLabel(tag: TagDef): string {
   if (tag.builtIn === 'strong') return t('tagStrong');
@@ -36,7 +39,8 @@ export function SaveToggle(props: { saved: boolean; onToggle: (el: HTMLElement) 
       type="button"
       class={props.icon ? 'bb-icon-btn bb-save-icon' : 'bb-save'}
       aria-pressed={props.saved}
-      title={hint}
+      data-bb-tip-title={props.icon ? label : undefined}
+      data-bb-tip={hint}
       aria-label={props.icon ? label : undefined}
       data-bb-save={props.saved ? 'saved' : 'unsaved'}
       onClick={(e) => props.onToggle(e.currentTarget as HTMLElement)}
@@ -167,12 +171,13 @@ export function TagPicker(props: {
                 role="radio"
                 aria-checked={c === color}
                 aria-pressed={c === color}
-                aria-label={c}
+                aria-label={colorName(c)}
+                data-bb-tip={colorName(c)}
                 onClick={() => setColor(c)}
               />
             ))}
           </div>
-          <button type="button" class="bb-icon-btn" aria-label={t('add')} onClick={create}>
+          <button type="button" class="bb-icon-btn" aria-label={t('add')} data-bb-tip-title={t('add')} data-bb-tip={t('tipAddTag')} onClick={create}>
             <Check />
           </button>
         </div>
@@ -237,7 +242,7 @@ export function Editable(props: {
       type="button"
       class="bb-editable"
       data-source={props.source}
-      title={missing ? t('clickToSet') : `${props.label}: ${t('edit').toLowerCase()}`}
+      data-bb-tip={missing ? t('clickToSet') : `${props.label}: ${t('edit').toLowerCase()}`}
       onClick={() => {
         const start = missing ? '' : amount(props.value, props.digits ?? 0);
         initial.current = start;

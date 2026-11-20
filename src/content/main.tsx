@@ -16,8 +16,10 @@ import { Panel } from './Panel';
 import uiCss from '../styles/ui.css?inline';
 import contentCss from '../styles/content.css?inline';
 import galleryCss from '../styles/gallery.css?inline';
+import tipsCss from '../styles/tips.css?inline';
+import { installTips } from '../ui/tips';
 
-const CSS = uiCss + '\n' + contentCss + '\n' + galleryCss;
+const CSS = uiCss + '\n' + contentCss + '\n' + galleryCss + '\n' + tipsCss;
 const ATTR = `data-${BRAND.slug}`;
 
 /**
@@ -66,8 +68,20 @@ function shadowHost(kind: string, style?: Partial<CSSStyleDeclaration>): { host:
   root.append(css, mount);
   // Keep Finn's keyboard shortcuts and click handlers out of our UI.
   for (const type of ['keydown', 'keyup', 'keypress']) root.addEventListener(type, (e) => e.stopPropagation());
+  if (kind !== 'tips') installTips(root, tipLayer);
   mounts.set(host, mount);
   return { host, mount };
+}
+
+/** Where hover notes are drawn: one host above everything, so a note is never
+ *  clipped by a card or stacked under the next one. */
+let tipHost: HTMLElement | undefined;
+function tipLayer(): HTMLElement {
+  if (tipHost?.isConnected) return mounts.get(tipHost)!;
+  const made = shadowHost('tips', { position: 'fixed', top: '0', left: '0', width: '0', height: '0', zIndex: '2147483647' });
+  tipHost = made.host;
+  document.documentElement.append(made.host);
+  return made.mount;
 }
 
 /** Page-level rules for folding struck-out cards. Only touches marked cards. */
@@ -292,5 +306,5 @@ export function start(ctx: ContentScriptContext) {
 
   route();
   ctx.addEventListener(window, 'wxt:locationchange', route);
-  ctx.onInvalidated(() => current?.teardown());
+  ctx.onInvalidated(() => (current?.teardown(), tipHost?.remove()));
 }

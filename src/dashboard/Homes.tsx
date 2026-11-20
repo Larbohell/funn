@@ -253,11 +253,11 @@ export function Homes(props: {
         </div>
         {group === 'current' && (
           <div class="bb-views" role="group" aria-label={t('viewSwitch')}>
-            <button type="button" aria-pressed={!byViewing} title={t('viewListHint')} onClick={() => go('homes')} data-bb-view="list">
+            <button type="button" aria-pressed={!byViewing} data-bb-tip={t('viewListHint')} onClick={() => go('homes')} data-bb-view="list">
               <List aria-hidden="true" />
               {t('viewList')}
             </button>
-            <button type="button" aria-pressed={byViewing} title={t('viewByViewingHint')} onClick={() => go('viewings')} data-bb-view="viewings">
+            <button type="button" aria-pressed={byViewing} data-bb-tip={t('viewByViewingHint')} onClick={() => go('viewings')} data-bb-view="viewings">
               <CalendarDays aria-hidden="true" />
               {t('viewByViewing')}
               {!byViewing && viewingCount > 0 && <span class="bb-num">{viewingCount}</span>}
@@ -298,7 +298,7 @@ export function Homes(props: {
             <thead>
               <tr>
                 <th scope="col" class="bb-sel-col">
-                  <input ref={selAll} type="checkbox" checked={allHere} onChange={toggleAll} aria-label={allHere ? t('selectNone') : t('selectAll')} title={allHere ? t('selectNone') : t('selectAll')} />
+                  <input ref={selAll} type="checkbox" checked={allHere} onChange={toggleAll} aria-label={allHere ? t('selectNone') : t('selectAll')} data-bb-tip={allHere ? t('selectNone') : t('selectAll')} />
                 </th>
                 {byViewing && <th scope="col" class="bb-time-col">{t('colTime')}</th>}
                 {header('address', t('colHome'))}
@@ -353,22 +353,22 @@ export function Homes(props: {
           ) : (
             <>
               <span>{selected.length === 1 ? t('pickOneMore') : t('selectedN', { n: selected.length })}</span>
-              <button type="button" class="bb-btn bb-btn--primary" disabled={selected.length < 2 || selected.length > 5} title={selected.length > 5 ? t('maxCompare') : undefined} onClick={() => go('compare', selected)}>
+              <button type="button" class="bb-btn bb-btn--primary" disabled={selected.length < 2 || selected.length > 5} data-bb-tip={selected.length > 5 ? t('maxCompare') : undefined} onClick={() => go('compare', selected)}>
                 {selected.length > 5 ? t('compareMax') : selected.length < 2 ? t('compareBtn') : selected.length === 2 ? t('compareBoth') : t('compareN', { n: selected.length })}
               </button>
               {anyLive && (
-                <button type="button" class="bb-btn bb-btn--quiet bb-on-ink" data-bb-bulk="strike" onClick={bulkStrike}>
+                <button type="button" class="bb-btn bb-btn--quiet bb-on-ink" data-bb-bulk="strike" data-bb-tip={t('tipRuleOutSelected')} onClick={bulkStrike}>
                   <X aria-hidden="true" />
                   {t('notInterested')}
                 </button>
               )}
               {anyStruck && (
-                <button type="button" class="bb-btn bb-btn--quiet bb-on-ink" data-bb-bulk="restore" onClick={bulkRestore}>
+                <button type="button" class="bb-btn bb-btn--quiet bb-on-ink" data-bb-bulk="restore" data-bb-tip={t('tipRestoreSelected')} onClick={bulkRestore}>
                   <Undo2 aria-hidden="true" />
                   {t('restore')}
                 </button>
               )}
-              <button type="button" class="bb-btn bb-btn--quiet bb-on-ink" data-bb-bulk="remove" onClick={bulkRemove} title={t('removeFromBook')} aria-label={t('removeFromBook')}>
+              <button type="button" class="bb-btn bb-btn--quiet bb-on-ink" data-bb-bulk="remove" onClick={bulkRemove} data-bb-tip-title={t('removeFromBook')} data-bb-tip={t('tipRemoveSelected')} aria-label={t('removeFromBook')}>
                 <Trash2 aria-hidden="true" />
               </button>
               <button type="button" class="bb-btn bb-btn--quiet bb-on-ink" onClick={() => setSelected([])}>
@@ -519,7 +519,7 @@ function HomeRowImpl(props: RowProps) {
           onSave={(n) => act.setOverrides(ctx, l.kind === 'rent' ? { rentMonthly: n } : { price: n })}
         />
         {trend && (
-          <span class={`bb-trend bb-trend--${trend.to < trend.from ? 'down' : 'up'}`} title={t(trend.to < trend.from ? 'priceDown' : 'priceUp', { field: '', amount: kr(Math.abs(trend.to - trend.from)), date: date(trend.since) })}>
+          <span class={`bb-trend bb-trend--${trend.to < trend.from ? 'down' : 'up'}`} data-bb-tip={t(trend.to < trend.from ? 'priceDown' : 'priceUp', { field: '', amount: kr(Math.abs(trend.to - trend.from)), date: date(trend.since) })}>
             {trend.to < trend.from ? '−' : '+'}
             {amount(Math.abs(trend.to - trend.from))}
           </span>
@@ -534,7 +534,7 @@ function HomeRowImpl(props: RowProps) {
           {props.travel.map(({ place, min }) => {
             const name = place.label || place.address;
             return (
-              <span key={place.id} class="bb-travel-cell" title={min === null ? t('travelNoRoute', { place: name }) : min === undefined ? t('travelWorking') : t('travelTo', { min: minutesLabel(min), place: name })}>
+              <span key={place.id} class="bb-travel-cell" data-bb-tip={min === null ? t('travelNoRoute', { place: name }) : min === undefined ? t('travelWorking') : t('travelTo', { min: minutesLabel(min), place: name })}>
                 <span class={min == null ? 'bb-muted' : undefined}>{typeof min === 'number' ? minutesLabel(min) : min === null ? '–' : '…'}</span>
                 {props.travel!.length > 1 && <small>{name}</small>}
               </span>
@@ -548,7 +548,7 @@ function HomeRowImpl(props: RowProps) {
           class="bb-cell-btn bb-tags-btn"
           onClick={() => setEditing(editing === 'tags' ? null : 'tags')}
           aria-expanded={editing === 'tags'}
-          title={l.tags.length ? t('moreTags') : row.group === 'current' ? t('notJudgedHint') : undefined}
+          data-bb-tip={l.tags.length ? t('moreTags') : row.group === 'current' ? t('notJudgedHint') : undefined}
         >
           {l.tags.length ? (
             <>
@@ -611,7 +611,7 @@ function HomeRowImpl(props: RowProps) {
       </td>}
       <td class="bb-act-col">
         <div class="bb-row-acts">
-          <a class="bb-icon-btn" href={listingUrl(l.id, l.url)} target="_blank" rel="noopener" title={t('openOnFinn')} aria-label={t('openOnFinn')}>
+          <a class="bb-icon-btn" href={listingUrl(l.id, l.url)} target="_blank" rel="noopener" data-bb-tip-title={t('openOnFinn')} data-bb-tip={t('tipOpenOnFinn')} aria-label={t('openOnFinn')}>
             <ExternalLink />
           </a>
           {safeLinkUrl(f.prospectusUrl) && (
@@ -620,21 +620,23 @@ function HomeRowImpl(props: RowProps) {
               href={safeLinkUrl(f.prospectusUrl)}
               target="_blank"
               rel="noopener noreferrer"
-              title={`${t('prospectusLink')}. ${t('prospectusHint')}`}
-              aria-label={`${t('prospectusLink')}. ${t('prospectusHint')}`}
+              data-bb-tip-title={t('prospectusLink')}
+              data-bb-tip={t('prospectusHint')}
+              aria-label={t('prospectusLink')}
             >
               <FileText />
             </a>
           )}
           {l.rejected ? (
-            <button type="button" class="bb-icon-btn" title={t('restore')} aria-label={t('restore')} onClick={() => act.restore(ctx)}>
+            <button type="button" class="bb-icon-btn" data-bb-tip-title={t('restore')} data-bb-tip={t('tipRestore')} aria-label={t('restore')} onClick={() => act.restore(ctx)}>
               <Undo2 />
             </button>
           ) : (
             <button
               type="button"
               class="bb-icon-btn bb-icon-btn--pen"
-              title={t('notInterested')}
+              data-bb-tip-title={t('notInterested')}
+              data-bb-tip={t('strikeHint')}
               aria-label={t('notInterested')}
               onClick={async () => {
                 await act.strike(ctx);
@@ -647,7 +649,8 @@ function HomeRowImpl(props: RowProps) {
           <button
             type="button"
             class="bb-icon-btn"
-            title={t('removeFromBook')}
+            data-bb-tip-title={t('removeFromBook')}
+            data-bb-tip={t('tipRemoveFromBook')}
             aria-label={t('removeFromBook')}
             onClick={async () => {
               await act.removeFromBook(l.id);

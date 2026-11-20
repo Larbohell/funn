@@ -1,0 +1,85 @@
+/*
+ * Hover notes (src/ui/tips.ts): a small slip of paper with a pencil-sharp
+ * nib, not the browser's grey box. Every value has a fallback so the note
+ * also works on plain Finn pages where only this file is loaded.
+ */
+.bb-tip {
+  position: fixed;
+  z-index: 2147483647;
+  box-sizing: border-box;
+  padding: 7px 11px 8px;
+  background: var(--paper, #fbf8f2);
+  color: var(--ink, #1f2a2e);
+  border: 1px solid var(--rule-strong, #cbc1ad);
+  border-radius: 3px;
+  box-shadow: 0 1px 1px rgba(40, 32, 20, 0.06), 0 6px 18px rgba(40, 32, 20, 0.14);
+  font: 400 13px/1.42 var(--sans, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
+  letter-spacing: 0;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: break-word;
+  pointer-events: auto;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(3px);
+  transition: opacity 0.12s ease, transform 0.16s cubic-bezier(0.2, 0.7, 0.2, 1), visibility 0s linear 0.16s;
+}
+.bb-tip--below {
+  transform: translateY(-3px);
+}
+.bb-tip.is-on {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.12s ease, transform 0.16s cubic-bezier(0.2, 0.7, 0.2, 1), visibility 0s;
+}
+
+/* The nib: a corner of the same paper, pointing at what the note is about. */
+.bb-tip::after {
+  content: '';
+  position: absolute;
+  left: var(--nib, 50%);
+  bottom: -5px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  background: inherit;
+  border: solid var(--rule-strong, #cbc1ad);
+  border-width: 0 1px 1px 0;
+  transform: rotate(45deg);
+}
+.bb-tip--below::after {
+  bottom: auto;
+  top: -5px;
+  border-width: 1px 0 0 1px;
+}
+
+.bb-tip-title {
+  display: block;
+  margin-bottom: 1px;
+  font-family: var(--serif, 'Iowan Old Style', Charter, Georgia, serif);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink, #1f2a2e);
+}
+.bb-tip-title + .bb-tip-text {
+  color: var(--ink-2, #3f4a4f);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-tip,
+  .bb-tip.is-on,
+  .bb-tip--below {
+    transform: none;
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .bb-tip {
+    border-color: CanvasText;
+  }
+  .bb-tip::after {
+    border-color: CanvasText;
+  }
+}

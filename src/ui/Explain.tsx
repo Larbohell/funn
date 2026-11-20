@@ -21,7 +21,7 @@ export function WhatIs(props: { k: ExplainKey; label: string; x: Explainer; text
       class={props.text ? 'bb-whatis bb-whatis--text' : 'bb-whatis'}
       aria-expanded={open}
       aria-controls={`bb-x-${props.k}`}
-      title={props.text ? undefined : whatIsThis()}
+      data-bb-tip={props.text ? undefined : whatIsThis()}
       onClick={(e) => {
         e.stopPropagation();
         props.x.toggle(props.k);

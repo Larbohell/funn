@@ -108,7 +108,8 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
         style={{ top: `${top}px` }}
         data-color={struck ? 'struck' : tagColor}
         aria-label={t('openPanel')}
-        title={t('openPanel')}
+        data-bb-tip-title={t('openPanel')}
+        data-bb-tip={t('tipOpenPanel')}
         onClick={() => saveSettings({ panelOpen: true })}
       >
         <span class="bb-ribbon-word">{BRAND.name}</span>
@@ -160,13 +161,14 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
         </div>
         <div class="bb-p-tools">
           {!struck && <SaveToggle saved={!!listing} onToggle={toggleSave} />}
-          <button type="button" class="bb-icon-btn" title={t('openBook')} aria-label={t('openBook')} onClick={() => act.openDashboard()}>
+          <button type="button" class="bb-icon-btn" data-bb-tip-title={t('openBook')} data-bb-tip={t('tipOpenBook')} aria-label={t('openBook')} onClick={() => act.openDashboard()}>
             <BookOpen />
           </button>
           <button
             type="button"
             class="bb-icon-btn"
-            title={t('tuckAway')}
+            data-bb-tip-title={t('tuckAway')}
+            data-bb-tip={t('tipTuckAway')}
             aria-label={t('tuckAway')}
             onClick={() => {
               setStriking(false);
@@ -190,7 +192,7 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
               <span class="bb-pen-note">{t('struckOn', { date: date(struck.at) })}</span>
               {struck.reason && <span class="bb-pen-reason"> · {struck.reason}</span>}
             </p>
-            <button type="button" class="bb-btn bb-btn--quiet" onClick={() => act.restore(ctx)}>
+            <button type="button" class="bb-btn bb-btn--quiet" data-bb-tip={t('tipRestore')} onClick={() => act.restore(ctx)}>
               <Undo2 aria-hidden="true" />
               {t('restore')}
             </button>
@@ -330,7 +332,7 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
               <ul class="bb-pins" role="list">
                 {pinned.map((p) => (
                   <li key={p.uri}>
-                    <button type="button" class="bb-pin" title={p.caption || t('openPinned')} aria-label={`${t('openPinned')}${p.caption ? `: ${p.caption}` : ''}`} onClick={() => setShowGallery({ tab: plans.some((x) => x.uri === p.uri) ? 'plans' : 'photos', open: p.uri })}>
+                    <button type="button" class="bb-pin" data-bb-tip={p.caption || t('openPinned')} aria-label={`${t('openPinned')}${p.caption ? `: ${p.caption}` : ''}`} onClick={() => setShowGallery({ tab: plans.some((x) => x.uri === p.uri) ? 'plans' : 'photos', open: p.uri })}>
                       <FinnPhoto photo={p} width={240} class="bb-pin-img" />
                     </button>
                   </li>
@@ -408,7 +410,7 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
             <StrikeForm onStrike={doStrike} onCancel={() => setStriking(false)} />
           ) : (
             <div class="bb-row">
-              <button type="button" class="bb-btn bb-btn--pen" onClick={() => setStriking(true)}>
+              <button type="button" class="bb-btn bb-btn--pen" data-bb-tip={t('strikeHint')} onClick={() => setStriking(true)}>
                 <X aria-hidden="true" />
                 {t('notInterested')}
               </button>
@@ -452,7 +454,7 @@ export function ConditionSummary({ c }: { c: ConditionFacts }) {
               // "Bad, underetasje: Våtrommet må oppgraderes …" - the part, then the finding.
               const m = x.match(/^([^:]{2,70}):\s+(.+)$/s);
               return (
-                <li key={i} title={x}>
+                <li key={i} data-bb-tip={x} data-bb-tip-if-cut>
                   {m && <span class="bb-tg-part">{m[1]}</span>}
                   <q>{m ? m[2] : x}</q>
                 </li>
@@ -501,7 +503,7 @@ function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <dt>{label}</dt>
-      <dd title={value}>{value}</dd>
+      <dd data-bb-tip={value} data-bb-tip-if-cut>{value}</dd>
     </div>
   );
 }

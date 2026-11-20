@@ -74,7 +74,7 @@ export function MapView({ book, settings, kind }: { book: Map<string, TrackedLis
           onBackgroundClick={() => setOpen(undefined)}
           renderPoint={(p) =>
             p.type === 'place' ? (
-              <span class="bb-map-place" title={places.find((x) => `place-${x.id}` === p.id)?.address}>
+              <span class="bb-map-place" data-bb-tip={places.find((x) => `place-${x.id}` === p.id)?.address}>
                 <span class="bb-map-place-sq" aria-hidden="true" />
                 <span class="bb-map-place-label">{p.label}</span>
               </span>
@@ -86,7 +86,7 @@ export function MapView({ book, settings, kind }: { book: Map<string, TrackedLis
                 data-struck={p.listing!.rejected ? 'true' : undefined}
                 aria-pressed={open === p.id}
                 aria-label={p.label}
-                title={p.label}
+                data-bb-tip={p.label}
                 onClick={() => setOpen(open === p.id ? undefined : p.id)}
               />
             )
@@ -143,7 +143,7 @@ function HomeCard({ l, settings, travel, onClose }: { l: TrackedListing; setting
   const place = placeLine(f.localArea, f.city);
   return (
     <div class="bb-map-card" role="dialog" aria-label={f.address || f.title || l.id} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
-      <button type="button" class="bb-icon-btn bb-map-card-x" aria-label={t('mapCloseCard')} title={t('mapCloseCard')} onClick={onClose}>
+      <button type="button" class="bb-icon-btn bb-map-card-x" aria-label={t('mapCloseCard')} data-bb-tip={t('mapCloseCard')} onClick={onClose}>
         <X />
       </button>
       <a class={`bb-map-card-addr bb-serif${l.rejected ? ' bb-struck' : ''}`} href={listingUrl(l.id, l.url)} target="_blank" rel="noopener">

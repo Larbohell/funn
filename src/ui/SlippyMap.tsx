@@ -250,13 +250,13 @@ export function SlippyMap<P extends MapPoint>(props: {
         )}
       </div>
       <div class="bb-map-zoom">
-        <button type="button" class="bb-icon-btn" aria-label={t('mapZoomIn')} title={t('mapZoomIn')} onClick={() => zoomAt(1)} disabled={view?.z === MAX_Z}>
+        <button type="button" class="bb-icon-btn" aria-label={t('mapZoomIn')} data-bb-tip={t('mapZoomIn')} onClick={() => zoomAt(1)} disabled={view?.z === MAX_Z}>
           <Plus />
         </button>
-        <button type="button" class="bb-icon-btn" aria-label={t('mapZoomOut')} title={t('mapZoomOut')} onClick={() => zoomAt(-1)} disabled={view?.z === MIN_Z}>
+        <button type="button" class="bb-icon-btn" aria-label={t('mapZoomOut')} data-bb-tip={t('mapZoomOut')} onClick={() => zoomAt(-1)} disabled={view?.z === MIN_Z}>
           <Minus />
         </button>
-        <button type="button" class="bb-icon-btn" aria-label={t('mapFit')} title={t('mapFit')} onClick={() => size.w && setView(fitView(props.fitPoints ?? props.points, size.w, size.h))}>
+        <button type="button" class="bb-icon-btn" aria-label={t('mapFit')} data-bb-tip={t('mapFit')} onClick={() => size.w && setView(fitView(props.fitPoints ?? props.points, size.w, size.h))}>
           <Maximize />
         </button>
       </div>

@@ -169,7 +169,7 @@ export function Offers(props: { book: Map<string, TrackedListing>; settings: Set
                     <td class="bb-num-col">{amount(Math.round(monthly))}</td>
                     <td class="bb-num-col">{pct(eff, 2)}</td>
                     <td class="bb-num-col">
-                      <span class={isCheapest ? 'bb-best' : undefined} title={isCheapest ? t('cheapestOffer') : undefined}>
+                      <span class={isCheapest ? 'bb-best' : undefined} data-bb-tip={isCheapest ? t('cheapestOffer') : undefined}>
                         {amount(Math.round(total))}
                       </span>
                       {isCheapest && <span class="bb-sr">{t('cheapestOffer')}</span>}
@@ -178,19 +178,20 @@ export function Offers(props: { book: Map<string, TrackedListing>; settings: Set
                     <td class="bb-act-col">
                       <div class="bb-row-acts">
                         {inUse?.id === o.id ? (
-                          <span class="bb-in-use" title={offers.length === 1 ? t('onlyOfferInUse') : undefined}>
+                          <span class="bb-in-use" data-bb-tip={offers.length === 1 ? t('onlyOfferInUse') : undefined}>
                             {t('inUse')}
                           </span>
                         ) : (
-                          <button type="button" class="bb-btn bb-btn--quiet bb-btn--small" title={t('useOfferHint')} onClick={() => saveOffers({ ...state, selected: o.id })}>
+                          <button type="button" class="bb-btn bb-btn--quiet bb-btn--small" data-bb-tip={t('useOfferHint')} onClick={() => saveOffers({ ...state, selected: o.id })}>
                             {t('useOffer')}
                           </button>
                         )}
                         <button
                           type="button"
                           class="bb-icon-btn"
-                          aria-label={t('remove')}
-                          title={t('remove')}
+                          aria-label={t('removeOffer')}
+                          data-bb-tip-title={t('removeOffer')}
+                          data-bb-tip={t('tipRemoveOffer')}
                           onClick={() => {
                             const rest = offers.filter((x) => x.id !== o.id);
                             saveOffers({ ...state, offers: rest, selected: inUse?.id === o.id ? rest[0]?.id : state.selected });

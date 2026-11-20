@@ -194,7 +194,7 @@ export function GalleryDialog(props: {
               <input type="search" value={query} placeholder={t('searchCaptions')} aria-label={t('searchCaptionsLabel')} onInput={(e) => setQuery((e.target as HTMLInputElement).value)} />
             </label>
           )}
-          <button type="button" class="bb-icon-btn bb-g-close" data-autofocus aria-label={t('close')} title={t('close')} onClick={props.onClose}>
+          <button type="button" class="bb-icon-btn bb-g-close" data-autofocus aria-label={t('close')} data-bb-tip={t('close')} onClick={props.onClose}>
             <X />
           </button>
         </header>
@@ -246,7 +246,7 @@ export function GalleryDialog(props: {
                     <button
                   type="button"
                   class="bb-btn bb-btn--quiet"
-                  title={t('hideAllTitle')}
+                  data-bb-tip={t('hideAllTitle')}
                   data-bb-g="hide-all"
                   onClick={() => {
                     actions.hideMany(restShown.map((p) => p.uri));
@@ -327,7 +327,7 @@ function Tile(props: { photo: Photo; plan: boolean; pinned?: boolean; index?: nu
       <button type="button" class="bb-g-open" onClick={props.onOpen} aria-label={t('openPhoto', { caption: p.caption ?? '' }).trim()}>
         <FinnPhoto photo={p} width={480} class="bb-g-img" />
       </button>
-      {p.caption && <figcaption title={p.caption}>{p.caption}</figcaption>}
+      {p.caption && <figcaption data-bb-tip={p.caption} data-bb-tip-if-cut>{p.caption}</figcaption>}
       {actions && <TileActions photo={p} pinned={!!props.pinned} index={props.index} count={props.count} actions={actions} />}
     </figure>
   );
@@ -341,7 +341,8 @@ function TileActions(props: { photo: Photo; pinned: boolean; index?: number; cou
         type="button"
         class="bb-icon-btn"
         aria-pressed={pinned}
-        title={pinned ? t('unpinPhoto') : t('pinPhoto')}
+        data-bb-tip-title={pinned ? t('unpinPhoto') : t('pinPhoto')}
+        data-bb-tip={pinned ? t('tipUnpin') : t('tipPin')}
         aria-label={pinned ? t('unpinPhoto') : t('pinPhoto')}
         onClick={() => (pinned ? actions.unpin(p.uri) : actions.pin(p))}
       >
@@ -349,15 +350,15 @@ function TileActions(props: { photo: Photo; pinned: boolean; index?: number; cou
       </button>
       {pinned && props.index != null && props.count != null && props.count > 1 && (
         <>
-          <button type="button" class="bb-icon-btn" disabled={props.index === 0} title={t('moveEarlier')} aria-label={t('moveEarlier')} onClick={() => actions.move(p.uri, -1)}>
+          <button type="button" class="bb-icon-btn" disabled={props.index === 0} data-bb-tip-title={t('moveEarlier')} data-bb-tip={t('tipMoveEarlier')} aria-label={t('moveEarlier')} onClick={() => actions.move(p.uri, -1)}>
             <ChevronLeft />
           </button>
-          <button type="button" class="bb-icon-btn" disabled={props.index === props.count - 1} title={t('moveLater')} aria-label={t('moveLater')} onClick={() => actions.move(p.uri, 1)}>
+          <button type="button" class="bb-icon-btn" disabled={props.index === props.count - 1} data-bb-tip-title={t('moveLater')} data-bb-tip={t('tipMoveLater')} aria-label={t('moveLater')} onClick={() => actions.move(p.uri, 1)}>
             <ChevronRight />
           </button>
         </>
       )}
-      <button type="button" class="bb-icon-btn bb-g-hide" title={t('hidePhoto')} aria-label={t('hidePhoto')} onClick={() => actions.hide(p.uri)}>
+      <button type="button" class="bb-icon-btn bb-g-hide" data-bb-tip-title={t('hidePhoto')} data-bb-tip={t('tipHidePhoto')} aria-label={t('hidePhoto')} onClick={() => actions.hide(p.uri)}>
         <EyeOff />
       </button>
     </div>
@@ -390,13 +391,13 @@ function Viewer(props: {
     <div class={`bb-g-viewer${props.plan ? ' is-plan' : ''}`}>
       <div class="bb-g-stage" ref={stage} tabIndex={-1} aria-roledescription={t('photoViewer')}>
         {photos.length > 1 && (
-          <button type="button" class="bb-g-step bb-g-prev" aria-label={t('previousPhoto')} title={t('previousPhoto')} onClick={() => go(-1)}>
+          <button type="button" class="bb-g-step bb-g-prev" aria-label={t('previousPhoto')} data-bb-tip={t('previousPhoto')} onClick={() => go(-1)}>
             <ChevronLeft />
           </button>
         )}
         <FinnPhoto key={photo.uri} photo={photo} width={1280} sizes="(max-width: 900px) 100vw, 1280px" class="bb-g-big" eager />
         {photos.length > 1 && (
-          <button type="button" class="bb-g-step bb-g-next" aria-label={t('nextPhoto')} title={t('nextPhoto')} onClick={() => go(1)}>
+          <button type="button" class="bb-g-step bb-g-next" aria-label={t('nextPhoto')} data-bb-tip={t('nextPhoto')} onClick={() => go(1)}>
             <ChevronRight />
           </button>
         )}
@@ -413,13 +414,14 @@ function Viewer(props: {
         </span>
         {props.actions && (
           <span class="bb-g-row">
-            <button type="button" class="bb-btn bb-btn--quiet" aria-pressed={pinned} onClick={() => (pinned ? props.actions!.unpin(photo.uri) : props.actions!.pin(photo))}>
+            <button type="button" class="bb-btn bb-btn--quiet" aria-pressed={pinned} data-bb-tip={pinned ? t('tipUnpin') : t('tipPin')} onClick={() => (pinned ? props.actions!.unpin(photo.uri) : props.actions!.pin(photo))}>
               {pinned ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />}
               {pinned ? t('unpinPhoto') : t('pinPhoto')}
             </button>
             <button
               type="button"
               class="bb-btn bb-btn--quiet"
+              data-bb-tip={t('tipHidePhoto')}
               onClick={() => {
                 const next = photos[i + 1] ?? photos[i - 1];
                 props.actions!.hide(photo.uri);

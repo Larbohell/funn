@@ -5,7 +5,7 @@ import { pick } from '../lib/explain';
 import { t } from '../lib/i18n';
 import { clearAll, exportAll, forgetOpened, importAll, putListing, saveSettings } from '../lib/store';
 import type { Settings, TagColor, TrackedListing } from '../lib/types';
-import { TAG_COLORS, tagLabel } from '../ui/components';
+import { TAG_COLORS, colorName, tagLabel } from '../ui/components';
 
 export function SettingsView({ book, settings }: { book: Map<string, TrackedListing>; settings: Settings }) {
   const [msg, setMsg] = useState('');
@@ -141,7 +141,8 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
                       type="button"
                       class="bb-swatch"
                       data-color={c}
-                      aria-label={c}
+                      aria-label={colorName(c)}
+                      data-bb-tip={colorName(c)}
                       aria-pressed={tag.color === c}
                       onClick={() => set({ tags: settings.tags.map((x) => (x.id === tag.id ? { ...x, color: c } : x)) })}
                     />
@@ -152,7 +153,8 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
                     type="button"
                     class="bb-icon-btn"
                     aria-label={t('deleteTag')}
-                    title={t('deleteTag')}
+                    data-bb-tip-title={t('deleteTag')}
+                    data-bb-tip={t('tipDeleteTag')}
                     onClick={() => (used === 0 || confirm(used === 1 ? t('deleteTagConfirmOne', { tag: tagLabel(tag) }) : t('deleteTagConfirm', { tag: tagLabel(tag), n: used }))) && deleteTag(tag.id)}
                   >
                     <Trash2 />

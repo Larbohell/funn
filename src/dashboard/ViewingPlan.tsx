@@ -137,7 +137,7 @@ export function TimeCell({ it, now, settings, onToast }: { it: PlanItem; now: nu
         <div>
           <div class="bb-plan-time bb-num">
             <span>{clock(it.startMs)}</span>
-            <span class={`bb-plan-until${it.endGuessed ? ' is-guess' : ''}`} title={it.endGuessed ? t('planEndGuessed') : undefined}>
+            <span class={`bb-plan-until${it.endGuessed ? ' is-guess' : ''}`} data-bb-tip={it.endGuessed ? t('planEndGuessed') : undefined}>
               {'–'}
               {clock(it.endMs)}
             </span>
