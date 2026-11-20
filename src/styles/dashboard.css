@@ -1651,3 +1651,12 @@ tr:hover .bb-row-acts,
 .bb-offer-form .bb-fields > button {
   margin-top: 16px;
 }
+
+/* In the book's narrow tag picker the new tag's name gets its own line. */
+.bb-cell-pop .bb-tag-new {
+  flex-wrap: wrap;
+}
+
+.bb-cell-pop .bb-tag-new input {
+  flex-basis: 100%;
+}
