@@ -7,6 +7,8 @@
  * hands keys to a window listener, and both end up in the one handler the
  * search app has set. Keys typed into a field, ours or Finn's, are never used.
  */
+import { BRAND } from '../brand';
+
 type Handler = (e: KeyboardEvent) => void;
 let handler: Handler | undefined;
 
@@ -23,26 +25,42 @@ export function holdKeys(): () => void {
   };
 }
 
+/** Inputs that take no typing: a filter checkbox keeps focus after a click,
+ *  and the keys must still work from there. */
+const NOT_TEXT = /^(checkbox|radio|button|submit|reset|image|file|color|range)$/;
+
 export function isTyping(el: EventTarget | null): boolean {
   const n = el as HTMLElement | null;
   if (!n || !n.tagName) return false;
-  return n.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(n.tagName);
+  if (n.tagName === 'INPUT') return !NOT_TEXT.test((n as HTMLInputElement).type);
+  return n.isContentEditable || /^(TEXTAREA|SELECT)$/.test(n.tagName);
+}
+
+/** Space and Enter on a button, link or checkbox press it. */
+function presses(e: KeyboardEvent): boolean {
+  if (e.key !== ' ' && e.key !== 'Enter') return false;
+  const n = e.target as HTMLElement | null;
+  return !!n?.tagName && /^(BUTTON|A|SUMMARY|INPUT)$/.test(n.tagName);
 }
 
 /** A key pressed inside one of our shadow roots. */
 export function fromShadow(e: KeyboardEvent) {
-  if (!handler || held || e.type !== 'keydown' || isTyping(e.target)) return;
-  // Space and Enter on one of our buttons press that button.
-  const tag = (e.target as HTMLElement | null)?.tagName;
-  if ((e.key === ' ' || e.key === 'Enter') && (tag === 'BUTTON' || tag === 'A')) return;
+  if (!handler || held || e.type !== 'keydown' || isTyping(e.target) || presses(e)) return;
   handler(e);
 }
 
-/** A key pressed on Finn's page. */
+const ARROWS = /^Arrow(Up|Down|Left|Right)$/;
+
+/**
+ * A key pressed on Finn's page. Arrows are heard on their way down (capture),
+ * so a Finn handler that stops them on the way up can't leave them to scroll
+ * the page; other keys on the way up, after Finn's own dialogs had their say.
+ */
 export function fromPage(e: KeyboardEvent) {
-  if (!handler || held || isTyping(e.target)) return;
-  const tag = (e.target as HTMLElement | null)?.tagName;
-  if ((e.key === ' ' || e.key === 'Enter') && (tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY')) return;
+  if (!handler || held || isTyping(e.target) || presses(e)) return;
+  // Keys inside our own UI are passed on by its shadow root (fromShadow).
+  if ((e.target as Element | null)?.closest?.(`[data-${BRAND.slug}]`)) return;
+  if (ARROWS.test(e.key) !== (e.eventPhase === Event.CAPTURING_PHASE)) return;
   handler(e);
 }
 

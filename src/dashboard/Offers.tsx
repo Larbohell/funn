@@ -1,6 +1,7 @@
 import { Plus, Trash2 } from 'lucide-preact';
 import { useState } from 'preact/hooks';
-import { amount, kr, pct } from '../lib/format';
+import { amount, kr, parseInput, pct } from '../lib/format';
+import { NumberInput } from '../ui/NumberInput';
 import { t } from '../lib/i18n';
 import { DEFAULT_YEARS } from '../lib/defaults';
 import { activeOffer, canBorrow, compareOffers, newOfferId } from '../lib/finance';
@@ -41,7 +42,7 @@ export function Offers(props: { settings: Settings }) {
 
   const add = (e: Event) => {
     e.preventDefault();
-    const num = (s: string) => Number(s.replace(/\s/g, '').replace(',', '.'));
+    const num = (s: string) => parseInput(s) ?? NaN;
     const rate = num(draft.rate);
     if (!draft.bank.trim() || !Number.isFinite(rate) || rate <= 0) return;
     const offer: LoanOffer = {
@@ -185,7 +186,7 @@ export function Offers(props: { settings: Settings }) {
         <h3 class="bb-h">{t('addOffer')}</h3>
         <div class="bb-fields">
           <Field label={t('bank')} hint={pick(['Banken, eller «Mitt anslag» om du gjetter', 'The bank, or “My estimate” if guessing'])} value={draft.bank} placeholder={t('bankPlaceholder')} onInput={(v) => setDraft({ ...draft, bank: v })} wide required />
-          <Field label={`${t('nominalRate')} (%)`} hint={pick(['Står i tilbudet, før gebyrer', 'In the offer, before fees'])} value={draft.rate} placeholder={pick(['4,89', '4.89'])} onInput={(v) => setDraft({ ...draft, rate: v })} numeric required pattern="\s*\d+([.,]\d+)?\s*" />
+          <Field label={`${t('nominalRate')} (%)`} hint={pick(['Står i tilbudet, før gebyrer', 'In the offer, before fees'])} value={draft.rate} placeholder={pick(['4,89', '4.89'])} onInput={(v) => setDraft({ ...draft, rate: v })} numeric decimals={2} required pattern="\s*\d+([.,]\d+)?\s*" />
           <Field label={`${t('loanFee')} (${pick(['kr', 'NOK'])})`} hint={pick(['Fast gebyr hver måned', 'Fixed fee each month'])} value={draft.fee} placeholder="50" onInput={(v) => setDraft({ ...draft, fee: v })} numeric />
           <Field label={`${t('setupFee')} (${pick(['kr', 'NOK'])})`} hint={pick(['Én gang, når lånet opprettes', 'Once, when the loan is set up'])} value={draft.setup} placeholder="0" onInput={(v) => setDraft({ ...draft, setup: v })} numeric />
           <Field label={`${t('term')} (${t('years')})`} value={draft.years} placeholder={String(DEFAULT_YEARS)} onInput={(v) => setDraft({ ...draft, years: v })} numeric />
@@ -203,19 +204,22 @@ export function Offers(props: { settings: Settings }) {
 /** Forbrukerrådet's comparison of every bank's mortgage prices. */
 export const FINANSPORTALEN = 'https://www.finansportalen.no/bank/boliglan/';
 
-function Field(props: { label: string; hint?: string; value: string; placeholder?: string; onInput: (v: string) => void; numeric?: boolean; wide?: boolean; required?: boolean; pattern?: string }) {
+function Field(props: { label: string; hint?: string; value: string; placeholder?: string; onInput: (v: string) => void; numeric?: boolean; decimals?: number; wide?: boolean; required?: boolean; pattern?: string }) {
   return (
     <label class={`bb-field${props.wide ? ' bb-field--wide' : ''}`}>
       <span>{props.label}</span>
-      <input
-        class="bb-line-input"
-        value={props.value}
-        placeholder={props.placeholder}
-        inputMode={props.numeric ? 'decimal' : undefined}
-        required={props.required}
-        pattern={props.pattern}
-        onInput={(e) => props.onInput((e.target as HTMLInputElement).value)}
-      />
+      {props.numeric ? (
+        <NumberInput class="bb-line-input" value={props.value} placeholder={props.placeholder} decimals={props.decimals} required={props.required} pattern={props.pattern} onText={props.onInput} />
+      ) : (
+        <input
+          class="bb-line-input"
+          value={props.value}
+          placeholder={props.placeholder}
+          required={props.required}
+          pattern={props.pattern}
+          onInput={(e) => props.onInput((e.target as HTMLInputElement).value)}
+        />
+      )}
       {props.hint && <small class="bb-field-hint">{props.hint}</small>}
     </label>
   );
