@@ -34,7 +34,7 @@ export function SkimKeys(props: { open: boolean; seen: number; total: number; tr
     [<kbd>O</kbd>, t('skimOpen')],
     [<kbd>L</kbd>, t('skimSave')],
     [<kbd>X</kbd>, t('skimRuleOut')],
-    [<kbd>Z</kbd>, t('skimUndo')],
+    [<><kbd>{onMac() ? '⌘' : 'Ctrl'}</kbd><kbd>Z</kbd></>, t('skimUndo')],
     [<><kbd>1</kbd>–<kbd>5</kbd></>, t('skimTag')],
     [<kbd>C</kbd>, t('skimCompare')],
     [<kbd>Esc</kbd>, t('skimStop')],
@@ -66,6 +66,12 @@ export function SkimKeys(props: { open: boolean; seen: number; total: number; tr
       )}
     </aside>
   );
+}
+
+/** Undo is Cmd+Z on a Mac and Ctrl+Z elsewhere (plain Z works too). */
+function onMac(): boolean {
+  const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
+  return /mac|iphone|ipad/i.test(nav.userAgentData?.platform || navigator.platform || navigator.userAgent);
 }
 
 /** Right of Finn's results, when the window is wide enough to have room there. */

@@ -145,8 +145,34 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
     setToast({ message: t('struckToast'), action: { label: t('undo'), run: undo } });
   };
 
+  /**
+   * Brings a card to the top of the results, just under Finn's bar. Checked
+   * again once the scroll has settled: a ruled-out card above may fold
+   * mid-scroll and Finn's bar shows on the way up, and either would leave the
+   * card half off the screen.
+   */
+  const scrollFix = useRef(0);
+  const scrollToCard = (article: Element) => {
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const off = () => article.getBoundingClientRect().top - (finnTopInset() + 16);
+    const go = (behavior: ScrollBehavior) => {
+      const d = off();
+      if (Math.abs(d) > 2) window.scrollBy({ top: d, behavior });
+    };
+    go(reduce ? 'auto' : 'smooth');
+    const run = ++scrollFix.current;
+    let tries = 0;
+    const settle = () => {
+      if (run !== scrollFix.current || tries++ > 3) return;
+      if (Math.abs(off()) <= 8) return;
+      go('auto');
+      setTimeout(settle, 250);
+    };
+    setTimeout(settle, reduce ? 120 : 650);
+  };
+
   /** Moves the keys to the next (+1) or previous (-1) home that is not ruled out. */
-  const move = (by: 1 | -1) => {
+  const move = (by: 1 | -1, before?: Promise<unknown>, folding?: Element) => {
     const { props: p, book: b, peekId: pk, focusId: f } = keyState.current;
     const list = browsable(p.slots, b);
     if (!list.length) return;
@@ -162,13 +188,20 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
     setFocusId(next.id);
     seenHere.current.add(next.id);
     if (pk) setPeekId(next.id);
-    const r = next.article.getBoundingClientRect();
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    window.scrollBy({ top: r.top - (finnTopInset() + 16), behavior: reduce ? 'auto' : 'smooth' });
+    if (!before) return scrollToCard(next.article);
+    // Ruling out: wait for that card to fold first, so the scroll is measured
+    // on the page as it will look.
+    const end = Date.now() + 800;
+    const folded = () => !folding || folding.hasAttribute('data-bb-struck') || Date.now() > end;
+    before.finally(() => {
+      const wait = () => (folded() ? requestAnimationFrame(() => scrollToCard(next.article)) : requestAnimationFrame(wait));
+      wait();
+    });
   };
 
   const onKey = (e: KeyboardEvent) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const undoCombo = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'z';
+    if ((e.ctrlKey || e.metaKey || e.altKey) && !undoCombo) return;
     const { props: p, book: b, pop: open, peekId: pk, focusId: f } = keyState.current;
     const slot = p.slots.find((s) => s.id === (f ?? pk));
     const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -185,7 +218,9 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
     if (key === 'j') return (take(), release(e), move(1));
     if (key === 'k') return (take(), release(e), move(-1));
     if (key === '?') return (take(), saveSettings({ keysCardOpen: !p.settings.keysCardOpen }));
-    if (key === 'z') {
+    // Undo is Cmd+Z (Mac) or Ctrl+Z, and plain Z too. Never inside a text
+    // field: keys.ts doesn't pass those on, so the browser's text undo works.
+    if (key === 'z' && !e.shiftKey) {
       take();
       const undo = lastUndo.current;
       lastUndo.current = undefined;
@@ -202,8 +237,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
       take();
       if (b?.get(slot.id)?.rejected) return;
       release(e);
-      move(1);
-      return void ruleOut(slot);
+      return move(1, ruleOut(slot), slot.article);
     }
     if (/^[1-9]$/.test(key)) {
       const tag = p.settings.tags[Number(key) - 1];

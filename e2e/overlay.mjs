@@ -233,9 +233,35 @@ await page.keyboard.press('x');
 await until(async () => (await store())[`listing:${a}`]?.rejected);
 check('X rules the home out', !!(await store())[`listing:${a}`]?.rejected);
 check('X moves on to the next home', (await kbdId()) !== a);
+// Regression (Lars): after X the next home ended up almost off the top,
+// because the scroll was measured before the ruled-out card folded.
+const kbdTop = () => page.evaluate(() => {
+  const art = document.querySelector('article[data-bb-kbd]');
+  if (!art) return { top: -999 };
+  const r = art.getBoundingClientRect();
+  // Nothing of Finn's (its fixed top bar) covers the card's top edge.
+  const hit = document.elementFromPoint(r.left + r.width / 2, Math.max(0, r.top) + 6);
+  return { top: Math.round(r.top), clear: !!hit && (art.contains(hit) || !!hit.closest?.('[data-boligbok]')), h: innerHeight };
+});
+const inView = (p) => p.top >= 0 && p.top <= 160 && p.clear;
+await page.waitForTimeout(1200);
+let pos = await kbdTop();
+check('after X the next home sits fully in view under Finn\'s bar', inView(pos), JSON.stringify(pos));
+await page.keyboard.press('Control+z');
+await until(async () => !(await store())[`listing:${a}`]?.rejected);
+check('Ctrl+Z undoes it', !(await store())[`listing:${a}`]?.rejected);
+for (const k of ['j', 'j', 'k']) { await page.keyboard.press(k); await page.waitForTimeout(150); }
+await page.waitForTimeout(1200);
+pos = await kbdTop();
+check('after K the home sits in view under Finn\'s bar', inView(pos), JSON.stringify(pos));
+for (let i = 0; i < 2; i++) { await page.keyboard.press('k'); await page.waitForTimeout(500); }
+await page.waitForTimeout(800);
+check('back on the ruled-out-then-restored home', (await kbdId()) === a);
+await page.keyboard.press('x');
+await until(async () => (await store())[`listing:${a}`]?.rejected);
 await page.keyboard.press('z');
 await until(async () => !(await store())[`listing:${a}`]?.rejected);
-check('Z undoes it', !(await store())[`listing:${a}`]?.rejected);
+check('plain Z still undoes', !(await store())[`listing:${a}`]?.rejected);
 await page.screenshot({ path: `${out}/keys.png` });
 
 // ---- Compare tray ----
