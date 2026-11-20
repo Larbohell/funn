@@ -244,6 +244,16 @@ await page.evaluate(async () => {
 await page.reload();
 await page.waitForTimeout(900);
 await page.locator('.bb-kind button').nth(0).click().catch(() => {});
+// Store shots: the search shot already shows the one-time "keep an eye on
+// prices?" question; answer it here so the book shots show the book itself.
+if (process.env.PLACEHOLDERS) {
+  await page.evaluate(async () => {
+    const { settings } = await chrome.storage.local.get('settings');
+    await chrome.storage.local.set({ settings: { ...settings, autoCheck: true, autoCheckAsked: true } });
+  });
+  await page.reload();
+  await page.waitForTimeout(900);
+}
 await shot('40-homes', { fullPage: true });
 await axe('40-homes');
 await page.locator('.bb-kind button').nth(1).click().catch(() => {});
@@ -258,9 +268,14 @@ await shot('43-compare', { fullPage: true });
 await axe('43-compare');
 await page.goto(dash('#map'));
 await page.waitForTimeout(2500);
+// The three homes picked for Compare stay picked; let go of them so the
+// selection bar doesn't sit on the map and the viewing plan.
+await page.locator('.bb-selbar button', { hasText: /Fjern valg|Clear selection/ }).click().catch(() => {});
+await page.waitForTimeout(400);
 await shot('44-map', { fullPage: true });
 await axe('44-map');
 await page.goto(dash('#viewings'));
+await page.mouse.move(2, 2); // no row lit up by a resting pointer
 await page.waitForTimeout(800);
 await shot('45-viewings', { fullPage: true });
 await axe('45-viewings');
