@@ -530,7 +530,7 @@ tr:hover .bb-placeholder,
 .bb-cell-pop {
   position: fixed;
   z-index: 60;
-  width: 280px;
+  width: 300px;
   padding: 12px 14px;
   background: var(--paper);
   border: 1px solid var(--rule);
@@ -689,6 +689,24 @@ tr:hover .bb-row-acts,
   box-shadow: var(--shadow);
   z-index: 50;
   animation: bb-rise 0.22s var(--ease);
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+}
+
+.bb-selbar .bb-btn {
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .bb-selbar {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    width: calc(100vw - 32px);
+  }
+
+  .bb-selbar > span {
+    flex-basis: 100%;
+  }
 }
 
 .bb-on-ink {

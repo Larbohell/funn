@@ -1,5 +1,5 @@
 import { BookOpen, Landmark, ChevronRight, DraftingCompass, ExternalLink, FileText, Images, PanelRightClose, TriangleAlert, TrendingDown, TrendingUp, Undo2, X } from 'lucide-preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { finnTopInset, watchTopInset } from './finnChrome';
 import { BRAND } from '../brand';
 import { monthlyCost, pricePerSqm } from '../lib/cost';
@@ -43,6 +43,7 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
   const [showGallery, setShowGallery] = useState<{ tab: GalleryTab; open?: string }>();
   const [toast, setToast] = useState<ToastState>();
   const [confirmUnsave, setConfirmUnsave] = useState(false);
+  const asideRef = useRef<HTMLElement>(null);
   const open = settings.panelOpen;
   // The page's room for the panel (main.tsx and room.css read this).
   useEffect(() => {
@@ -138,8 +139,15 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
     setToast({ message: t('struckToast'), action: { label: t('undo'), run: undo } });
   };
 
+  // Back to the toggle once the question is answered, so keyboard users keep their place.
+  const focusToggle = () => requestAnimationFrame(() => asideRef.current?.querySelector<HTMLElement>('.bb-save')?.focus({ preventScroll: true }));
+  const keep = () => {
+    setConfirmUnsave(false);
+    focusToggle();
+  };
   const unsave = async () => {
     setConfirmUnsave(false);
+    focusToggle();
     if (!listing) return;
     const copy = listing;
     await act.removeFromBook(ctx.id);
@@ -153,7 +161,7 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
   };
 
   return (
-    <aside class="bb-panel" style={{ top: `${top}px` }} aria-label={BRAND.name} data-struck={struck ? 'true' : undefined}>
+    <aside ref={asideRef} class="bb-panel" style={{ top: `${top}px` }} aria-label={BRAND.name} data-struck={struck ? 'true' : undefined}>
       <header class="bb-p-head">
         <div class="bb-p-title">
           <h2 class={`bb-p-address bb-serif${struck ? ' bb-struck' : ''}`}>{facts.address || facts.title || t('thisHome')}</h2>
@@ -180,8 +188,8 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
         </div>
       </header>
       {confirmUnsave && listing && act.unsaveLoss(listing) && (
-        <div class="bb-p-unsave">
-          <UnsaveConfirm autoFocus loss={act.unsaveLoss(listing)!} onConfirm={unsave} onCancel={() => setConfirmUnsave(false)} />
+        <div class="bb-p-unsave" onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), keep())}>
+          <UnsaveConfirm autoFocus loss={act.unsaveLoss(listing)!} onConfirm={unsave} onCancel={keep} />
         </div>
       )}
 
