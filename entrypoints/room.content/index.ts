@@ -1,4 +1,5 @@
 import './room.css';
+import { PANEL_LISTING_MATCHES } from '../../src/lib/finn/url';
 
 /**
  * Listing pages only, at document_start: brings room.css (the panel's space,
@@ -7,7 +8,7 @@ import './room.css';
  * is set, which React's hydration leaves alone; no nodes are added.
  */
 export default defineContentScript({
-  matches: ['https://www.finn.no/realestate/*/ad.html*', 'https://www.finn.no/realestate/*/ad/*'],
+  matches: PANEL_LISTING_MATCHES,
   runAt: 'document_start',
   async main() {
     const r = await browser.storage.local.get('settings').catch(() => ({}) as Record<string, unknown>);

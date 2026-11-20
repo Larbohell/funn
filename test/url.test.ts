@@ -50,3 +50,19 @@ describe('links to listings anywhere on Finn', () => {
     ['/12345', undefined],
   ])('%s', (href, id) => expect(linkedListingId(href)).toBe(id));
 });
+
+describe('panel room matches', () => {
+  it('cover exactly the sections that get a panel', async () => {
+    const { PANEL_LISTING_MATCHES, classifyUrl } = await import('../src/lib/finn/url');
+    const toRe = (p: string) => new RegExp('^' + p.replace(/[.?]/g, '\\$&').replace(/\*/g, '.*') + '$');
+    const hit = (u: string) => PANEL_LISTING_MATCHES.some((p) => toRe(p).test(u));
+    for (const u of ['https://www.finn.no/realestate/homes/ad.html?finnkode=460645689', 'https://www.finn.no/realestate/lettings/ad.html?finnkode=462396276', 'https://www.finn.no/realestate/projectsingle/ad.html?finnkode=481331672']) {
+      expect(hit(u)).toBe(true);
+      expect(classifyUrl(u).type).toBe('listing');
+    }
+    for (const u of ['https://www.finn.no/realestate/plots/ad.html?finnkode=481370262', 'https://www.finn.no/realestate/businesssale/ad.html?finnkode=3', 'https://www.finn.no/realestate/homes/search.html?location=0.20061']) {
+      expect(hit(u)).toBe(false);
+      expect(classifyUrl(u).type).not.toBe('listing');
+    }
+  });
+});
