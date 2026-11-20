@@ -11,7 +11,7 @@ ON EVERY LISTING
 A panel on the right leads with what the home will actually cost you each month, and "How it adds up" shows every number and lets you change it. It also has a bookmark that saves the home (a tag or a note saves it too), the next viewing, a note that saves as you type, tags like "Strong candidate" and "Maybe" (or your own), and a "Rule out" button with room for the reason.
 
 PHOTOS AND PAPERS
-Go through the photos calmly and pin the ones you want to remember. They show up in the panel and in your book. Search the captions ("bathroom", "kitchen"), hide the ones you don't need, and see the floor plans on their own. Funn links to the agent's sales prospectus and condition report, and where the agent gives it, shows how many issues (TG2 and TG3) the report found, in the agent's own words.
+Go through the photos calmly and pin the ones you want to remember. They show up in the panel and in your overview. Search the captions ("bathroom", "kitchen"), hide the ones you don't need, and see the floor plans on their own. Funn links to the agent's sales prospectus and condition report, and where the agent gives it, shows how many issues (TG2 and TG3) the report found, in the agent's own words.
 
 WARNINGS YOU MIGHT OTHERWISE MISS
 If the listing says the shared debt is interest-only for just a few more years, that shared costs are going up, or that the housing company has decided on major work, Funn points it out and quotes the sentence. When a home is listed again under a new finnkode, Funn recognises it and carries over your notes and the price change.
@@ -28,9 +28,9 @@ LOAN OFFERS
 Enter the offers from your banks and see the effective rate and what each loan costs over its whole term. A link to Finansportalen, run by the Norwegian Consumer Council, helps you find more.
 
 VIEWINGS
-Add a viewing to your calendar in one click, from the listing, the cards or the book (calendar file, Google Calendar or Outlook). The viewing plan lists every coming viewing day by day and warns you when two clash.
+Add a viewing to your calendar in one click, from the listing, the cards or the overview (calendar file, Google Calendar or Outlook). The viewing plan lists every coming viewing day by day and warns you when two clash.
 
-THE BOOK
+THE OVERVIEW
 Click the toolbar icon to see every home you follow in one table you can sort, search and edit. Put 2 to 5 homes side by side with the best value in each row marked and the floor plans next to each other.
 
 MAP AND TRAVEL TIME

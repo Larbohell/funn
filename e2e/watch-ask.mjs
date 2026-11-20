@@ -80,7 +80,7 @@ s = await settings();
 check('search: still off while unanswered', s.autoCheck !== true);
 // Unsaving with undo still shows its own message beside the question.
 await ui.loc('.bb-card button[data-bb-save]', { host: CARD, hostIndex: 1 }).click();
-check('search: undo message still shows', await until(async () => (await ui.loc('.bb-toast').innerText()).includes('Fjernet fra boken')));
+check('search: undo message still shows', await until(async () => (await ui.loc('.bb-toast').innerText()).includes('Fjernet')));
 const askBox = await ASK.boundingBox();
 const toastBox = await ui.loc('.bb-toast').boundingBox();
 check('search: the message sits above the question, not on it', toastBox.y + toastBox.height <= askBox.y, `${toastBox.y + toastBox.height} <= ${askBox.y}`);

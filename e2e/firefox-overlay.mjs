@@ -113,8 +113,8 @@ try {
   await press('c');
   const tray = async () => (await ours('.bb-tray'))[0];
   check('C puts one home in the tray', /Én bolig valgt/.test(await (await tray())?.getText().catch(() => '')));
-  let openBtn; for (const b of await ours('.bb-tray button')) if ((await b.getText()).includes('Åpne i boken')) openBtn = b;
-  check('with one home, Åpne i boken waits for a second', openBtn && !(await openBtn.isEnabled()));
+  let openBtn; for (const b of await ours('.bb-tray button')) if ((await b.getText()).includes('Åpne i oversikten')) openBtn = b;
+  check('with one home, Åpne i oversikten waits for a second', openBtn && !(await openBtn.isEnabled()));
   await press(Key.ARROW_DOWN); await press('c');
   check('two homes side by side', /To boliger side om side/.test(await (await tray()).getText()));
   for (const i of [5, 6, 7]) {
@@ -128,7 +128,7 @@ try {
   for (let y = 0; y < 9000; y += 200) { await driver.executeScript(`scrollTo(0, ${y})`); await sleep(220); const t = await tray(); const r = t && (await rect(t)); if (r && (await adsHit(r))) covered++; }
   check('tray never covers a Finn ad while scrolling', covered === 0, covered);
   await driver.executeScript('scrollTo(0, 0)'); await sleep(600);
-  for (const b of await ours('.bb-tray button')) if ((await b.getText()).includes('Åpne i boken')) openBtn = b;
+  for (const b of await ours('.bb-tray button')) if ((await b.getText()).includes('Åpne i oversikten')) openBtn = b;
   await openBtn.click(); await sleep(2500);
   // The book reuses the tab that already shows it (ours, opened above).
   await driver.switchTo().window(book);
@@ -136,7 +136,7 @@ try {
   const txt = await driver.findElement(By.css('main')).getText();
   check('Compare in the book shows the homes', txt.length > 100, txt.slice(0, 60).replace(/\n/g, ' | '));
   await driver.switchTo().window(main);
-  check('Åpne i boken opens Compare with five homes', /#compare=(\d+,){4}\d+$/.test(url), url);
+  check('Åpne i oversikten opens Compare with five homes', /#compare=(\d+,){4}\d+$/.test(url), url);
   const st = await store();
   check('the five homes are saved', Object.keys(st).filter((k) => k.startsWith('listing:')).length >= 5);
 } catch (e) { check('run completed', false, String(e.stack ?? e).slice(0, 500)); }
