@@ -5,7 +5,7 @@ import { listingUrl } from '../lib/finn/url';
 import { kr, placeLine } from '../lib/format';
 import { t, tn } from '../lib/i18n';
 import { hasCoord } from '../lib/travel';
-import type { ListingKind, Settings, TagColor, TrackedListing } from '../lib/types';
+import type { Settings, TagColor, TrackedListing } from '../lib/types';
 import { TagMarks, tagLabel } from '../ui/components';
 import { SlippyMap } from '../ui/SlippyMap';
 import { travelActive, useTravel } from '../ui/travel';
@@ -24,18 +24,30 @@ interface Pt {
 }
 
 /**
- * The homes in the book on Kartverket's map, one dot per home in the colour
- * of its first tag, with the user's saved places for travel time.
+ * The homes in Boliger on Kartverket's map, one dot per home in the colour
+ * of its first tag, with the user's saved places for travel time. The homes
+ * come from Boliger, so its buy/rent switch, tag filter and search apply.
  */
-export function MapView({ book, settings, kind }: { book: Map<string, TrackedListing>; settings: Settings; kind: ListingKind }) {
+export function MapView(props: {
+  book: Map<string, TrackedListing>;
+  settings: Settings;
+  /** The homes you're considering that Boliger's filters let through. */
+  homes: TrackedListing[];
+  /** Ruled-out homes the same filters let through, shown on request. */
+  struck: TrackedListing[];
+  /** Resets the view to fit the homes when it changes (filters, buy/rent). */
+  fitKey: string;
+  selected: Set<string>;
+  onSelect: (id: string) => void;
+}) {
+  const { book, settings, struck, selected, onSelect } = props;
   const [showStruck, setShowStruck] = useState(false);
   const [open, setOpen] = useState<string>();
 
-  const all = useMemo(() => [...book.values()].filter((l) => l.kind === kind && (!l.facts.status || l.facts.status === 'active')), [book, kind]);
-  const shown = all.filter((l) => showStruck || !l.rejected);
+  const shown = useMemo(() => (showStruck ? [...props.homes, ...struck] : props.homes), [props.homes, struck, showStruck]);
   const placed = shown.filter((l) => hasCoord(l.facts));
   const unplaced = shown.length - placed.length;
-  const struckCount = all.filter((l) => l.rejected).length;
+  const struckCount = struck.length;
 
   // Travel time shows on the card of the home the user opens, so only that
   // home is asked for, not every pin on the map.
@@ -57,12 +69,13 @@ export function MapView({ book, settings, kind }: { book: Map<string, TrackedLis
   const placePts: Pt[] = places.map((p) => ({ id: `place-${p.id}`, lat: p.lat, lng: p.lng, type: 'place', label: p.label || p.address }));
   // Ruled-out homes sit underneath, so a live home is never hidden by one.
   const points = [...placePts, ...homePts.filter((p) => p.listing!.rejected), ...homePts.filter((p) => !p.listing!.rejected)];
-  const fitKey = `${kind}:${homePts.length}:${showStruck}`;
+  const fitKey = `${props.fitKey}:${homePts.length}:${showStruck}`;
 
   const usedTags = settings.tags.filter((tg) => placed.some((l) => !l.rejected && colourTag(l) === tg));
   const untagged = placed.some((l) => !l.rejected && !colourTag(l));
 
-  const openListing = open ? book.get(open) : undefined;
+  // The open card closes when a filter takes its home off the map.
+  const openListing = open ? placed.find((l) => l.id === open) : undefined;
 
   return (
     <section class="bb-mapview">
@@ -84,6 +97,7 @@ export function MapView({ book, settings, kind }: { book: Map<string, TrackedLis
                 class="bb-map-dot"
                 data-color={p.color}
                 data-struck={p.listing!.rejected ? 'true' : undefined}
+                data-selected={selected.has(p.id) ? 'true' : undefined}
                 aria-pressed={open === p.id}
                 aria-label={p.label}
                 data-bb-tip={p.label}
@@ -91,7 +105,7 @@ export function MapView({ book, settings, kind }: { book: Map<string, TrackedLis
               />
             )
           }
-          overlay={openListing ? { id: openListing.id, node: <HomeCard l={openListing} settings={settings} travel={travel} onClose={() => setOpen(undefined)} /> } : undefined}
+          overlay={openListing ? { id: openListing.id, node: <HomeCard l={openListing} settings={settings} travel={travel} selected={selected.has(openListing.id)} onSelect={onSelect} onClose={() => setOpen(undefined)} /> } : undefined}
         />
         {homePts.length === 0 && <p class="bb-map-empty">{t('mapEmpty')}</p>}
       </div>
@@ -137,7 +151,7 @@ export function MapView({ book, settings, kind }: { book: Map<string, TrackedLis
   );
 }
 
-function HomeCard({ l, settings, travel, onClose }: { l: TrackedListing; settings: Settings; travel: ReturnType<typeof useTravel>; onClose: () => void }) {
+function HomeCard({ l, settings, travel, selected, onSelect, onClose }: { l: TrackedListing; settings: Settings; travel: ReturnType<typeof useTravel>; selected: boolean; onSelect: (id: string) => void; onClose: () => void }) {
   const f = l.facts;
   const cost = monthlyCost(l.kind, f, l.overrides, settings);
   const place = placeLine(f.localArea, f.city);
@@ -158,6 +172,20 @@ function HomeCard({ l, settings, travel, onClose }: { l: TrackedListing; setting
       )}
       {l.tags.length > 0 && <TagMarks ids={l.tags} tags={settings.tags} />}
       <TravelLines home={f} travel={travel} />
+      {!l.rejected && (
+        <label class="bb-check bb-map-card-sel">
+          <input
+            type="checkbox"
+            checked={selected}
+            onChange={(e) => {
+              // Follows the selection, not the click, like the rows in the list.
+              (e.currentTarget as HTMLInputElement).checked = selected;
+              onSelect(l.id);
+            }}
+          />
+          {t('mapPickToCompare')}
+        </label>
+      )}
     </div>
   );
 }

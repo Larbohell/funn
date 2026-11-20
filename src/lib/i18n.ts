@@ -212,6 +212,7 @@ const STRINGS = {
   viewings: ['Visninger', 'Viewings'],
   viewList: ['Liste', 'List'],
   viewByViewing: ['Visninger', 'Viewings'],
+  viewMap: ['Kart', 'Map'],
   viewSwitch: ['Vis boligene som', 'Show homes as'],
   colTime: ['Tid', 'Time'],
   relYesterday: ['I går', 'Yesterday'],
@@ -485,6 +486,7 @@ const STRINGS = {
   mapNoPositionOne: ['Én bolig mangler posisjon. Åpne den på Finn, så plasserer {app} den.', 'One home has no position yet. Open it on Finn and {app} will place it.'],
   mapNoPosition: ['{nw} boliger mangler posisjon. Åpne dem på Finn, så plasserer {app} dem.', '{nw} homes have no position yet. Open them on Finn and {app} will place them.'],
   mapCloseCard: ['Lukk', 'Close'],
+  mapPickToCompare: ['Velg for å sammenligne', 'Pick to compare'],
 
   // Travel time (Entur)
   travelTitle: ['Reisetid med kollektivtransport', 'Travel time by public transport'],

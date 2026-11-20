@@ -115,6 +115,11 @@
   box-shadow: 0 0 0 1px var(--ink), 0 2px 6px rgba(31, 42, 46, 0.35);
 }
 
+/* Picked to compare (in the list or on the map): a second ink ring. */
+.bb-map-dot[data-selected='true'] {
+  box-shadow: 0 0 0 2px var(--ink), 0 1px 3px rgba(31, 42, 46, 0.25);
+}
+
 .bb-map-dot[data-color='green'], .bb-map-key-dot[data-color='green'] { --dot: var(--dot-green); }
 .bb-map-dot[data-color='yellow'], .bb-map-key-dot[data-color='yellow'] { --dot: var(--dot-yellow); }
 .bb-map-dot[data-color='blue'], .bb-map-key-dot[data-color='blue'] { --dot: var(--dot-blue); }
@@ -530,4 +535,9 @@
   margin-left: 5px;
   font-size: 11.5px;
   color: var(--ink-3);
+}
+
+.bb-map-card-sel {
+  margin-top: 8px;
+  font-size: 13px;
 }

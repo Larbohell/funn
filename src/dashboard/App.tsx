@@ -7,7 +7,6 @@ import { useAllListings, useSettings } from '../ui/state';
 import { Changes } from './Changes';
 import { Compare } from './Compare';
 import { Homes } from './Homes';
-import { MapView } from './MapView';
 import { Money } from './Money';
 import { SettingsView } from './SettingsView';
 import { BookPhotosHost } from './BookPhotos';
@@ -26,10 +25,10 @@ function parseHash(): Route {
   const h = location.hash.replace(/^#/, '');
   const [view, rest] = h.split('=');
   if (view === 'compare') return { view, ids: (rest ?? '').split(',').filter((x) => /^\d+$/.test(x)) };
-  if (view === 'money' || view === 'settings' || view === 'map') return { view, ids: [] };
-  // Viewings used to be a tab of its own; it is now a view inside Homes, and
-  // older links and bookmarks open that view.
-  if (view === 'viewings') return { view, ids: [] };
+  if (view === 'money' || view === 'settings') return { view, ids: [] };
+  // Viewings and the map used to be tabs of their own; they are now views
+  // inside Homes, and older links and bookmarks open that view.
+  if (view === 'viewings' || view === 'map') return { view, ids: [] };
   // Older links and bookmarks: loan offers now live under Money.
   if (view === 'offers') return { view: 'money', ids: [] };
   return { view: 'homes', ids: [] };
@@ -84,11 +83,10 @@ export function App() {
 
   if (!settings || !book) return null;
   const counts = countKinds(book);
-  const onHomes = route.view === 'homes' || route.view === 'viewings';
+  const onHomes = route.view === 'homes' || route.view === 'viewings' || route.view === 'map';
 
   const nav: [View, string][] = [
     ['homes', t('homes')],
-    ['map', t('map')],
     ['compare', t('compare')],
     ['money', t('money')],
     ['settings', t('settings')],
@@ -106,7 +104,7 @@ export function App() {
           </h1>
           <nav class="bb-nav" aria-label={BRAND.name}>
             {nav.map(([v, label]) => (
-              <a key={v} href={`#${v}`} aria-current={route.view === v || (v === 'homes' && route.view === 'viewings') ? 'page' : undefined} onClick={(e) => (e.preventDefault(), go(v, v === 'compare' && selected.length <= 5 ? selected : []))}>
+              <a key={v} href={`#${v}`} aria-current={route.view === v || (v === 'homes' && onHomes) ? 'page' : undefined} onClick={(e) => (e.preventDefault(), go(v, v === 'compare' && selected.length <= 5 ? selected : []))}>
                 {label}
               </a>
             ))}
@@ -127,7 +125,7 @@ export function App() {
           </div>
         )}
         {onHomes && <Changes book={book} settings={settings} />}
-        {(onHomes || route.view === 'map') && book.size > 0 && (
+        {onHomes && book.size > 0 && (
           <div class="bb-kind" role="tablist" aria-label={`${t('buy')} / ${t('rent')}`}>
             {(['buy', 'rent'] as const).map((k) => (
               <button
@@ -146,8 +144,7 @@ export function App() {
             ))}
           </div>
         )}
-        {onHomes && <Homes book={book} settings={settings} kind={kind} selected={selected} setSelected={setSelected} mode={route.view === 'viewings' ? 'viewings' : 'list'} />}
-        {route.view === 'map' && <MapView book={book} settings={settings} kind={kind} />}
+        {onHomes && <Homes book={book} settings={settings} kind={kind} selected={selected} setSelected={setSelected} mode={route.view === 'viewings' ? 'viewings' : route.view === 'map' ? 'map' : 'list'} />}
         {route.view === 'compare' && (
           <Compare book={book} settings={settings} ids={route.ids.length ? route.ids : selected.length <= 5 ? selected : []} tooMany={route.ids.length ? 0 : selected.length > 5 ? selected.length : 0} kind={kind} />
         )}

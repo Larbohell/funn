@@ -6,6 +6,12 @@ html.bb-page body {
   background: var(--paper);
 }
 
+/* Always keep room for the scrollbar, so a short tab, filter or view that
+   needs none doesn't move the whole page sideways. */
+html.bb-page {
+  scrollbar-gutter: stable;
+}
+
 .bb-app {
   min-height: 100vh;
   display: flex;
@@ -154,7 +160,7 @@ a.bb-btn {
   font-family: var(--serif);
   font-size: 26px;
   font-weight: 600;
-  color: var(--ink-3);
+  color: var(--ink-large-mute);
   display: inline-flex;
   align-items: baseline;
   gap: 8px;
@@ -196,12 +202,15 @@ a.bb-btn {
   align-items: baseline;
   gap: 6px;
   padding: 4px 0;
-  color: var(--ink-2);
+  /* Unchosen tabs and filters step back; only the chosen one is in ink. */
+  color: var(--ink-3);
   font-weight: 500;
   border-bottom: 2px solid transparent;
 }
 
 .bb-groups button span {
+  /* Room for two digits, so switching buy/rent doesn't move the tabs beside it. */
+  min-width: 2ch;
   font-size: 12px;
   color: var(--ink-3);
 }
@@ -254,12 +263,25 @@ a.bb-btn {
 }
 
 .bb-tf {
-  color: var(--ink-2);
+  color: var(--ink-3);
   padding: 2px 0;
 }
 
-.bb-tf:not(.bb-mark)[aria-pressed='true'] {
+.bb-tf[aria-pressed='true'] {
   color: var(--ink);
+}
+
+.bb-groups button:not(:disabled):hover,
+.bb-tf:hover {
+  color: var(--ink-2);
+}
+
+.bb-groups button[aria-selected='true']:hover,
+.bb-tf[aria-pressed='true']:hover {
+  color: var(--ink);
+}
+
+.bb-tf:not(.bb-mark)[aria-pressed='true'] {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -317,6 +339,25 @@ a.bb-btn {
   /* A plain paper wash: yellow highlighter is what tags look like. */
   background: var(--paper-2) !important;
 }
+
+/* Every column but the home's has a set width (fixed layout), so a filter,
+   sort or buy/rent switch that changes what's in the rows never moves the
+   columns sideways. The home's column takes what is left. */
+.bb-homes-table {
+  table-layout: fixed;
+  min-width: 1216px;
+}
+.bb-homes-table--travel { min-width: 1326px; }
+.bb-homes-table th.bb-sel-col { width: 28px; }
+.bb-homes-table th.bb-col-price { width: 100px; }
+.bb-homes-table th.bb-col-area { width: 60px; }
+.bb-homes-table th.bb-col-ppsqm { width: 70px; }
+.bb-homes-table th.bb-col-monthly { width: 84px; }
+.bb-homes-table th.bb-col-travel { width: 110px; }
+.bb-homes-table th.bb-col-tags { width: 140px; }
+.bb-homes-table th.bb-note-col { width: 180px; }
+.bb-homes-table th.bb-col-viewing { width: 176px; }
+.bb-homes-table th.bb-act-col { width: 120px; }
 
 .bb-num-col {
   text-align: right !important;
@@ -1381,6 +1422,8 @@ tr:hover .bb-row-acts,
 }
 
 .bb-views button span {
+  /* Room for two digits, kept when empty, so the switch keeps its width. */
+  min-width: 2ch;
   font-size: 12px;
   color: var(--ink-3);
 }

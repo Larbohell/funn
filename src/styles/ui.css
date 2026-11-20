@@ -13,6 +13,8 @@
   --ink: #1f2a2e;
   --ink-2: #3f4a4f;
   --ink-3: #5f6a6f;
+  /* Unchosen options in large type only (3:1 is enough at that size). */
+  --ink-large-mute: #858d91;
   --rule: #e4ddcf;
   --rule-strong: #cbc1ad;
   --accent: #2f5d50;
@@ -53,6 +55,7 @@
     --ink: #ece6da;
     --ink-2: #bdb6a9;
     --ink-3: #9d978c;
+    --ink-large-mute: #78736a;
     --rule: #353c39;
     --rule-strong: #4a524e;
     --accent: #86bba7;
@@ -82,6 +85,7 @@
   --ink: #ece6da;
   --ink-2: #bdb6a9;
   --ink-3: #9d978c;
+  --ink-large-mute: #78736a;
   --rule: #353c39;
   --rule-strong: #4a524e;
   --accent: #86bba7;

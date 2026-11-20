@@ -1,6 +1,6 @@
 import { listingUrl } from '../lib/finn/url';
 import { finnImage, safeLinkUrl } from '../lib/sanitize';
-import { ArrowDown, ArrowUp, CalendarDays, ExternalLink, FileText, House, KeyRound, List, Plus, Search, Trash2, Undo2, X } from 'lucide-preact';
+import { ArrowDown, ArrowUp, CalendarDays, ExternalLink, FileText, House, KeyRound, List, MapIcon, Plus, Search, Trash2, Undo2, X } from 'lucide-preact';
 import { Component } from 'preact';
 import { useCallback, useMemo, useRef, useState, useEffect, useLayoutEffect } from 'preact/hooks';
 import { monthlyCost, pricePerSqm, type MonthlyCost } from '../lib/cost';
@@ -20,6 +20,7 @@ import { minutesLabel, travelActive, useTravel } from '../ui/travel';
 import { useOffers } from '../ui/state';
 
 type TravelCell = ReturnType<typeof lookup>;
+import { MapView } from './MapView';
 import { OfferNudge } from './OfferNudge';
 import { PhotoButton } from './BookPhotos';
 
@@ -86,8 +87,8 @@ export function Homes(props: {
   kind: ListingKind;
   selected: string[];
   setSelected: (ids: string[]) => void;
-  /** 'viewings' groups the homes you're considering by viewing day. */
-  mode?: 'list' | 'viewings';
+  /** 'viewings' groups the homes you're considering by viewing day; 'map' puts them on a map. */
+  mode?: 'list' | 'viewings' | 'map';
 }) {
   const { settings, kind, selected, setSelected } = props;
   const [pickedGroup, setGroup] = useState<Group>('current');
@@ -109,8 +110,10 @@ export function Homes(props: {
   // The viewing view is for the homes you're considering; ruled-out and
   // sold homes always show as a list.
   const byViewing = props.mode === 'viewings' && group === 'current';
+  const onMap = props.mode === 'map' && group === 'current';
   const now = useNow(byViewing);
-  const viewingCount = useMemo(() => (props.mode === 'viewings' ? 0 : viewingPlan(props.book.values(), Date.now(), PLAN_DAYS).reduce((n, d) => n + d.items.filter((it) => it.listing.kind === kind).length, 0)), [props.book, kind, props.mode]);
+  // Shown in every view, so the switch keeps its width and nothing beside it moves.
+  const viewingCount = useMemo(() => viewingPlan(props.book.values(), Date.now(), PLAN_DAYS).reduce((n, d) => n + d.items.filter((it) => it.listing.kind === kind).length, 0), [props.book, kind]);
 
   const q = query.trim().toLowerCase();
   // Travel time (opt-in). Asked for the homes on screen; sorting uses what is known.
@@ -124,16 +127,16 @@ export function Homes(props: {
     return typeof m === 'number' ? m : Infinity;
   };
   const sortKey: SortKey = sort.key === 'travel' && !tActive ? 'added' : sort.key;
+  const passes = (r: Row) => {
+    if (tagFilter === null ? false : tagFilter === '' ? r.l.tags.length > 0 : !r.l.tags.includes(tagFilter)) return false;
+    if (!q) return true;
+    const f = r.l.facts;
+    return [f.address, f.title, f.city, f.localArea, r.l.note, r.l.rejected?.reason, r.l.id].some((s) => s?.toLowerCase().includes(q));
+  };
   const rows = useMemo(
     () =>
       all
-        .filter((r) => r.group === group)
-        .filter((r) => (tagFilter === null ? true : tagFilter === '' ? r.l.tags.length === 0 : r.l.tags.includes(tagFilter)))
-        .filter((r) => {
-          if (!q) return true;
-          const f = r.l.facts;
-          return [f.address, f.title, f.city, f.localArea, r.l.note, r.l.rejected?.reason, r.l.id].some((s) => s?.toLowerCase().includes(q));
-        })
+        .filter((r) => r.group === group && passes(r))
         .sort((a, b) => (sortKey === 'travel' ? firstMin(a.l) - firstMin(b.l) || 0 : SORTERS[sortKey](a, b)) * sort.dir),
     [all, group, tagFilter, q, sort, sortKey, sortKey === 'travel' ? travel?.cache : null],
   );
@@ -143,6 +146,9 @@ export function Homes(props: {
   // that isn't on screen (a rental on the buying tab, a home the search hides).
   const rowById = useMemo(() => new Map(rows.map((r) => [r.l.id, r])), [rows]);
   const planItems = useMemo(() => (byViewing ? viewingPlan(rows.map((r) => r.l), now, PLAN_DAYS).flatMap((d) => d.items) : []), [byViewing, rows, now]);
+  // The map shows the same homes; ruled-out ones it can add on request.
+  const mapHomes = useMemo(() => (onMap ? rows.map((r) => r.l) : []), [onMap, rows]);
+  const mapStruck = useMemo(() => (onMap ? all.filter((r) => r.group === 'struck' && passes(r)).map((r) => r.l) : []), [onMap, all, tagFilter, q]);
   const withoutViewing = useMemo(() => {
     if (!byViewing) return 0;
     const shown = new Set(planItems.map((it) => it.listing.id));
@@ -153,13 +159,14 @@ export function Homes(props: {
   // A long book renders in batches: the first screenful at once, the rest as
   // the end of the table scrolls into view. Start over when the list changes.
   const [limit, setLimit] = useState(ROW_BATCH);
-  useEffect(() => setLimit(ROW_BATCH), [kind, group, tagFilter, q, sort, byViewing]);
+  useEffect(() => setLimit(ROW_BATCH), [kind, group, tagFilter, q, sort, byViewing, onMap]);
   const more = useRef<HTMLDivElement>(null);
-  const hasMore = (byViewing ? planItems.length : rows.length) > limit;
+  const hasMore = !onMap && (byViewing ? planItems.length : rows.length) > limit;
   const visible = rows.slice(0, limit);
   const visiblePlan = planItems.slice(0, limit);
   const visibleKey = (byViewing ? visiblePlan.map((it) => it.listing.id) : visible.map((r) => r.l.id)).join(',');
-  useEffect(() => setTravelHomes((byViewing ? visiblePlan.map((it) => it.listing) : visible.map((r) => r.l)).map((l) => l.facts)), [visibleKey]);
+  // The map asks only for the home whose card is open, so nothing here.
+  useEffect(() => setTravelHomes(onMap ? [] : (byViewing ? visiblePlan.map((it) => it.listing) : visible.map((r) => r.l)).map((l) => l.facts)), [visibleKey, onMap]);
   useEffect(() => {
     if (!hasMore || !more.current) return;
     const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && setLimit((n) => n + ROW_BATCH), { rootMargin: '1200px 0px' });
@@ -236,9 +243,9 @@ export function Homes(props: {
 
   // In the viewing view the order is the clock's, so headers are plain labels.
   const header = (key: SortKey, label: string, numeric = false) => byViewing ? (
-    <th scope="col" class={numeric ? 'bb-num-col' : undefined}>{label}</th>
+    <th scope="col" class={`bb-col-${key}${numeric ? ' bb-num-col' : ''}`}>{label}</th>
   ) : (
-    <th scope="col" class={numeric ? 'bb-num-col' : undefined} aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}>
+    <th scope="col" class={`bb-col-${key}${numeric ? ' bb-num-col' : ''}`} aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}>
       <button
         type="button"
         class="bb-sort"
@@ -263,7 +270,7 @@ export function Homes(props: {
               aria-selected={group === g}
               onClick={() => {
                 setGroup(g);
-                if (g !== 'current' && props.mode === 'viewings') go('homes');
+                if (g !== 'current' && props.mode !== 'list') go('homes');
               }}
               disabled={g !== 'current' && counts[g] === 0}
             >
@@ -274,14 +281,18 @@ export function Homes(props: {
         </div>
         {group === 'current' && (
           <div class="bb-views" role="group" aria-label={t('viewSwitch')}>
-            <button type="button" aria-pressed={!byViewing} onClick={() => go('homes')} data-bb-view="list">
+            <button type="button" aria-pressed={!byViewing && !onMap} onClick={() => go('homes')} data-bb-view="list">
               <List aria-hidden="true" />
               {t('viewList')}
             </button>
             <button type="button" aria-pressed={byViewing} onClick={() => go('viewings')} data-bb-view="viewings">
               <CalendarDays aria-hidden="true" />
               {t('viewByViewing')}
-              {!byViewing && viewingCount > 0 && <span class="bb-num">{viewingCount}</span>}
+              <span class="bb-num">{viewingCount > 0 ? viewingCount : ''}</span>
+            </button>
+            <button type="button" aria-pressed={onMap} onClick={() => go('map')} data-bb-view="map">
+              <MapIcon aria-hidden="true" />
+              {t('viewMap')}
             </button>
           </div>
         )}
@@ -309,13 +320,23 @@ export function Homes(props: {
 
       {byViewing && <PlanExport items={planItems} book={props.book} onToast={setToast} />}
 
-      {rows.length === 0 ? (
+      {onMap ? (
+        <MapView
+          book={props.book}
+          settings={settings}
+          homes={mapHomes}
+          struck={mapStruck}
+          fitKey={`${kind}:${tagFilter}:${q}`}
+          selected={selSet}
+          onSelect={toggleSel}
+        />
+      ) : rows.length === 0 ? (
         <p class="bb-none">{t('noMatches')}</p>
       ) : byViewing && planItems.length === 0 ? (
         <PlanEmpty filtered={!!q || tagFilter !== null} />
       ) : (
         <div class="bb-table-wrap">
-          <table class="bb-table">
+          <table class={`bb-table bb-homes-table${tActive ? ' bb-homes-table--travel' : ''}`}>
             <thead>
               <tr>
                 <th scope="col" class="bb-sel-col">
@@ -328,7 +349,7 @@ export function Homes(props: {
                 {header('ppsqm', t('colPerSqm'), true)}
                 {header('monthly', t('colMonthly'), true)}
                 {tActive && header('travel', t('travelCol'), true)}
-                <th scope="col">{t('colTags')}</th>
+                <th scope="col" class="bb-col-tags">{t('colTags')}</th>
                 <th scope="col" class="bb-note-col">{t('colNote')}</th>
                 {!byViewing && header('viewing', t('colViewing'))}
                 <th scope="col" class="bb-act-col">
@@ -402,9 +423,9 @@ export function Homes(props: {
         </div>
       )}
       {byViewing && planItems.length > 0 && withoutViewing > 0 && <p class="bb-small bb-muted bb-plan-foot">{noViewingLine(withoutViewing)}</p>}
-      <p class="bb-count bb-muted bb-small">
+      {!onMap && <p class="bb-count bb-muted bb-small">
         {byViewing && planItems.length > 0 ? tn('countViewingsOne', 'countViewings', planItems.length) : tn('countHomesOne', 'countHomes', rows.length)}
-      </p>
+      </p>}
       <Toast toast={toast} onDone={() => setToast(undefined)} />
     </section>
   );
