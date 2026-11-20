@@ -23,6 +23,13 @@ import { Panel } from './Panel';
 
 /** Pages read in this tab, so going back and forth with J and K does not read them again. */
 const pages = new Map<string, ListingPage | null>();
+/** Kept to the most recent homes, so a long evening of browsing doesn't pile up memory. */
+const MAX_PAGES = 100;
+function remember(id: string, page: ListingPage | null) {
+  pages.delete(id);
+  pages.set(id, page);
+  if (pages.size > MAX_PAGES) pages.delete(pages.keys().next().value!);
+}
 /** One read at a time. */
 let queue: Promise<unknown> = Promise.resolve();
 /** Wait this long after the user lands on a home, so holding J does not read every page it passes. */
@@ -63,7 +70,7 @@ export function Peek(props: { slot: CardSlot; around: CardSlot[]; settings: Sett
       queue = queue.then(async () => {
         if (!alive) return;
         const got = (await fetchListingPage(slot.ctx.url, slot.id, slot.ctx.kind)) ?? null;
-        pages.set(slot.id, got);
+        remember(slot.id, got);
         if (got) recordFacts(slot.id, got.facts, true);
         if (alive) setPage(got);
       });
@@ -121,7 +128,7 @@ function readAhead(around: CardSlot[], stop: AbortSignal) {
       if (stop.aborted || pages.has(s.id)) return;
       const got = await fetchListingPage(s.ctx.url, s.id, s.ctx.kind, { signal: stop });
       // A miss is not remembered, so landing on the home tries again.
-      if (got) pages.set(s.id, got);
+      if (got) remember(s.id, got);
     });
   }
 }

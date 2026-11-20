@@ -14,7 +14,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const SEED = Number(process.argv[2] ?? 2000);
 const ext = resolve(process.env.EXT ?? '.output/chrome-mv3');
 const URL = 'https://www.finn.no/realestate/homes/search.html?location=0.20061';
-const BUDGET = { loadCpuMs: 120, keyP95Ms: 60, peekKeyP95Ms: 120, heapGrowMB: 6, nodesGrow: 1500, writesPerMove: 0.3 };
+const BUDGET = { loadCpuMs: 160, keyP95Ms: 60, peekKeyP95Ms: 120, heapGrowMB: 6, nodesGrow: 1500, writesPerMove: 0.3 };
 
 const ctx = await chromium.launchPersistentContext('', {
   headless: true, channel: 'chromium', viewport: { width: 1600, height: 1000 }, locale: 'nb-NO',

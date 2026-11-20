@@ -239,7 +239,7 @@ export function useRelistedFor(slots: { id: string; ctx: ListingContext }[], boo
         // Before the background has written the index (right after an update).
         if (asked.current.has('*')) return new Map();
         asked.current.add('*');
-        return getListings();
+        return getListings(); // whole book: once, before the index exists
       }
       const want: string[] = [];
       for (const s of slots) {

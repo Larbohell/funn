@@ -129,6 +129,7 @@ export function markStruckEverywhere(): () => void {
     const ids = r[STRUCK_KEY];
     if (Array.isArray(ids)) struck = new Set(ids.filter((id): id is string => typeof id === 'string'));
     else {
+      // whole book: only until the background has written the index once.
       const all = await browser.storage.local.get(null);
       struck = new Set(
         Object.entries(all)

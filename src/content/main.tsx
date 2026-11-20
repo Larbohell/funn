@@ -253,7 +253,7 @@ function e2eBridge() {
     const m = e.source === window && e.data && typeof e.data === 'object' ? (e.data as { bbE2E?: string; id?: number }) : {};
     if (!m.bbE2E) return;
     let data: unknown;
-    if (m.bbE2E === 'dump') data = await browser.storage.local.get(null);
+    if (m.bbE2E === 'dump') data = await browser.storage.local.get(null); // whole book: e2e builds only
     if (m.bbE2E === 'recheck') data = await browser.runtime.sendMessage({ type: 'recheck-now' }).then(() => browser.storage.local.get('lastRecheck'), (err) => ({ error: String(err) }));
     if (m.bbE2E === 'badge') data = await browser.runtime.sendMessage({ type: 'e2e-badge' }).catch((err) => ({ error: String(err) }));
     window.postMessage({ bbE2EReply: m.id, data }, '*');
