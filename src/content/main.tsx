@@ -21,6 +21,11 @@ import { installTips } from '../ui/tips';
 import { fromPage, fromShadow } from './keys';
 
 const CSS = uiCss + '\n' + contentCss + '\n' + galleryCss + '\n' + tipsCss;
+// A search page has a host per result card. Card bars never show the photo
+// viewer and draw their hover notes in the tip layer, so they get the
+// smaller sheet: less CSS per root for the browser to match on every card.
+const CARD_CSS = uiCss + '\n' + contentCss;
+const SHEETS: Record<string, string> = { card: CARD_CSS };
 const ATTR = `data-${BRAND.slug}`;
 
 /**
@@ -63,7 +68,7 @@ function shadowHost(kind: string, style?: Partial<CSSStyleDeclaration>): { host:
   if (style) Object.assign(host.style, style);
   const root = host.attachShadow({ mode: SHADOW_MODE });
   const css = document.createElement('style');
-  css.textContent = CSS;
+  css.textContent = SHEETS[kind] ?? CSS;
   const mount = document.createElement('div');
   mount.className = pageIsDark() ? 'bb-root bb-dark' : 'bb-root';
   root.append(css, mount);

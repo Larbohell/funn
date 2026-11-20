@@ -1,12 +1,13 @@
 import { ArrowUpToLine, CalendarCheck, CalendarPlus, CalendarX2, Check, Columns3, Eye, EyeOff, NotebookPen, Tag, TrendingDown, Undo2, X, ZoomIn } from 'lucide-preact';
-import { createPortal } from 'preact/compat';
+import { createPortal, memo } from 'preact/compat';
 import { finnTopInset } from './finnChrome';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { monthlyCost } from '../lib/cost';
 import { amount, date, kr, sqm, weekdayTime } from '../lib/format';
 import { pick } from '../lib/explain';
 import { fitNotes, limitMark, type FitNote } from '../lib/fit';
-import { isInCalendar, upcoming, viewingClash } from '../lib/viewings';
+import { isInCalendar, PLANNED_KEY, upcoming, viewingClash } from '../lib/viewings';
+import { browser } from 'wxt/browser';
 import { addedMessage, CalendarAction } from '../ui/CalendarAction';
 import { t, tn } from '../lib/i18n';
 import { fetchListingFacts } from '../lib/finn/fetch';
@@ -22,7 +23,7 @@ const FETCH_GAP_MS = 1500;
 import type { Settings, TrackedListing } from '../lib/types';
 import * as act from '../ui/actions';
 import { NoteField, SaveToggle, TagMarks, TagPicker, Toast, UnsaveConfirm, type ToastState } from '../ui/components';
-import { useAllListings, useListingsFor, useOpened } from '../ui/state';
+import { useListingsFor, useOpened } from '../ui/state';
 import { CompareTray, MAX_PICKS, type Pick } from './CompareTray';
 import { release, setKeyHandler } from './keys';
 import { Peek } from './Peek';
@@ -57,23 +58,55 @@ interface Pop {
  * live in a page-level overlay so card corners can't clip them.
  */
 export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: HTMLElement }) {
-  const book = useListingsFor(props.slots.map((s) => s.id));
+  const [picks, setPicksState] = useState<Pick[]>(keptPicks);
+  const planned = usePlannedIds();
+  // Only the homes this page needs: the cards on it, the compare picks (which
+  // can come from an earlier result page) and the few homes with a viewing in
+  // the calendar (for clash marks). Never the whole book: it can hold
+  // thousands of homes, and reading it all costs a search page 100+ ms.
+  const book = useListingsFor(unique([...props.slots.map((s) => s.id), ...picks.map((p) => p.id), ...planned]));
   const opened = useOpened();
   const [pop, setPop] = useState<Pop>();
   const [toast, setToast] = useState<ToastState>();
   const [reveal, setReveal] = useState(false);
   const recorded = useRef(new Set<string>());
   const relisted = useRelistedFor(props.slots, book);
-  const all = useAllListings();
   const [peekId, setPeekId] = useState<string>();
   const [focusId, setFocusId] = useState<string>();
   const seenHere = useRef(new Set<string>());
-  const [picks, setPicksState] = useState<Pick[]>(keptPicks);
   const setPicks = (next: Pick[]) => {
     keptPicks = next;
     setPicksState(next);
   };
   const lastUndo = useRef<() => Promise<unknown>>();
+  // Card buttons call through this, so the callbacks a card gets never change
+  // and a card re-renders only when its own home does (CardBar is memo'd):
+  // J and K then repaint two cards, not fifty.
+  const cardActs = useRef<CardActions>();
+  const acts = useMemo<CardActions>(
+    () => ({
+      open: (kind, slot, el) => cardActs.current?.open(kind, slot, el),
+      save: (slot, el) => cardActs.current?.save(slot, el),
+      calendar: (how, n) => cardActs.current?.calendar(how, n),
+      strike: (slot) => cardActs.current?.strike(slot),
+      peek: (slot) => cardActs.current?.peek(slot),
+      pick: (slot) => cardActs.current?.pick(slot),
+    }),
+    [],
+  );
+
+  // Which cards' viewings clash with one already in the calendar. Worked out
+  // once per change, not on every render of every card.
+  const clashes = useMemo(() => {
+    const out = new Map<string, TrackedListing>();
+    const homes = planned.map((id) => book?.get(id)).filter((l): l is TrackedListing => !!l);
+    if (!homes.length) return out;
+    for (const s of props.slots) {
+      const c = viewingClash(s.ctx.facts.viewings, homes, s.id);
+      if (c) out.set(s.id, c);
+    }
+    return out;
+  }, [props.slots, planned, book]);
 
   // Keep followed listings up to date with what the search shows now, and
   // fill in the full facts (from the listing's own page) for homes that
@@ -278,6 +311,18 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
     else unsave(slot);
   };
   onKeyRef.current = onKey;
+  cardActs.current = {
+    open: (kind, slot, el) => open(kind, slot, el),
+    save: (slot, el) => toggleSave(slot, el),
+    calendar: (how, n) => setToast({ message: addedMessage(how, n) }),
+    strike: (slot) => ruleOut(slot),
+    peek: (slot) => {
+      setFocusId(slot.id);
+      seenHere.current.add(slot.id);
+      setPeekId((x) => (x === slot.id ? undefined : slot.id));
+    },
+    pick: (slot) => togglePick(slot),
+  };
 
   return (
     <>
@@ -290,19 +335,10 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
             openedAt={opened[slot.id]}
             settings={props.settings}
             active={pop?.slot.id === slot.id ? pop.kind : undefined}
-            onOpen={(kind, el) => open(kind, slot, el)}
-            onSave={(el) => toggleSave(slot, el)}
-            onCalendar={(how, n) => setToast({ message: addedMessage(how, n) })}
-            onStrike={() => ruleOut(slot)}
-            clash={all ? viewingClash(slot.ctx.facts.viewings, all.values(), slot.id) : undefined}
+            on={acts}
+            clash={clashes.get(slot.id)}
             peeking={peekId === slot.id}
-            onPeek={() => {
-              setFocusId(slot.id);
-              seenHere.current.add(slot.id);
-              setPeekId((x) => (x === slot.id ? undefined : slot.id));
-            }}
             picked={picks.some((p) => p.id === slot.id)}
-            onPick={() => togglePick(slot)}
           />,
           slot.mount,
         ),
@@ -353,7 +389,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
             </button>
           )}
           {peekSlot && (
-            <Peek key="peek" slot={peekSlot} around={peekAround} settings={props.settings} listing={all ? all.get(peekSlot.id) : null} onClose={() => setPeekId(undefined)} />
+            <Peek key="peek" slot={peekSlot} around={peekAround} settings={props.settings} listing={book.get(peekSlot.id)} onClose={() => setPeekId(undefined)} />
           )}
           {props.settings.keyboardSkim && (
             <SkimKeys
@@ -366,14 +402,14 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
           )}
           <CompareTray
             picks={picks}
-            book={all ?? book}
+            book={book}
             settings={props.settings}
             full={picks.length >= MAX_PICKS}
             onRemove={(id) => setPicks(keptPicks.filter((p) => p.id !== id))}
             onClear={() => setPicks([])}
             onOpen={async () => {
               const ids = keptPicks.map((p) => p.id);
-              for (const p of keptPicks) if (!(all ?? book).has(p.id)) await act.saveHome(p.ctx);
+              for (const p of keptPicks) if (!book.has(p.id)) await act.saveHome(p.ctx);
               act.openDashboard(`compare=${ids.join(',')}`);
             }}
           />
@@ -385,7 +421,41 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
   );
 }
 
-function CardBar(props: {
+interface CardActions {
+  open: (kind: PopKind, slot: CardSlot, el: Element) => void;
+  save: (slot: CardSlot, el: Element) => void;
+  calendar: (how: Settings['calendarLink'], n?: number) => void;
+  strike: (slot: CardSlot) => void;
+  peek: (slot: CardSlot) => void;
+  pick: (slot: CardSlot) => void;
+}
+
+const unique = (ids: string[]) => [...new Set(ids)];
+
+/** The finnkoder of homes with a viewing in the calendar (index kept by the background). */
+function usePlannedIds(): string[] {
+  const [ids, set] = useState<string[]>([]);
+  useEffect(() => {
+    let alive = true;
+    const take = (v: unknown) => {
+      if (!Array.isArray(v)) return;
+      const next = v.filter((x): x is string => typeof x === 'string');
+      set((prev) => (prev.join() === next.join() ? prev : next));
+    };
+    browser.storage.local.get(PLANNED_KEY).then((r) => alive && take(r[PLANNED_KEY]));
+    const onChanged = (c: Record<string, { newValue?: unknown }>, area: string) => {
+      if (area === 'local' && c[PLANNED_KEY]) take(c[PLANNED_KEY].newValue ?? []);
+    };
+    browser.storage.onChanged.addListener(onChanged);
+    return () => {
+      alive = false;
+      browser.storage.onChanged.removeListener(onChanged);
+    };
+  }, []);
+  return ids;
+}
+
+const CardBar = memo(function CardBar(props: {
   slot: CardSlot;
   listing: TrackedListing | undefined;
   /** The home in the book this card is a relisting of. */
@@ -394,18 +464,13 @@ function CardBar(props: {
   openedAt?: number;
   settings: Settings;
   active?: PopKind;
-  onOpen: (kind: PopKind, el: Element) => void;
-  onSave: (el: Element) => void;
-  onStrike: () => void;
-  onCalendar: (how: Settings['calendarLink'], n?: number) => void;
+  on: CardActions;
   /** A planned viewing of another home at the same time as this card's. */
   clash?: TrackedListing;
   peeking: boolean;
-  onPeek: () => void;
   picked: boolean;
-  onPick: () => void;
 }) {
-  const { slot, listing, settings } = props;
+  const { slot, listing, settings, on } = props;
   const stop = (e: Event) => e.stopPropagation();
 
   if (listing?.rejected) {
@@ -428,11 +493,11 @@ function CardBar(props: {
         </a>
         <span class="bb-card-struck-meta">
           {listing.rejected.reason ? (
-            <button type="button" class="bb-pen-reason bb-reason-btn" onClick={(e) => props.onOpen('reason', e.currentTarget)}>
+            <button type="button" class="bb-pen-reason bb-reason-btn" onClick={(e) => on.open('reason', slot, e.currentTarget)}>
               {listing.rejected.reason}
             </button>
           ) : (
-            <button type="button" class="bb-link bb-small" onClick={(e) => props.onOpen('reason', e.currentTarget)}>
+            <button type="button" class="bb-link bb-small" onClick={(e) => on.open('reason', slot, e.currentTarget)}>
               {t('addReason')}
             </button>
           )}
@@ -492,7 +557,7 @@ function CardBar(props: {
           </span>
         )}
         {firstLine && (
-          <button type="button" class="bb-card-note" onClick={(e) => props.onOpen('note', e.currentTarget)} data-bb-tip={listing && listing.note.trim() !== firstLine ? listing.note : undefined}>
+          <button type="button" class="bb-card-note" onClick={(e) => on.open('note', slot, e.currentTarget)} data-bb-tip={listing && listing.note.trim() !== firstLine ? listing.note : undefined}>
             {firstLine}
           </button>
         )}
@@ -506,7 +571,7 @@ function CardBar(props: {
             link={settings.calendarLink}
             note={listing?.note}
             inCalendar={anyInCalendar}
-            onAdded={(how) => props.onCalendar(how)}
+            onAdded={(how) => on.calendar(how)}
           />
         )}
         {viewings.length > 1 && (
@@ -517,7 +582,7 @@ function CardBar(props: {
             aria-label={t('calPickViewing')}
             data-bb-tip={t('calPickViewing')}
             data-bb-cal="pick"
-            onClick={(e) => props.onOpen('viewings', e.currentTarget)}
+            onClick={(e) => on.open('viewings', slot, e.currentTarget)}
           >
             {anyInCalendar ? <CalendarCheck /> : <CalendarPlus />}
           </button>
@@ -530,11 +595,11 @@ function CardBar(props: {
           data-bb-tip-title={t('quickLook')}
           data-bb-tip={t('tipQuickLook')}
           data-bb-peek-btn=""
-          onClick={props.onPeek}
+          onClick={() => on.peek(slot)}
         >
           <ZoomIn />
         </button>
-        <SaveToggle icon saved={!!listing} onToggle={props.onSave} />
+        <SaveToggle icon saved={!!listing} onToggle={(el) => on.save(slot, el)} />
         <button
           type="button"
           class="bb-icon-btn"
@@ -543,7 +608,7 @@ function CardBar(props: {
           data-bb-tip-title={t('compare')}
           data-bb-tip={t('tipCompareCard')}
           data-bb-pick-btn=""
-          onClick={props.onPick}
+          onClick={() => on.pick(slot)}
         >
           <Columns3 />
         </button>
@@ -554,7 +619,7 @@ function CardBar(props: {
           aria-label={t('tags')}
           data-bb-tip-title={t('tags')}
           data-bb-tip={t('tipTags')}
-          onClick={(e) => props.onOpen('tags', e.currentTarget)}
+          onClick={(e) => on.open('tags', slot, e.currentTarget)}
         >
           <Tag />
         </button>
@@ -565,11 +630,11 @@ function CardBar(props: {
           aria-label={t('note')}
           data-bb-tip-title={t('note')}
           data-bb-tip={t('tipNote')}
-          onClick={(e) => props.onOpen('note', e.currentTarget)}
+          onClick={(e) => on.open('note', slot, e.currentTarget)}
         >
           <NotebookPen />
         </button>
-        <button type="button" class="bb-icon-btn bb-icon-btn--pen" aria-label={t('notInterested')} data-bb-tip-title={t('notInterested')} data-bb-tip={t('strikeHint')} onClick={props.onStrike}>
+        <button type="button" class="bb-icon-btn bb-icon-btn--pen" aria-label={t('notInterested')} data-bb-tip-title={t('notInterested')} data-bb-tip={t('strikeHint')} onClick={() => on.strike(slot)}>
           <X />
         </button>
       </div>
@@ -582,7 +647,7 @@ function CardBar(props: {
       )}
     </div>
   );
-}
+});
 
 /** A short scale under the monthly cost: how far it is from the budget. */
 function BudgetScale({ monthly, budget }: { monthly: number; budget: number }) {

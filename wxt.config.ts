@@ -11,6 +11,7 @@ export default defineConfig({
   zip: { excludeSources: ['store/**', 'e2e/**', '.github/**'] },
   vite: () => ({
     plugins: [preact()],
+    ...(process.env.NOMINIFY ? { build: { minify: false } } : {}),
   }),
   manifest: ({ browser }) => ({
     name: BRAND.name,

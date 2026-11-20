@@ -29,7 +29,7 @@ const fnTime = new Map();
 let extTotal = 0;
 for (const [id, us] of counts) {
   const n = byId.get(id); const cf = n.callFrame;
-  if (cf.url.startsWith('chrome-extension://')) { extTotal += us; const k = `${cf.functionName || '(anon)'}:${cf.lineNumber}`; fnTime.set(k, (fnTime.get(k) ?? 0) + us); }
+  if (cf.url.startsWith('chrome-extension://')) { extTotal += us; const k = `${cf.functionName || "(anon)"} ${cf.url.split("/").pop()}:${cf.lineNumber}`; fnTime.set(k, (fnTime.get(k) ?? 0) + us); }
 }
 console.log('extension self time ms:', (extTotal / 1000).toFixed(1));
 console.log([...fnTime].sort((a, b) => b[1] - a[1]).slice(0, 15).map(([k, v]) => `${(v / 1000).toFixed(1)}ms ${k}`).join('\n'));

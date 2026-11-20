@@ -270,6 +270,19 @@ export function countdown(startMs: number, endMs: number, now = Date.now()): Cou
  * card's viewings. Only when every upcoming viewing of the card clashes, so
  * a home with another time that works is not marked.
  */
+/**
+ * Storage key the background keeps with the homes that have a viewing in the
+ * user's calendar (see background.ts), so a search page can check for clashes
+ * by reading those few homes, never the whole book.
+ */
+export const PLANNED_KEY = 'plannedIds';
+
+export function plannedIds(book: Iterable<TrackedListing>): string[] {
+  const out: string[] = [];
+  for (const l of book) if (!l.rejected && l.calendar?.length) out.push(l.id);
+  return out.sort();
+}
+
 export function viewingClash(
   viewings: Viewing[] | undefined,
   book: Iterable<TrackedListing>,

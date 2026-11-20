@@ -5,6 +5,7 @@ import { getListings, getSeenAt, getSettings, migrateStoredLoan, recordFacts, se
 import { travelTimes } from '../src/lib/travelJob';
 import { STRUCK_KEY } from '../src/content/everywhere';
 import { buildRelistIndex, RELIST_INDEX_KEY } from '../src/lib/relisting';
+import { PLANNED_KEY, plannedIds } from '../src/lib/viewings';
 
 /** Opens the book (dashboard), reusing a tab that already shows it. */
 async function openDashboard(hash = '') {
@@ -56,8 +57,8 @@ function recheck(force = false) {
 /** Last change count, struck state and address per listing, to skip note-only edits. */
 const badgeKeys = new Map<string, string>();
 function badgeRelevant(id: string, l: TrackedListing | undefined): boolean {
-  // The address is here for the relisting index (updateIndexes).
-  const key = l ? `${l.changes.length}:${l.changes.at(-1)?.at ?? 0}:${l.rejected ? 1 : 0}:${l.facts.address ?? ''}` : '';
+  // The address and calendar are here for the indexes (updateIndexes).
+  const key = l ? `${l.changes.length}:${l.changes.at(-1)?.at ?? 0}:${l.rejected ? 1 : 0}:${l.facts.address ?? ''}:${l.calendar?.length ?? 0}` : '';
   if (badgeKeys.get(id) === key) return false;
   badgeKeys.set(id, key);
   return true;
@@ -66,14 +67,15 @@ function badgeRelevant(id: string, l: TrackedListing | undefined): boolean {
 /**
  * Small indexes kept beside the book so content scripts on Finn pages read a
  * short list, not the whole book: the ruled-out finnkoder (struck.content.ts,
- * on every Finn page) and homes by street address (relisting checks on search
- * pages). Written only when they change.
+ * on every Finn page), homes by street address (relisting checks on search
+ * pages) and homes with a viewing in the calendar (clash marks on search pages). Written only when they change.
  */
 const lastIndex: Record<string, string> = {};
 async function updateIndexes(listings: Map<string, TrackedListing>) {
   const next = {
     [STRUCK_KEY]: [...listings.values()].filter((l) => l.rejected).map((l) => l.id).sort(),
     [RELIST_INDEX_KEY]: buildRelistIndex(listings.values()),
+    [PLANNED_KEY]: plannedIds(listings.values()),
   };
   const patch: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(next)) {
