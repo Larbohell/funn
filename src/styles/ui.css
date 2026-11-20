@@ -419,8 +419,9 @@
   outline: none;
 }
 
+/* Focus shows as the ruled lines inking in, so keyboard users see where they are. */
 .bb-note:focus {
-  background-image: linear-gradient(to bottom, transparent calc(var(--line) - 1px), var(--rule-strong) calc(var(--line) - 1px));
+  background-image: linear-gradient(to bottom, transparent calc(var(--line) - 1px), var(--accent) calc(var(--line) - 1px));
 }
 
 .bb-saved {
@@ -813,4 +814,17 @@
 .bb-travel .is-pending,
 .bb-travel .is-none {
   color: var(--ink-3);
+}
+
+/* Read by screen readers, not drawn. Shared by the book and the UI on Finn. */
+.bb-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }

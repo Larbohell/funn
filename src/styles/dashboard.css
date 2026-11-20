@@ -12,15 +12,6 @@ html.bb-page body {
   flex-direction: column;
 }
 
-.bb-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
 .bb-row {
   display: flex;
   align-items: center;
@@ -565,7 +556,8 @@ tr:hover .bb-placeholder,
 }
 
 tr:hover .bb-row-acts,
-.bb-row-acts:focus-within {
+.bb-row-acts:focus-within,
+.bb-row-acts:has(.bb-in-use) {
   opacity: 1;
 }
 
@@ -763,12 +755,12 @@ tr:hover .bb-row-acts,
 }
 
 /* Best value: a green highlighter stroke, the same mark used for tags. */
+/* Best in the row: underlined in green ink. Not a highlighter stroke, which
+   would read as a tag (the green tag is "Sterk kandidat"). */
 .bb-best {
-  background-image: linear-gradient(100deg, transparent 0, var(--hl-green) 0.2em, var(--hl-green) calc(100% - 0.2em), transparent 100%);
-  background-size: 100% 0.55em;
-  background-position: 0 88%;
-  background-repeat: no-repeat;
-  padding: 0 0.2em;
+  font-weight: 600;
+  text-decoration: underline 2px var(--good);
+  text-underline-offset: 4px;
 }
 
 /* ---------- Offers ---------- */

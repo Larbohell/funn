@@ -69,7 +69,7 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
           <legend>{pick(['Merk boliger i søket', 'Mark homes in the search'])}</legend>
           <label class="bb-check">
             <input type="checkbox" checked={settings.markOverLimit} onChange={(e) => set({ markOverLimit: (e.target as HTMLInputElement).checked })} />
-            {pick(['som ligger over lånegrensen din', 'that are over your borrowing limit'])}
+            {pick(['som koster mer enn du kan kjøpe for', 'that cost more than you can buy for'])}
           </label>
           <label class="bb-check">
             <input type="checkbox" checked={settings.markOverBudget} onChange={(e) => set({ markOverBudget: (e.target as HTMLInputElement).checked })} />

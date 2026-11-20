@@ -203,7 +203,7 @@ export function Editable(props: {
 }
 
 /** Ruled note paper that saves as you type. */
-export function NoteField(props: { value: string; onSave: (s: string) => void; autoFocus?: boolean; rows?: number }) {
+export function NoteField(props: { value: string; onSave: (s: string) => void; autoFocus?: boolean; rows?: number; kind?: 'buy' | 'rent' }) {
   const [text, setText] = useState(props.value);
   const [state, setState] = useState<'idle' | 'dirty' | 'saved'>('idle');
   const timer = useRef<number>();
@@ -242,7 +242,7 @@ export function NoteField(props: { value: string; onSave: (s: string) => void; a
         class="bb-note"
         rows={props.rows ?? 4}
         value={text}
-        placeholder={t('notePlaceholder')}
+        placeholder={t(props.kind === 'rent' ? 'notePlaceholderRent' : 'notePlaceholder')}
         onInput={(e) => {
           const v = (e.target as HTMLTextAreaElement).value;
           setText(v);

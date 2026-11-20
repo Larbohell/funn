@@ -16,6 +16,7 @@ import { isInCalendar } from '../lib/viewings';
 import { go } from './App';
 import { hasCoord, lookup } from '../lib/travel';
 import { minutesLabel, travelActive, useTravel } from '../ui/travel';
+import { useOffers } from '../ui/state';
 
 type TravelCell = ReturnType<typeof lookup>;
 import { OfferNudge } from './OfferNudge';
@@ -180,7 +181,7 @@ export function Homes(props: {
         <div class="bb-groups" role="tablist">
           {(['current', 'struck', 'gone'] as const).map((g) => (
             <button key={g} type="button" role="tab" aria-selected={group === g} onClick={() => setGroup(g)} disabled={g !== 'current' && counts[g] === 0}>
-              {t(g === 'current' ? 'current' : g === 'struck' ? 'struckOut' : 'gone')}
+              {t(g === 'current' ? 'current' : g === 'struck' ? 'struckOut' : kind === 'rent' ? 'goneRent' : 'gone')}
               <span class="bb-num">{counts[g]}</span>
             </button>
           ))}
@@ -401,7 +402,7 @@ function HomeRowImpl(props: RowProps) {
       <td class="bb-note-col">
         {editing === 'note' ? (
           <div class="bb-note-edit" onFocusOut={(e) => !(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node) && setEditing(null)}>
-            <NoteField autoFocus value={l.note} rows={3} onSave={(note) => act.setNote(ctx, note)} />
+            <NoteField autoFocus kind={l.kind} value={l.note} rows={3} onSave={(note) => act.setNote(ctx, note)} />
           </div>
         ) : (
           <button type="button" class="bb-cell-btn bb-note-cell" onClick={() => setEditing('note')}>
@@ -486,6 +487,7 @@ function HomeRowImpl(props: RowProps) {
 const firstRun = location.hash === '#welcome';
 
 function Empty({ kind }: { kind: ListingKind }) {
+  const offers = useOffers();
   return (
     <section class="bb-empty">
       <h2 class="bb-serif">{t(firstRun ? 'welcomeTitle' : 'emptyTitle')}</h2>
@@ -505,11 +507,14 @@ function Empty({ kind }: { kind: ListingKind }) {
           {t('goToFinnRent')}
         </a>
       </p>
-      <p class="bb-small bb-muted">
-        <button type="button" class="bb-link" onClick={() => go('money')}>
-          {t('setUpFinancing')}
-        </button>
-      </p>
+      {offers && offers.offers.length === 0 && (
+        <p class="bb-small bb-muted">
+          {t('setUpFinancingLead')}{' '}
+          <button type="button" class="bb-link" onClick={() => go('money')}>
+            {t('setUpFinancing')}
+          </button>
+        </p>
+      )}
       {firstRun && <p class="bb-small bb-muted bb-pin-tip">{t('pinTip')}</p>}
     </section>
   );

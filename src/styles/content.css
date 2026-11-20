@@ -422,7 +422,8 @@
   stroke-width: 2.25;
 }
 
-/* Over the borrowing limit: a pencil cross and a note in the margin. */
+/* Over what the user can buy for: a ceiling mark and a note in the margin.
+   Not a cross: the cross on this bar means "rule out". */
 .bb-card-limit {
   display: inline-flex;
   align-items: center;
@@ -435,9 +436,8 @@
 .bb-card-limit svg {
   width: 14px;
   height: 14px;
-  stroke-width: 2.5;
+  stroke-width: 2.25;
   color: var(--pen);
-  transform: rotate(-4deg);
 }
 
 .bb-card-note {

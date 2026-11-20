@@ -175,7 +175,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
         <table class="bb-cmp" style={{ '--cols': cols.length } as any}>
           <thead>
             <tr>
-              <th scope="col" class="bb-cmp-label" />
+              <td class="bb-cmp-label" />
               {cols.map((c) => (
                 <th scope="col" key={c.l.id} class="bb-cmp-head">
                   {finnImage(coverImage(c.l), 480) && (
@@ -229,7 +229,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
                       <div class="bb-cmp-plans">
                         {c.l.facts.floorPlans.map((p) => (
                           <button key={p.uri} type="button" class="bb-cmp-plan" title={t('tapToEnlarge')} onClick={() => setPlans({ id: c.l.id, open: p.uri })}>
-                            <FinnPhoto photo={p} width={480} sizes={`calc((100vw - 260px) / ${cols.length})`} />
+                            <FinnPhoto photo={p} width={480} sizes={`calc((100vw - 260px) / ${cols.length})`} alt={p.caption ? '' : t('floorPlans')} />
                             {p.caption && <span class="bb-cmp-plan-cap">{p.caption}</span>}
                           </button>
                         ))}

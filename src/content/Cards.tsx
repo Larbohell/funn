@@ -1,4 +1,4 @@
-import { CalendarCheck, CalendarPlus, Check, Eye, EyeOff, NotebookPen, Tag, TrendingDown, Undo2, X } from 'lucide-preact';
+import { ArrowUpToLine, CalendarCheck, CalendarPlus, Check, Eye, EyeOff, NotebookPen, Tag, TrendingDown, Undo2, X } from 'lucide-preact';
 import { createPortal } from 'preact/compat';
 import { finnTopInset } from './finnChrome';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -135,6 +135,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
               {pop.kind === 'note' && (
                 <NoteField
                   autoFocus
+                  kind={pop.slot.ctx.kind}
                   rows={5}
                   value={book.get(pop.slot.id)?.note ?? ''}
                   onSave={(note) => (book.has(pop.slot.id) || note) && act.setNote(pop.slot.ctx, note)}
@@ -217,6 +218,12 @@ function CardBar(props: {
   const firstLine = listing?.note.trim().split('\n')[0];
   const viewings = upcoming(facts.viewings);
   const anyInCalendar = !!listing && viewings.some((v) => isInCalendar(listing, v));
+  const budgetWhy = pick([`Over budsjettet ditt på ${kr(settings.budgetMonthly)} i måneden`, `Over your budget of ${kr(settings.budgetMonthly)} a month`]);
+  const limitWhy = mark?.kind !== 'limit' && mark?.kind !== 'equity'
+    ? ''
+    : mark.kind === 'limit'
+      ? pick([`Totalprisen er ${kr(roundUp(mark.over, 10_000))} over det inntekten og egenkapitalen din trolig holder til`, `The total price is ${kr(roundUp(mark.over, 10_000))} above what your income and equity likely stretch to`])
+      : pick([`Du trenger trolig ${kr(roundUp(mark.over, 10_000))} mer i egenkapital`, `You likely need ${kr(roundUp(mark.over, 10_000))} more in equity`]);
 
   return (
     <div class="bb-card" onClick={stop}>
@@ -224,13 +231,15 @@ function CardBar(props: {
         {listing && listing.tags.length > 0 && <TagMarks ids={listing.tags} tags={settings.tags} />}
         {props.relisted && <CardRelisted previous={props.relisted} kind={slot.ctx.kind} facts={slot.ctx.facts} />}
         {cost && !cost.incomplete && (settings.showCardCost || overBudget) && (
-          <span
-            class={`bb-card-cost${overBudget ? ' bb-card-cost--over' : ''}`}
-            title={overBudget ? pick([`Over budsjettet ditt på ${kr(settings.budgetMonthly)} i måneden`, `Over your budget of ${kr(settings.budgetMonthly)} a month`]) : t('monthlyCost')}
-          >
+          <span class={`bb-card-cost${overBudget ? ' bb-card-cost--over' : ''}`} title={overBudget ? budgetWhy : t('monthlyCost')}>
             ≈ <span class="bb-num">{kr(cost.monthly, { round: 100 })}</span>
             <span class="bb-muted">{t('perMonth')}</span>
-            {overBudget && <span class="bb-card-over bb-num">{pick([`+${amount(roundUp(mark.over))} over`, `+${amount(roundUp(mark.over))} over`])}</span>}
+            {overBudget && (
+              <span class="bb-card-over bb-num">
+                {pick([`${amount(roundUp(mark.over))} over budsjettet`, `${amount(roundUp(mark.over))} over budget`])}
+                <span class="bb-sr">. {budgetWhy}</span>
+              </span>
+            )}
           </span>
         )}
         {mark?.kind === 'drop' && (
@@ -246,16 +255,10 @@ function CardBar(props: {
           </span>
         )}
         {(mark?.kind === 'limit' || mark?.kind === 'equity') && (
-          <span
-            class="bb-card-limit"
-            title={
-              mark.kind === 'limit'
-                ? pick([`Totalprisen er ${kr(roundUp(mark.over, 10_000))} over det inntekten og egenkapitalen din trolig holder til`, `The total price is ${kr(roundUp(mark.over, 10_000))} above what your income and equity likely stretch to`])
-                : pick([`Du trenger trolig ${kr(roundUp(mark.over, 10_000))} mer i egenkapital`, `You likely need ${kr(roundUp(mark.over, 10_000))} more in equity`])
-            }
-          >
-            <X aria-hidden="true" />
-            {mark.kind === 'limit' ? pick(['Over lånegrensen', 'Over your borrowing limit']) : pick(['For lite egenkapital', 'Not enough equity'])}
+          <span class="bb-card-limit" title={limitWhy}>
+            <ArrowUpToLine aria-hidden="true" />
+            {mark.kind === 'limit' ? pick(['Over det du kan kjøpe for', 'More than you can buy for']) : pick(['For lite egenkapital', 'Not enough equity'])}
+            <span class="bb-sr">. {limitWhy}</span>
           </span>
         )}
         {firstLine && (

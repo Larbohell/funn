@@ -110,12 +110,12 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
         )}
         {step === 'extras' && (
           <Q q={pick(['Hva koster det å bo, utenom lånet?', 'What does living there cost, besides the loan?'])} note={explain('buyExtras')}>
-            <Input label={pick(['kr i måneden', 'kr a month'])} value={extras} set={setExtras} />
+            <Input label={pick(['kr i måneden', 'NOK a month'])} value={extras} set={setExtras} />
           </Q>
         )}
         {step === 'income' && (
           <Q q={pick(['Hva får du utbetalt i måneden?', 'What are you paid each month?'])} note={`${explain('income')} ${pick(['Du kan la det stå tomt.', 'You can leave it empty.'])}`}>
-            <Input label={pick(['kr etter skatt', 'kr after tax'])} value={income} set={setIncome} />
+            <Input label={pick(['kr etter skatt', 'NOK after tax'])} value={income} set={setIncome} />
           </Q>
         )}
         <div class="bb-guide-nav">

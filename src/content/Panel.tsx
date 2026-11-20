@@ -214,6 +214,35 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
           )}
         </section>
 
+        <section class="bb-p-sec">
+          <h3 class="bb-h">
+            <button
+              type="button"
+              class="bb-disclose"
+              aria-expanded={ledgerOpen}
+              aria-controls="bb-ledger"
+              onClick={() => saveSettings({ ledgerOpen: !settings.ledgerOpen })}
+              disabled={cost.incomplete && !needsOffer}
+            >
+              <ChevronRight aria-hidden="true" />
+              {t('howItAddsUp')}
+            </button>
+            {ledgerOpen && <small>{t('clickNumbers')}</small>}
+          </h3>
+          {ledgerOpen && (
+            <div id="bb-ledger">
+            <CostLedger
+              kind={ctx.kind}
+              facts={facts}
+              overrides={overrides}
+              settings={settings}
+              onOverride={(p) => act.setOverrides(ctx, p)}
+              onSettings={(p) => saveSettings(p)}
+            />
+            </div>
+          )}
+        </section>
+
         {ctx.kind === 'buy' && <CostNotes notes={ctx.facts.costNotes} />}
 
         <section class="bb-p-sec">
@@ -232,7 +261,7 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
 
         <section class="bb-p-sec">
           <h3 class="bb-h">{t('note')}</h3>
-          <NoteField value={listing?.note ?? ''} onSave={(note) => (listing || note) && act.setNote(ctx, note)} />
+          <NoteField kind={ctx.kind} value={listing?.note ?? ''} onSave={(note) => (listing || note) && act.setNote(ctx, note)} />
         </section>
 
         {(photos.length > 0 || plans.length > 0 || pinned.length > 0) && (
@@ -268,38 +297,9 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
           </section>
         )}
 
-        <section class="bb-p-sec">
-          <h3 class="bb-h">
-            <button
-              type="button"
-              class="bb-disclose"
-              aria-expanded={ledgerOpen}
-              aria-controls="bb-ledger"
-              onClick={() => saveSettings({ ledgerOpen: !settings.ledgerOpen })}
-              disabled={cost.incomplete && !needsOffer}
-            >
-              <ChevronRight aria-hidden="true" />
-              {t('howItAddsUp')}
-            </button>
-            {ledgerOpen && <small>{t('clickNumbers')}</small>}
-          </h3>
-          {ledgerOpen && (
-            <div id="bb-ledger">
-            <CostLedger
-              kind={ctx.kind}
-              facts={facts}
-              overrides={overrides}
-              settings={settings}
-              onOverride={(p) => act.setOverrides(ctx, p)}
-              onSettings={(p) => saveSettings(p)}
-            />
-            </div>
-          )}
-        </section>
-
         {(condition || prospectus) && (
           <section class="bb-p-sec bb-p-cond">
-            <h3 class="bb-h">{t('conditionSection')}</h3>
+            <h3 class="bb-h">{t(condition ? 'conditionSection' : 'prospectusRow')}</h3>
             {condition && <ConditionSummary c={condition} />}
             {prospectus && <ProspectusLink href={prospectus} />}
           </section>

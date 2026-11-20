@@ -29,7 +29,7 @@ export interface PhotoActions {
 const NO_PICKS: PhotoPicks = { pinned: [], hidden: [] };
 
 /** A Finn CDN image that shows its caption when the photo is gone. */
-export function FinnPhoto(props: { photo: Photo; width: 240 | 480 | 960 | 1280 | 1600; class?: string; sizes?: string; eager?: boolean }) {
+export function FinnPhoto(props: { photo: Photo; width: 240 | 480 | 960 | 1280 | 1600; class?: string; sizes?: string; eager?: boolean; alt?: string }) {
   const { photo, width } = props;
   const [broken, setBroken] = useState(false);
   const src = finnImage(photo.uri, width);
@@ -50,7 +50,7 @@ export function FinnPhoto(props: { photo: Photo; width: 240 | 480 | 960 | 1280 |
       sizes={props.sizes}
       width={photo.w}
       height={photo.h}
-      alt={photo.caption ?? ''}
+      alt={props.alt ?? photo.caption ?? ''}
       loading={props.eager ? 'eager' : 'lazy'}
       decoding="async"
       onError={() => setBroken(true)}
