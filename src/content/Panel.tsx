@@ -15,6 +15,8 @@ import { isInCalendar } from '../lib/viewings';
 import { NoteField, StrikeForm, TagPicker, Toast, type ToastState } from '../ui/components';
 import { CostLedger } from '../ui/CostLedger';
 import { useListing } from '../ui/state';
+import { useTravel } from '../ui/travel';
+import { TravelLines } from '../ui/TravelLines';
 
 const FIELD_LABEL: Record<ChangeEvent['field'], StringKey> = {
   askingPrice: 'askingPrice',
@@ -40,6 +42,8 @@ export function Panel({ ctx, settings }: { ctx: ListingContext; settings: Settin
   // Always sit below Finn's fixed top bar, never over its menus.
   const [top, setTop] = useState(() => finnTopInset());
   useEffect(() => watchTopInset(setTop), []);
+  // Travel time is opt-in; this stays quiet until the user turns it on.
+  const travel = useTravel(open ? [ctx.facts] : []);
   if (stored === null) return null;
 
   const listing: TrackedListing | undefined = stored;
@@ -161,6 +165,7 @@ export function Panel({ ctx, settings }: { ctx: ListingContext; settings: Settin
               )}
             </>
           )}
+          <TravelLines home={facts} travel={travel} class="bb-p-travel" />
           {viewing && (
             <div class="bb-viewing">
               <div>

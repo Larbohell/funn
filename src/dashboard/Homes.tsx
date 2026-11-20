@@ -14,10 +14,14 @@ import { Editable, NoteField, TagMarks, TagPicker, Toast, tagLabel, type ToastSt
 import { addedMessage, CalendarAction } from '../ui/CalendarAction';
 import { isInCalendar } from '../lib/viewings';
 import { go } from './App';
+import { hasCoord, lookup } from '../lib/travel';
+import { minutesLabel, travelActive, useTravel } from '../ui/travel';
+
+type TravelCell = ReturnType<typeof lookup>;
 import { OfferNudge } from './OfferNudge';
 
 type Group = 'current' | 'struck' | 'gone';
-type SortKey = 'added' | 'address' | 'price' | 'area' | 'ppsqm' | 'monthly' | 'viewing';
+type SortKey = 'added' | 'address' | 'price' | 'area' | 'ppsqm' | 'monthly' | 'viewing' | 'travel';
 
 interface Row {
   l: TrackedListing;
@@ -65,6 +69,8 @@ const SORTERS: Record<SortKey, (a: Row, b: Row) => number> = {
   ppsqm: (a, b) => (a.ppsqm ?? Infinity) - (b.ppsqm ?? Infinity),
   // Homes without a price have no real monthly cost; keep them at the end.
   monthly: (a, b) => (a.cost.incomplete ? Infinity : a.cost.monthly) - (b.cost.incomplete ? Infinity : b.cost.monthly) || 0,
+  // Sorted in Homes, where the travel times are known.
+  travel: () => 0,
   viewing: (a, b) => ((a.viewing ?? '9999') < (b.viewing ?? '9999') ? -1 : (a.viewing ?? '9999') > (b.viewing ?? '9999') ? 1 : 0),
 };
 
@@ -94,6 +100,17 @@ export function Homes(props: {
   const tagFilter = pickedTag && !usedTags.some((tg) => tg.id === pickedTag) ? null : pickedTag;
 
   const q = query.trim().toLowerCase();
+  // Travel time (opt-in). Asked for the homes on screen; sorting uses what is known.
+  const [travelHomes, setTravelHomes] = useState<TrackedListing['facts'][]>([]);
+  const travel = useTravel(travelHomes);
+  const tActive = travelActive(travel);
+  const travelOf = (l: TrackedListing): TravelCell | undefined =>
+    !tActive ? undefined : hasCoord(l.facts) ? lookup(l.facts, travel.state.places, travel.cache) : [];
+  const firstMin = (l: TrackedListing) => {
+    const m = travelOf(l)?.[0]?.min;
+    return typeof m === 'number' ? m : Infinity;
+  };
+  const sortKey: SortKey = sort.key === 'travel' && !tActive ? 'added' : sort.key;
   const rows = useMemo(
     () =>
       all
@@ -104,8 +121,8 @@ export function Homes(props: {
           const f = r.l.facts;
           return [f.address, f.title, f.city, f.localArea, r.l.note, r.l.rejected?.reason, r.l.id].some((s) => s?.toLowerCase().includes(q));
         })
-        .sort((a, b) => SORTERS[sort.key](a, b) * sort.dir),
-    [all, group, tagFilter, q, sort],
+        .sort((a, b) => (sortKey === 'travel' ? firstMin(a.l) - firstMin(b.l) || 0 : SORTERS[sortKey](a, b)) * sort.dir),
+    [all, group, tagFilter, q, sort, sortKey, sortKey === 'travel' ? travel?.cache : null],
   );
 
 
@@ -115,6 +132,9 @@ export function Homes(props: {
   useEffect(() => setLimit(ROW_BATCH), [kind, group, tagFilter, q, sort]);
   const more = useRef<HTMLDivElement>(null);
   const hasMore = rows.length > limit;
+  const visible = rows.slice(0, limit);
+  const visibleKey = visible.map((r) => r.l.id).join(',');
+  useEffect(() => setTravelHomes(visible.map((r) => r.l.facts)), [visibleKey]);
   useEffect(() => {
     if (!hasMore || !more.current) return;
     const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && setLimit((n) => n + ROW_BATCH * 2), { rootMargin: '1200px 0px' });
@@ -202,6 +222,7 @@ export function Homes(props: {
                 {header('area', t('colArea'), true)}
                 {header('ppsqm', t('colPerSqm'), true)}
                 {header('monthly', t('colMonthly'), true)}
+                {tActive && header('travel', t('travelCol'), true)}
                 <th scope="col">{t('colTags')}</th>
                 <th scope="col" class="bb-note-col">{t('colNote')}</th>
                 {header('viewing', t('colViewing'))}
@@ -211,8 +232,8 @@ export function Homes(props: {
               </tr>
             </thead>
             <tbody>
-              {rows.slice(0, limit).map((r) => (
-                <HomeRow key={r.l.id} row={r} settings={settings} selected={selected.includes(r.l.id)} onSelect={toggleSel} onToast={setToast} />
+              {visible.map((r) => (
+                <HomeRow key={r.l.id} row={r} travel={travelOf(r.l)} settings={settings} selected={selected.includes(r.l.id)} onSelect={toggleSel} onToast={setToast} />
               ))}
             </tbody>
           </table>
@@ -245,6 +266,8 @@ export function Homes(props: {
 
 interface RowProps {
   row: Row;
+  /** Travel time per saved place; undefined when travel time is off. */
+  travel?: TravelCell;
   settings: Settings;
   selected: boolean;
   onSelect: (id: string) => void;
@@ -258,7 +281,7 @@ interface RowProps {
 class HomeRow extends Component<RowProps> {
   override shouldComponentUpdate(b: RowProps) {
     const a = this.props;
-    return !(a.row.l === b.row.l && a.row.group === b.row.group && a.settings === b.settings && a.selected === b.selected && a.onSelect === b.onSelect && a.onToast === b.onToast);
+    return !(travelSig(a.travel) === travelSig(b.travel) && a.row.l === b.row.l && a.row.group === b.row.group && a.settings === b.settings && a.selected === b.selected && a.onSelect === b.onSelect && a.onToast === b.onToast);
   }
   override render() {
     return <HomeRowImpl {...this.props} />;
@@ -343,6 +366,20 @@ function HomeRowImpl(props: RowProps) {
       <td class="bb-num-col">{f.area != null ? sqm(f.area) : '–'}</td>
       <td class="bb-num-col">{row.ppsqm != null ? amount(row.ppsqm, 0) : '–'}</td>
       <td class="bb-num-col bb-monthly">{cost.incomplete ? '–' : amount(Math.round(cost.monthly / 10) * 10)}</td>
+      {props.travel && (
+        <td class="bb-num-col bb-travel-col">
+          {props.travel.length === 0 && <span class="bb-muted">–</span>}
+          {props.travel.map(({ place, min }) => {
+            const name = place.label || place.address;
+            return (
+              <span key={place.id} class="bb-travel-cell" title={min === null ? t('travelNoRoute', { place: name }) : min === undefined ? t('travelWorking') : t('travelTo', { min: minutesLabel(min), place: name })}>
+                <span class={min == null ? 'bb-muted' : undefined}>{typeof min === 'number' ? minutesLabel(min) : min === null ? '–' : '…'}</span>
+                {props.travel!.length > 1 && <small>{name}</small>}
+              </span>
+            );
+          })}
+        </td>
+      )}
       <td ref={tagCell} class="bb-tags-col">
         <button type="button" class="bb-cell-btn" onClick={() => setEditing(editing === 'tags' ? null : 'tags')} aria-expanded={editing === 'tags'}>
           {l.tags.length ? <TagMarks ids={l.tags} tags={settings.tags} /> : <span class="bb-placeholder">{t('addTag')}</span>}
@@ -464,4 +501,8 @@ function Empty({ kind }: { kind: ListingKind }) {
       {firstRun && <p class="bb-small bb-muted bb-pin-tip">{t('pinTip')}</p>}
     </section>
   );
+}
+
+function travelSig(t: TravelCell | undefined): string {
+  return t ? t.map((x) => `${x.place.id}:${x.place.label}:${x.min}`).join('|') : '';
 }

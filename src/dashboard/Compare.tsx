@@ -12,6 +12,8 @@ import { ctxOf } from '../ui/actions';
 import { CalendarAction } from '../ui/CalendarAction';
 import { isInCalendar } from '../lib/viewings';
 import { go } from './App';
+import { hasCoord, lookup } from '../lib/travel';
+import { minutesLabel, travelActive, useTravel } from '../ui/travel';
 import { OfferNudge } from './OfferNudge';
 
 interface Col {
@@ -37,6 +39,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
     .filter((l): l is TrackedListing => !!l)
     .slice(0, 5)
     .map((l) => ({ l, cost: monthlyCost(l.kind, l.facts, l.overrides, settings) }));
+  const travel = useTravel(cols.map((c) => c.l.facts));
 
   if (cols.length < 2) {
     return (
@@ -90,6 +93,24 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
         { label: t('ownership'), value: () => undefined, show: (c) => c.l.facts.ownershipType ?? '–', group: 'home' },
         { label: t('energy'), value: () => undefined, show: (c) => c.l.facts.energyLabel ?? '–', group: 'home' },
       ];
+
+  // Travel time (opt-in) leads the home group: one row per saved place.
+  if (travelActive(travel)) {
+    const minFor = (c: Col, i: number) => (hasCoord(c.l.facts) ? lookup(c.l.facts, travel.state.places, travel.cache)[i]?.min : null);
+    const at = rows.findIndex((r) => r.group === 'home');
+    travel.state.places.forEach((place, i) => {
+      rows.splice(at + i, 0, {
+        label: t('travelRow', { place: place.label || place.address }),
+        value: (c) => minFor(c, i) ?? undefined,
+        show: (c) => {
+          const m = minFor(c, i);
+          return typeof m === 'number' ? minutesLabel(m) : m === undefined ? '…' : '–';
+        },
+        better: 'low',
+        group: 'home',
+      });
+    });
+  }
 
   const best = (r: RowDef): number | undefined => {
     if (!r.better) return undefined;

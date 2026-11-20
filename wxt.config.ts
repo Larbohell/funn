@@ -18,12 +18,14 @@ export default defineConfig({
     default_locale: 'en',
     permissions: ['storage', 'alarms'],
     host_permissions: ['https://www.finn.no/*'],
-    // Tighter than the MV3 default: no plugins, images only from Finn's CDN,
-    // network only to finn.no. Nothing is loaded from anywhere else.
+    // Tighter than the MV3 default: no plugins, images only from Finn's CDN
+    // and Kartverket's map tiles (the map in the book), network only to
+    // finn.no and Entur (travel time, off until the user turns it on).
+    // Nothing is loaded from anywhere else.
     content_security_policy: {
       extension_pages:
         "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; " +
-        "img-src 'self' data: https://images.finncdn.no; connect-src 'self' https://www.finn.no; style-src 'self'",
+        "img-src 'self' data: https://images.finncdn.no https://cache.kartverket.no; connect-src 'self' https://www.finn.no https://api.entur.io; style-src 'self'",
     },
     action: {
       default_title: BRAND.name,
@@ -34,7 +36,9 @@ export default defineConfig({
             gecko: {
               id: BRAND.geckoId,
               strict_min_version: '128.0',
-              data_collection_permissions: { required: ['none'] },
+              // Travel time sends home and place positions to Entur, only after the
+              // user turns it on; Firefox then asks for this consent too.
+              data_collection_permissions: { required: ['none'], optional: ['locationInfo'] },
             },
           },
         }

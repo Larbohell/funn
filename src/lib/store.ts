@@ -15,6 +15,7 @@ import { migrateLegacyLoan } from './finance';
 import { ALL_STRINGS, resolveLocale } from './i18n';
 import { mergeFacts } from './tracking';
 import { sanitizeFacts, sanitizeListing, sanitizeOffers, sanitizeSettings } from './sanitize';
+import { sanitizeTravel, type TravelState } from './travel';
 import type { ListingFacts, ListingKind, OffersState, Settings, TrackedListing } from './types';
 
 export const SCHEMA_VERSION = 1;
@@ -198,10 +199,12 @@ export interface ExportFile {
   settings: Settings;
   offers: OffersState;
   listings: TrackedListing[];
+  /** Travel time on/off and saved places (not the cached times). */
+  travel?: TravelState;
 }
 
 export async function exportAll(appName: string): Promise<ExportFile> {
-  const [settings, offers, listings] = await Promise.all([getSettings(), getOffers(), getListings()]);
+  const [settings, offers, listings, stored] = await Promise.all([getSettings(), getOffers(), getListings(), area().get('travel')]);
   return {
     app: appName,
     schemaVersion: SCHEMA_VERSION,
@@ -209,6 +212,7 @@ export async function exportAll(appName: string): Promise<ExportFile> {
     settings,
     offers,
     listings: [...listings.values()],
+    ...(stored.travel ? { travel: sanitizeTravel(stored.travel) } : {}),
   };
 }
 
@@ -234,6 +238,12 @@ export async function importAll(file: unknown): Promise<number> {
   const m = migrateLegacyLoan(raw, offers, estimateLabel(raw));
   if (f.settings) batch.settings = sanitizeSettings(f.settings);
   if (f.offers || m) batch.offers = sanitizeOffers(m?.offers ?? offers);
+  // Saved places come along, but a file never turns travel time on: sending
+  // anything to Entur needs the user's own click in this browser.
+  if (f.travel) {
+    const current = sanitizeTravel((await area().get('travel')).travel);
+    batch.travel = { ...sanitizeTravel(f.travel), enabled: current.enabled };
+  }
   batch.schemaVersion = SCHEMA_VERSION;
   await area().set(batch);
   return n;

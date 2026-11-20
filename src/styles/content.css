@@ -535,3 +535,7 @@
     box-shadow: var(--shadow);
   }
 }
+
+.bb-p-travel {
+  margin-top: 8px;
+}

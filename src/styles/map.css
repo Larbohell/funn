@@ -1,0 +1,526 @@
+/* ---------- Map (book) ---------- */
+
+.bb-mapview {
+  --pt-ring: var(--paper);
+}
+
+.bb-map-wrap {
+  position: relative;
+}
+
+.bb-map-frame {
+  position: relative;
+  border-top: 1px solid var(--rule-strong);
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.bb-map {
+  position: relative;
+  height: min(64vh, 620px);
+  min-height: 340px;
+  overflow: hidden;
+  background: var(--paper-2);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+
+.bb-map:active {
+  cursor: grabbing;
+}
+
+.bb-map:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.bb-map-tiles img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 256px;
+  height: 256px;
+  max-width: none;
+  opacity: 0;
+  transition: opacity 0.25s var(--ease);
+  /* Grey map on warm paper: multiply lets the paper tint the map. */
+  mix-blend-mode: multiply;
+  /* Paler than Kartverket's grey so the homes stand out. */
+  filter: contrast(0.62) brightness(1.14);
+  pointer-events: none;
+}
+
+.bb-map-tiles img.is-loaded {
+  opacity: 1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root.bb-page .bb-map-tiles img {
+    mix-blend-mode: normal;
+    filter: invert(1) brightness(0.7) contrast(0.7);
+  }
+  :root.bb-page .bb-map-tiles img.is-loaded {
+    opacity: 0.85;
+  }
+}
+
+.bb-map-pt,
+.bb-map-pop {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+
+.bb-map-pop {
+  z-index: 3;
+}
+
+/* A home: an ink dot, coloured like its first tag. */
+.bb-map-dot {
+  --dot: var(--ink-2);
+  position: absolute;
+  left: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--dot);
+  border: 2px solid var(--pt-ring);
+  box-shadow: 0 0 0 1px rgba(31, 42, 46, 0.35), 0 1px 3px rgba(31, 42, 46, 0.25);
+  cursor: pointer;
+  transition: transform 0.15s var(--ease);
+}
+
+.bb-map-dot:hover,
+.bb-map-dot:focus-visible {
+  transform: scale(1.25);
+  outline: none;
+}
+
+.bb-map-dot:focus-visible {
+  box-shadow: 0 0 0 1px rgba(31, 42, 46, 0.35), 0 0 0 4px var(--accent);
+}
+
+.bb-map-dot[aria-pressed='true'] {
+  transform: scale(1.4);
+  box-shadow: 0 0 0 1px var(--ink), 0 2px 6px rgba(31, 42, 46, 0.35);
+}
+
+.bb-map-dot[data-color='green'], .bb-map-key-dot[data-color='green'] { --dot: var(--dot-green); }
+.bb-map-dot[data-color='yellow'], .bb-map-key-dot[data-color='yellow'] { --dot: var(--dot-yellow); }
+.bb-map-dot[data-color='blue'], .bb-map-key-dot[data-color='blue'] { --dot: var(--dot-blue); }
+.bb-map-dot[data-color='pink'], .bb-map-key-dot[data-color='pink'] { --dot: var(--dot-pink); }
+.bb-map-dot[data-color='orange'], .bb-map-key-dot[data-color='orange'] { --dot: var(--dot-orange); }
+.bb-map-dot[data-color='grey'], .bb-map-key-dot[data-color='grey'] { --dot: var(--dot-grey); }
+
+/* Ruled out: hollow, crossed by the red pen. */
+.bb-map-dot[data-struck='true'],
+.bb-map-key-dot[data-struck='true'] {
+  background: var(--paper);
+  opacity: 0.85;
+}
+
+.bb-map-dot[data-struck='true']::after,
+.bb-map-key-dot[data-struck='true']::after {
+  content: '';
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--pen);
+  transform: rotate(-35deg);
+}
+
+/* A saved place: a small ink square with its name. */
+.bb-map-place {
+  position: absolute;
+  left: -6px;
+  top: -6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.bb-map-place-sq {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background: var(--ink);
+  border: 2px solid var(--paper);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.bb-map-place-label {
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  text-shadow: 0 0 3px var(--paper), 0 0 3px var(--paper), 0 0 6px var(--paper);
+}
+
+/* The card above an opened home (below it near the top edge). */
+.bb-map-pop[data-below] .bb-map-card {
+  bottom: auto;
+  top: 16px;
+}
+
+.bb-map-pop[data-below] .bb-map-card::after {
+  bottom: auto;
+  top: -6px;
+  transform: rotate(225deg);
+}
+
+.bb-map-card {
+  position: absolute;
+  left: 0;
+  bottom: 16px;
+  transform: translateX(calc(-50% + var(--shift, 0px)));
+  width: 268px;
+  padding: 12px 36px 12px 14px;
+  background: var(--paper);
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  box-shadow: var(--shadow);
+  cursor: auto;
+  user-select: text;
+}
+
+.bb-map-card::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - var(--shift, 0px));
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  background: var(--paper);
+  border-right: 1px solid var(--rule-strong);
+  border-bottom: 1px solid var(--rule-strong);
+  transform: rotate(45deg);
+}
+
+.bb-map-card-x {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+}
+
+.bb-map-card-addr {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.bb-map-card-addr:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.bb-map-card-addr svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  color: var(--ink-3);
+}
+
+.bb-map-card .bb-home-place {
+  margin: 2px 0 0;
+}
+
+.bb-map-card-cost {
+  margin: 8px 0 6px;
+}
+
+.bb-map-card-cost .bb-serif {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.bb-map-card .bb-travel {
+  margin-top: 8px;
+}
+
+/* Zoom buttons: a stack in the top corner. */
+.bb-map-zoom {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  z-index: 4;
+}
+
+.bb-map-zoom .bb-icon-btn {
+  border-radius: 0;
+}
+
+.bb-map-zoom .bb-icon-btn + .bb-icon-btn {
+  border-top: 1px solid var(--rule);
+}
+
+.bb-map-zoom .bb-icon-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.bb-map-credit {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+  padding: 2px 8px;
+  font-size: 11px;
+  background: color-mix(in srgb, var(--paper) 82%, transparent);
+  z-index: 4;
+}
+
+.bb-map-credit a {
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+.bb-map-credit a:hover {
+  text-decoration: underline;
+}
+
+.bb-map-empty {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  padding: 10px 16px;
+  background: var(--paper);
+  border: 1px solid var(--rule-strong);
+  color: var(--ink-2);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.bb-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+  margin: 10px 0 0;
+}
+
+.bb-map-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.bb-map-keys li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.bb-map-key-dot {
+  --dot: var(--ink-2);
+  position: relative;
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--dot);
+  box-shadow: 0 0 0 1px rgba(31, 42, 46, 0.3);
+}
+
+.bb-map-keys .bb-map-place-sq {
+  width: 11px;
+  height: 11px;
+  border-width: 2px;
+}
+
+.bb-map-unplaced {
+  margin: 6px 0 0;
+}
+
+/* ---------- Travel time setup ---------- */
+
+.bb-travel-setup {
+  max-width: 760px;
+  margin-top: 44px;
+}
+
+.bb-travel-setup h2 {
+  font-size: 21px;
+  margin: 0 0 6px;
+}
+
+.bb-travel-setup > p {
+  max-width: 64ch;
+  margin: 0 0 10px;
+}
+
+.bb-travel-privacy {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.bb-places {
+  list-style: none;
+  margin: 14px 0 16px;
+  padding: 0;
+}
+
+.bb-place {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 18px;
+  padding: 12px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.bb-place:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.bb-place-pin {
+  flex: none;
+  align-self: center;
+  width: 12px;
+  height: 12px;
+  background: var(--ink);
+  border: 2px solid var(--paper);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.bb-place-pin--new {
+  background: transparent;
+  box-shadow: 0 0 0 1px var(--rule-strong);
+}
+
+.bb-place-name {
+  width: 150px;
+}
+
+.bb-place-name input {
+  border: 0;
+  border-bottom: 1px solid var(--rule-strong);
+  background: transparent;
+  padding: 6px 0;
+  outline: none;
+}
+
+.bb-place-name input:focus {
+  border-bottom-color: var(--accent);
+  box-shadow: 0 1px 0 var(--accent);
+}
+
+.bb-place-addr {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 200px;
+  padding-bottom: 6px;
+}
+
+.bb-field-label {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.bb-place-addr .bb-link {
+  text-align: left;
+  color: var(--ink);
+  text-decoration-color: var(--rule-strong);
+}
+
+.bb-place-x {
+  margin-left: auto;
+  align-self: center;
+}
+
+.bb-place-search {
+  position: relative;
+  flex: 1;
+  min-width: 260px;
+}
+
+.bb-place-search .bb-field {
+  width: 100%;
+}
+
+.bb-place-search .bb-search {
+  min-width: 0;
+}
+
+.bb-place-hits {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  z-index: 10;
+  margin: 4px 0 0;
+  padding: 4px 0;
+  list-style: none;
+  background: var(--paper);
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  box-shadow: var(--shadow);
+}
+
+.bb-place-hits li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+
+.bb-place-hits li[aria-selected='true'] {
+  background: var(--paper-2);
+}
+
+.bb-place-hits svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--ink-3);
+}
+
+.bb-place-status {
+  min-height: 1.2em;
+  margin: 4px 0 0;
+}
+
+/* ---------- Travel column in Homes ---------- */
+
+.bb-travel-cell {
+  display: block;
+  white-space: nowrap;
+}
+
+.bb-travel-cell small {
+  margin-left: 5px;
+  font-size: 11.5px;
+  color: var(--ink-3);
+}

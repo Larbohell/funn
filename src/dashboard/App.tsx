@@ -7,13 +7,14 @@ import { useAllListings, useSettings } from '../ui/state';
 import { Changes } from './Changes';
 import { Compare } from './Compare';
 import { Homes } from './Homes';
+import { MapView } from './MapView';
 import { Money } from './Money';
 import { SettingsView } from './SettingsView';
 import { Viewings } from './Viewings';
 
 const FINN_ORIGIN = 'https://www.finn.no/*';
 
-export type View = 'homes' | 'compare' | 'viewings' | 'money' | 'settings';
+export type View = 'homes' | 'map' | 'compare' | 'viewings' | 'money' | 'settings';
 
 interface Route {
   view: View;
@@ -24,7 +25,7 @@ function parseHash(): Route {
   const h = location.hash.replace(/^#/, '');
   const [view, rest] = h.split('=');
   if (view === 'compare') return { view, ids: (rest ?? '').split(',').filter((x) => /^\d+$/.test(x)) };
-  if (view === 'money' || view === 'settings' || view === 'viewings') return { view, ids: [] };
+  if (view === 'money' || view === 'settings' || view === 'viewings' || view === 'map') return { view, ids: [] };
   // Older links and bookmarks: loan offers now live under Money.
   if (view === 'offers') return { view: 'money', ids: [] };
   return { view: 'homes', ids: [] };
@@ -78,6 +79,7 @@ export function App() {
 
   const nav: [View, string][] = [
     ['homes', t('homes')],
+    ['map', t('map')],
     ['compare', t('compare')],
     ['viewings', t('viewings')],
     ['money', t('money')],
@@ -117,7 +119,7 @@ export function App() {
           </div>
         )}
         {route.view === 'homes' && <Changes book={book} settings={settings} />}
-        {route.view === 'homes' && book.size > 0 && (
+        {(route.view === 'homes' || route.view === 'map') && book.size > 0 && (
           <div class="bb-kind" role="tablist" aria-label={`${t('buy')} / ${t('rent')}`}>
             {(['buy', 'rent'] as const).map((k) => (
               <button
@@ -137,6 +139,7 @@ export function App() {
           </div>
         )}
         {route.view === 'homes' && <Homes book={book} settings={settings} kind={kind} selected={selected} setSelected={setSelected} />}
+        {route.view === 'map' && <MapView book={book} settings={settings} kind={kind} />}
         {route.view === 'compare' && (
           <Compare book={book} settings={settings} ids={route.ids.length ? route.ids : selected} kind={kind} />
         )}

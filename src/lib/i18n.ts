@@ -305,8 +305,8 @@ const STRINGS = {
   clearConfirm: ['Slette alle boliger, notater og innstillinger? Dette kan ikke angres.', 'Delete all homes, notes and settings? This cannot be undone.'],
   about: ['Om {app}', 'About {app}'],
   aboutBody: [
-    '{app} er ikke tilknyttet FINN.no. Utvidelsen leser boligannonsene du ser på, og lagrer notatene dine lokalt. Ingenting sendes til noen server.',
-    '{app} is not affiliated with FINN.no. The extension reads the listings you look at and keeps your notes locally. Nothing is sent to any server.',
+    '{app} er ikke tilknyttet FINN.no. Utvidelsen leser boligannonsene du ser på, og lagrer notatene dine lokalt. Ingenting sendes til noen server, med mindre du slår på reisetid, som spør Entur.',
+    '{app} is not affiliated with FINN.no. The extension reads the listings you look at and keeps your notes locally. Nothing is sent to any server unless you turn on travel time, which asks Entur.',
   ],
 
   // Added with the v1 UI
@@ -392,6 +392,58 @@ const STRINGS = {
   groupHome: ['Boligen', 'The home'],
   groupYours: ['Ditt', 'Yours'],
   cheapestOffer: ['Billigst over lånetiden', 'Cheapest over the loan'],
+  // Map
+  mapLabel: ['Kart over boligene i boken', 'Map of the homes in your book'],
+  mapHelp: ['Dra for å flytte kartet, rull eller bruk + og − for å zoome.', 'Drag to move the map; scroll or use + and − to zoom.'],
+  mapZoomIn: ['Zoom inn', 'Zoom in'],
+  mapZoomOut: ['Zoom ut', 'Zoom out'],
+  mapFit: ['Vis alle boligene', 'Show all homes'],
+  mapShowRuledOut: ['Vis boliger du har valgt bort', 'Show homes you ruled out'],
+  mapUntagged: ['Uten merkelapp', 'No tag'],
+  mapYourPlace: ['Steder du har lagt inn', 'Places you added'],
+  mapEmpty: ['Ingen boliger å vise på kartet ennå.', 'No homes to show on the map yet.'],
+  mapNoPositionOne: ['Én bolig mangler posisjon. Åpne den på Finn, så plasserer {app} den.', 'One home has no position yet. Open it on Finn and {app} will place it.'],
+  mapNoPosition: ['{n} boliger mangler posisjon. Åpne dem på Finn, så plasserer {app} dem.', '{n} homes have no position yet. Open them on Finn and {app} will place them.'],
+  mapCloseCard: ['Lukk', 'Close'],
+
+  // Travel time (Entur)
+  travelTitle: ['Reisetid med kollektivtransport', 'Travel time by public transport'],
+  travelOffBody: [
+    'Velg ett eller to steder du reiser til ofte, som jobben eller barnehagen. Da viser {app} hvor lang tid reisen tar fra hver bolig.',
+    'Pick one or two places you travel to often, like work or kindergarten. {app} then shows how long the journey takes from each home.',
+  ],
+  travelPrivacy: [
+    'Slår du på reisetid, sender {app} posisjonen til boligene og stedene dine, og adressene du søker etter, til Entur, som regner ut reisene. Notater, merkelapper og økonomi blir i denne nettleseren.',
+    'If you turn on travel time, {app} sends the location of your homes and places, and the addresses you search for, to Entur, which works out the journeys. Notes, tags and finances stay in this browser.',
+  ],
+  travelPrivacyOn: [
+    'Mens reisetid er på, sender {app} posisjonen til boligene og stedene dine, og adressene du søker etter, til Entur, som regner ut reisene. Notater, merkelapper og økonomi blir i denne nettleseren.',
+    'While travel time is on, {app} sends the location of your homes and places, and the addresses you search for, to Entur, which works out the journeys. Notes, tags and finances stay in this browser.',
+  ],
+  travelTurnOn: ['Slå på reisetid', 'Turn on travel time'],
+  travelTurnOff: ['Slå av reisetid', 'Turn off travel time'],
+  travelOffNote: ['Når reisetid er av, sender {app} ingenting til Entur.', 'While travel time is off, {app} sends nothing to Entur.'],
+  travelWhen: [
+    'Tidene er den raskeste reisen med fremme kl. 08.00 en vanlig hverdag, slik Entur regner den.',
+    'Times are the fastest journey arriving by 08:00 on an ordinary weekday, as Entur works it out.',
+  ],
+  travelPlaceName: ['Navn', 'Name'],
+  travelPlaceNamePh: ['jobb', 'work'],
+  travelPlaceNamePh2: ['barnehagen', 'kindergarten'],
+  travelPlaceAddress: ['Adresse', 'Address'],
+  travelPlaceAddressPh: ['Søk etter adresse eller sted', 'Search for an address or place'],
+  travelChangeAddress: ['Endre adresse', 'Change address'],
+  travelAddPlace: ['Legg til et sted', 'Add a place'],
+  travelRemovePlace: ['Fjern {place}', 'Remove {place}'],
+  travelNoResults: ['Entur fant ingen adresse som passer.', 'Entur found no matching address.'],
+  travelSearchFailed: ['Fikk ikke kontakt med Entur. Prøv igjen om litt.', 'Couldn’t reach Entur. Try again in a moment.'],
+  travelTo: ['{min} til {place}', '{min} to {place}'],
+  travelNoRoute: ['Entur fant ingen reise til {place}', 'Entur found no journey to {place}'],
+  travelWorking: ['Entur regner ut reisen …', 'Entur is working out the journey…'],
+  travelCol: ['Reisetid', 'Travel time'],
+  travelRow: ['Reise til {place}', 'Travel to {place}'],
+  travelSetUpHint: ['Legg inn jobben eller et annet sted under Kart, så viser {app} reisetiden.', 'Add work or another place under Map and {app} shows the travel time.'],
+  hoursShort: ['t', 'h'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type StringKey = keyof typeof STRINGS;

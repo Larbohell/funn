@@ -7,7 +7,7 @@ A private notebook for house hunting on finn.no. Works for homes for sale and ho
 - **Monthly cost**: for buying, the annuity loan from your equity, rate, term and fees, plus shared costs, municipal fees and property tax, and other running costs, with the interest deduction and the 10 % equity rule. For renting, rent plus running costs, and the deposit and first month when you move in. Click any number to replace it with your own.
 - **The book** (click the toolbar icon): every home you follow in a sortable, searchable table with inline editing, side-by-side comparison of 2 to 5 homes, and a loan offer comparison with effective rate and total cost of credit.
 
-Everything is stored in `browser.storage.local`. Nothing is sent anywhere; the extension only reads finn.no pages for homes you follow, one at a time. Permissions: `storage`, `alarms`, and access to `https://www.finn.no/*`.
+Everything is stored in `browser.storage.local`. The extension reads finn.no pages for homes you follow, one at a time. The map in the book loads Kartverket's tiles (`cache.kartverket.no`). Travel time is opt-in: only after the user turns it on are home and place coordinates (and typed address searches) sent to Entur (`api.entur.io`); see `src/lib/travel.ts` and PRIVACY.md. Permissions: `storage`, `alarms`, and access to `https://www.finn.no/*`.
 
 The product name lives in `src/brand.ts` (plus `public/_locales/*/messages.json` for store text).
 

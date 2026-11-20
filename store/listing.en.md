@@ -19,6 +19,9 @@ For buying: the loan from your own equity, rate, term and fees, plus shared cost
 THE BOOK
 Click the toolbar icon to see every home you follow in one table you can sort, search and edit. Put 2 to 5 homes side by side with the best value in each row marked. Enter the offers from your banks and see the effective rate and what each loan really costs.
 
+MAP AND TRAVEL TIME
+See the homes you follow on Kartverket's map, in the colour of their tags. If you like, turn on travel time: add work or kindergarten, and Boligbok shows how long the journey by public transport takes from each home, worked out by Entur.
+
 KEEPS TRACK FOR YOU
 In the background, Boligbok re-checks the homes you follow and tells you when the price or shared costs change, or when a home is sold or rented out.
 

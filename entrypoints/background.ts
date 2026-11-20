@@ -2,6 +2,7 @@ import { browser } from 'wxt/browser';
 import { ALARM, ALARM_PERIOD_MIN, recheckRound, unseenChanges } from '../src/lib/recheck';
 import type { TrackedListing } from '../src/lib/types';
 import { getListings, getSeenAt, getSettings, migrateStoredLoan, recordFacts, setLastRecheck, subscribe } from '../src/lib/store';
+import { travelTimes } from '../src/lib/travelJob';
 
 /** Opens the book (dashboard), reusing a tab that already shows it. */
 async function openDashboard(hash = '') {
@@ -100,6 +101,8 @@ export default defineBackground(() => {
       lastForced = Date.now();
       return recheck(true).then(() => true);
     }
+    // Travel time (opt-in): only coordinates come in, checked in travelTimes.
+    if (m.type === 'travel-times') return travelTimes((m as { points?: unknown }).points).then(() => true);
     if (import.meta.env.MODE === 'e2e' && m.type === 'e2e-badge') return browser.action.getBadgeText({});
     return undefined;
   });

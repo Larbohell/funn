@@ -23,9 +23,10 @@ Everything needed to publish Boligbok on the Chrome Web Store and Firefox Add-on
 - `alarms`: schedules a background re-check of followed listings every 12 hours to spot price changes and sold homes.
 - Host `https://www.finn.no/*`: shows the notebook panel and card controls on finn.no real estate pages, and re-reads the user's followed listings for changes. No other sites.
 - Remote code: none. All code ships in the package.
+- No other permissions. The map loads image tiles from `cache.kartverket.no` and opt-in travel time calls `api.entur.io`; both are public, CORS-enabled services, so they need no host permission, only the CSP entries in `wxt.config.ts`.
 
-**Data usage (Chrome):** No user data is collected or transmitted. Tick none of the data types; certify that data is not sold, not used for unrelated purposes and not used for creditworthiness.
+**Data usage (Chrome):** Tick **Location** only. Explain: "Only if the user turns on travel time: the coordinates of homes they follow and of up to two places they save (e.g. work), and the address text they search for, are sent to Entur's public journey planner (api.entur.io) to work out travel time by public transport. Nothing is sent to the developer." No other data types. Certify that data is not sold, not used for unrelated purposes and not used for creditworthiness.
 
-**AMO data collection:** declared in the manifest as `data_collection_permissions: { required: ['none'] }`.
+**AMO data collection:** declared in the manifest as `data_collection_permissions: { required: ['none'], optional: ['locationInfo'] }`. Firefox asks for `locationInfo` when the user turns on travel time in the book, and it is released when they turn it off.
 
-**Test notes for reviewers:** No account needed. Open https://www.finn.no/realestate/homes/search.html, open any listing: the panel appears on the right. Click the toolbar icon to open the book.
+**Test notes for reviewers:** No account needed. Open https://www.finn.no/realestate/homes/search.html, open any listing: the panel appears on the right. Click the toolbar icon to open the book. The Map tab shows followed homes on Kartverket's map; travel time (Entur) is off until you press "Turn on travel time" there.

@@ -19,6 +19,9 @@ For kjøp: lånet ut fra egenkapital, rente, nedbetalingstid og gebyrer, pluss f
 BOKEN
 Klikk på ikonet i verktøylinjen for å se alle boligene du følger i én tabell du kan sortere, søke i og redigere. Sett 2 til 5 boliger side om side, med beste verdi i hver rad markert. Legg inn tilbudene fra bankene og se effektiv rente og hva hvert lån egentlig koster.
 
+KART OG REISETID
+Se boligene du følger på kartet fra Kartverket, i fargen til merkelappene. Vil du, kan du slå på reisetid: legg inn jobben eller barnehagen, så viser Boligbok hvor lang tid reisen med kollektivtransport tar fra hver bolig, regnet ut av Entur.
+
 FØLGER MED FOR DEG
 I bakgrunnen sjekker Boligbok boligene du følger, og sier fra når prisen eller felleskostnadene endres, eller når en bolig er solgt eller utleid.
 

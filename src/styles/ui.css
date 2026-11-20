@@ -782,3 +782,35 @@
   grid-column: 1 / -1;
   margin-top: 0;
 }
+
+/* ---------- Travel time lines ("34 min til jobb") ---------- */
+
+.bb-travel {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.bb-travel li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bb-travel li + li {
+  margin-top: 2px;
+}
+
+.bb-travel svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--ink-3);
+}
+
+.bb-travel .is-pending,
+.bb-travel .is-none {
+  color: var(--ink-3);
+}
