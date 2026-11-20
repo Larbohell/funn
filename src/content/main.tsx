@@ -353,11 +353,13 @@ export function start(ctx: ContentScriptContext) {
       // The app itself has no visible root; cards and popovers are portals.
       const appRoot = document.createElement('div');
       render(<SearchApp overlay={mount} kind={page.kind} />, appRoot);
+      window.addEventListener('keydown', fromPage, true);
       window.addEventListener('keydown', fromPage);
       current = {
         key,
         host,
         teardown: () => {
+          window.removeEventListener('keydown', fromPage, true);
           window.removeEventListener('keydown', fromPage);
           render(null, appRoot);
           host.remove();

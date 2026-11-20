@@ -336,12 +336,27 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
     const jk = p.settings.skimKeys === 'jk';
     const step = jk ? (key === 'j' ? 1 : key === 'k' ? -1 : 0) : !e.shiftKey && !ownsArrows(e) ? (key === 'ArrowDown' ? 1 : key === 'ArrowUp' ? -1 : 0) : 0;
     if (step) return (take(), release(e), move(step));
-    // Left and right step through the photos of the card the keys are on
-    // (an arrow with focus handles its own, see CardPhotos).
-    if ((key === 'ArrowLeft' || key === 'ArrowRight') && !e.shiftKey && !e.defaultPrevented && f) {
-      if (!p.slots.some((s) => s.id === f)) return;
+    // Left and right step through the photos of the card the keys are on,
+    // else the one under the pointer, else the first on screen; never the
+    // page sideways (a wide ad can give Finn's page a sideways scrollbar).
+    // An arrow with focus handles its own, see CardPhotos.
+    if ((key === 'ArrowLeft' || key === 'ArrowRight') && !e.shiftKey && !e.defaultPrevented && !ownsArrows(e)) {
+      const list = browsable(p.slots, b);
+      const top = finnTopInset();
+      const on =
+        list.find((s) => s.id === f) ??
+        list.find((s) => s.article.matches(':hover')) ??
+        list.find((s) => {
+          const r = s.article.getBoundingClientRect();
+          return r.bottom > top + 40 && r.top < window.innerHeight;
+        });
+      if (!on) return;
       take();
-      return stepCardPhoto(f, key === 'ArrowLeft' ? -1 : 1);
+      if (on.id !== f) {
+        setFocusId(on.id);
+        seenHere.current.add(on.id);
+      }
+      return stepCardPhoto(on.id, key === 'ArrowLeft' ? -1 : 1);
     }
     if (key === '?') return (take(), saveSettings({ keysCardOpen: !p.settings.keysCardOpen }));
     // Undo is Cmd+Z (Mac) or Ctrl+Z, and plain Z too. Never inside a text
@@ -945,6 +960,7 @@ function Popover(props: { pop: Pop; onClose: () => void; children: preact.Compon
  */
 function ownsArrows(e: KeyboardEvent): boolean {
   const el = e.composedPath()[0] as HTMLElement | undefined;
+  if (el?.tagName === 'INPUT' && /^(radio|range)$/.test((el as HTMLInputElement).type)) return true;
   return !!el?.closest?.('[role=listbox],[role=menu],[role=menubar],[role=combobox],[role=tree],[role=grid],[role=slider],[role=spinbutton],[role=radiogroup],[role=tablist]');
 }
 
