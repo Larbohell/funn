@@ -267,7 +267,8 @@ export function parseListing(html: string, kind: ListingKind, doc?: Document, ex
 }
 
 /** Facts plus the photo gallery, which we show but never store whole. */
-export function parseListingPage(html: string, kind: ListingKind, doc?: Document, expectedId?: string): ListingPage {
+/** `withDom: false` skips reading the HTML as a document (the book page's CSP blocks Finn's inline styles and logs each one). */
+export function parseListingPage(html: string, kind: ListingKind, doc?: Document, expectedId?: string, withDom = true): ListingPage {
   const data = extractPageData(html);
   let route = listingRoute(data);
   let objectData = route?.objectData;
@@ -281,7 +282,7 @@ export function parseListingPage(html: string, kind: ListingKind, doc?: Document
   const fromJson = ad && typeof ad === 'object' ? factsFromAdJson(ad, objectData?.meta, kind) : {};
   if (gallery.floorPlans.length) fromJson.floorPlans = gallery.floorPlans.slice(0, MAX_FLOOR_PLANS);
   let dom: Document | undefined = doc;
-  if (!dom && typeof DOMParser !== 'undefined') {
+  if (!dom && withDom && typeof DOMParser !== 'undefined') {
     dom = new DOMParser().parseFromString(html, 'text/html');
   }
   const fromDom = dom ? factsFromDom(dom) : {};

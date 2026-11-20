@@ -384,6 +384,8 @@ a.bb-btn {
 .bb-photo-open {
   display: block;
   flex: none;
+  align-self: center;
+  line-height: 0;
   padding: 0;
   border: 0;
   background: none;
@@ -408,6 +410,11 @@ a.bb-btn {
 .bb-cmp-img-btn {
   width: 100%;
   max-width: 320px;
+  margin-bottom: 10px;
+}
+
+.bb-cmp-img-btn .bb-cmp-img {
+  margin-bottom: 0;
 }
 
 .bb-thumb--none {
@@ -1355,7 +1362,8 @@ tr:hover .bb-row-acts,
   .bb-plan-item {
     grid-template-columns: 72px minmax(0, 1fr);
   }
-  .bb-plan-item .bb-thumb {
+  .bb-plan-item .bb-thumb,
+  .bb-plan-item .bb-photo-open {
     display: none;
   }
   .bb-plan-act {

@@ -12,7 +12,7 @@ export async function fetchListingFacts(url: string, id: string, kind: ListingKi
 }
 
 /** Like fetchListingFacts, plus the photo gallery for the listing page. */
-export async function fetchListingPage(url: string, id: string, kind: ListingKind): Promise<ListingPage | undefined> {
+export async function fetchListingPage(url: string, id: string, kind: ListingKind, opts: { dom?: boolean } = {}): Promise<ListingPage | undefined> {
   if (!isFinnUrl(url)) return undefined;
   try {
     const res = await fetch(url, {
@@ -29,7 +29,7 @@ export async function fetchListingPage(url: string, id: string, kind: ListingKin
     if (declared > MAX_BYTES) return undefined;
     const html = await res.text();
     if (html.length > MAX_BYTES) return undefined;
-    const page = parseListingPage(html, kind, undefined, id);
+    const page = parseListingPage(html, kind, undefined, id, opts.dom ?? true);
     const { facts } = page;
     if (facts.askingPrice == null && facts.rentMonthly == null && !facts.address && !facts.title) return undefined;
     return page;

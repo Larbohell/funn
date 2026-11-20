@@ -77,6 +77,9 @@ export function GalleryDialog(props: {
   const [query, setQuery] = useState('');
   const [viewing, setViewing] = useState<string | undefined>(props.open);
   const [hiddenOpen, setHiddenOpen] = useState(false);
+  // On the first render the dialog itself places focus (after noting who
+  // opened it, to return focus there); a viewer opened later focuses itself.
+  const firstMount = useRef(true);
   const root = useRef<HTMLDivElement>(null);
   const opener = useRef<Element | null>(null);
 
@@ -102,6 +105,7 @@ export function GalleryDialog(props: {
     // Opened straight on a photo: focus the photo, so the arrow keys step
     // through photos at once (and the close button isn't the first thing lit).
     root.current?.querySelector<HTMLElement>(props.open ? '.bb-g-stage' : '[data-autofocus]')?.focus();
+    firstMount.current = false;
     const html = document.documentElement;
     const before = html.style.overflow;
     html.style.overflow = 'hidden';
@@ -200,6 +204,7 @@ export function GalleryDialog(props: {
             photos={photosInView}
             uri={viewing}
             onStep={step}
+            focusOnMount={!firstMount.current}
             plan={tab === 'plans'}
             pinned={pinnedKeys}
             actions={actions}
@@ -367,6 +372,7 @@ function Viewer(props: {
   actions?: PhotoActions;
   onPick: (uri: string) => void;
   onStep: (by: number) => void;
+  focusOnMount?: boolean;
   onBack?: () => void;
 }) {
   const { photos } = props;
@@ -375,7 +381,9 @@ function Viewer(props: {
   const photo = photos[i];
   const go = props.onStep;
   const stage = useRef<HTMLDivElement>(null);
-  useEffect(() => stage.current?.focus(), []);
+  useEffect(() => {
+    if (props.focusOnMount) stage.current?.focus();
+  }, []);
   if (!photo) return null;
   const pinned = props.pinned.has(photo.uri);
   return (

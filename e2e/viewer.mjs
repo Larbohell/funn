@@ -131,6 +131,8 @@ await ui.loc('.bb-panel button', { hasText: 'Kanskje' }).click();
 await page.waitForTimeout(800);
 const dash = await ctx.newPage();
 dash.on('pageerror', (e) => errors.push(`book: ${e.message}`));
+const consoleErrors = [];
+dash.on('console', (m) => m.type() === 'error' && consoleErrors.push(m.text()));
 const D = (sel) => dash.locator(sel);
 async function bookViewer(where) {
   check(`${where}: picture opens the viewer`, await until(async () => (await D('.bb-g .bb-g-viewer').count()) === 1));
@@ -147,11 +149,18 @@ await dash.goto(`chrome-extension://${extId}/dashboard.html#homes`);
 await dash.waitForTimeout(1500);
 await D(`tr:has(a[href*="${LISTING}"]) .bb-photo-open`).first().click();
 await bookViewer('homes');
+check('homes: focus returns to the picture after closing', await dash.evaluate(() => document.activeElement?.classList.contains('bb-photo-open')));
+check('book: reading photos from Finn logs no console errors', consoleErrors.length === 0, `${consoleErrors.length}: ${consoleErrors[0] ?? ''}`.slice(0, 160));
 await dash.goto(`chrome-extension://${extId}/dashboard.html#viewings`);
 await dash.waitForTimeout(1500);
 if (await D(`[data-bb-plan-item="${LISTING}"] .bb-photo-open`).count()) {
   await D(`[data-bb-plan-item="${LISTING}"] .bb-photo-open`).first().click();
   await bookViewer('viewings');
+  await dash.setViewportSize({ width: 600, height: 800 });
+  await dash.waitForTimeout(300);
+  const w = await D(`[data-bb-plan-item="${LISTING}"] .bb-home-addr`).first().evaluate((a) => a.getBoundingClientRect().width);
+  check('viewings: narrow window keeps the address readable', w > 150, `${Math.round(w)} px`);
+  await dash.setViewportSize({ width: 1280, height: 680 });
 } else console.log('skip viewings: the listing has no upcoming viewing');
 await dash.goto(`chrome-extension://${extId}/dashboard.html#compare=${LISTING},${SECOND}`);
 await dash.waitForTimeout(1500);

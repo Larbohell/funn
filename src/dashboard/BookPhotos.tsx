@@ -43,7 +43,7 @@ function BookGallery(props: { listing: TrackedListing; open?: string; onClose: (
   useEffect(() => {
     if (fetched.has(live.id)) return;
     let alive = true;
-    fetchListingPage(listingUrl(live.id, live.url), live.id, live.kind).then((page) => {
+    fetchListingPage(listingUrl(live.id, live.url), live.id, live.kind, { dom: false }).then((page) => {
       const g = page?.gallery;
       if (!g || (!g.photos.length && !g.floorPlans.length)) return;
       fetched.set(live.id, g);
@@ -64,7 +64,9 @@ function BookGallery(props: { listing: TrackedListing; open?: string; onClose: (
     hideMany: (uris) => act.hidePhotos(ctx, uris),
     unhideMany: (uris) => act.unhidePhotos(ctx, uris),
   };
-  const open = props.open ?? coverKey(live);
+  // A cover the user hid isn't in the viewer's run of photos: open the grid instead.
+  const wanted = props.open ?? coverKey(live);
+  const open = wanted && !live.photos?.hidden.includes(wanted) ? wanted : undefined;
   const isPlan = !!open && gallery.floorPlans.some((p) => p.uri === open) && !gallery.photos.some((p) => p.uri === open);
   return (
     <GalleryDialog
