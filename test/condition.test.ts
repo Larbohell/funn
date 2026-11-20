@@ -110,12 +110,28 @@ describe('parseCondition on live listings, per estate agent', () => {
     expect(sample('481310672')).toMatchObject({ tg3: 3, tg2: 18 });
   });
 
+  it('counts a summary the agent repeats in two sections only once', () => {
+    // EiendomsMegler 1 and Webmegler put the same TG list in "Om boligen" and again further down.
+    expect(sample('480861746')).toMatchObject({ tg3: 4, tg3Items: expect.any(Array) });
+    expect(sample('480861746')?.tg3Items).toHaveLength(4);
+    expect(sample('478552213')).toMatchObject({ tg3: 5 });
+    expect(sample('478552213')?.tg3Items).toEqual(['Takktekking', 'Nedløp og beslag', 'Balkongar/terrasser', 'Etasjeskille/golv mot grunn', 'Bad/vaskerom/kjøkken']);
+    expect(sample('479299962')).toEqual({ tg3: 15, tg2: 19 });
+  });
+
+  it('quotes every TG3 item when there are more than twelve, so the list matches the count', () => {
+    const c = sample('480406522');
+    expect(c?.tg3).toBe(7);
+    expect(c?.tg3Items).toHaveLength(7);
+  });
+
   it('never claims a count for any sample that it cannot back up', () => {
     for (const s of samples) {
       const c = parseCondition(s.sections);
       if (!c) continue;
       expect(c.tg3 != null || c.tg3Pct != null).toBe(true);
-      if (c.tg3Items) expect(c.tg3 == null || c.tg3 === c.tg3Items.length || c.tg3Items.length === 12).toBe(true);
+      if (c.tg3Items) expect(c.tg3 == null || c.tg3 === c.tg3Items.length).toBe(true);
+      if (c.tg3Items) expect(new Set(c.tg3Items).size === c.tg3Items.length).toBe(true);
     }
   });
 });
@@ -137,6 +153,35 @@ describe('parseCondition on hand-written phrasings', () => {
 
   it('ignores "TG2" mentioned inside a sentence', () => {
     expect(p('Badet har fått TG2 på grunn av alder. Ellers er det TG3 på drenering, se rapporten.')).toBeUndefined();
+  });
+
+  it('does not count several findings for one part as several TG3 items (reported 20 Nov)', () => {
+    // Shape of the listing in Lars's screenshot: "18 × TG3" came from counting
+    // every sentence under "Våtrom - bad 1. etasje" as its own item.
+    const html = [
+      'Tilstandsgrader:',
+      'TG3:',
+      'Våtrom - bad 1. etasje',
+      '- Badet fremstår i all hovedsak med overflater, membranløsninger og tettesjikt fra byggeår (1980).',
+      '- Våtrommet har overskredet sin normale forventede levetid med god margin. Overflatene bærer preg av slitasje og alder og det er riss i fuger og overganger, samt ufagmessige løsninger.',
+      '- Røropplegget med sluk har overskredet sin normale forventede levetid med god margin.',
+      'Våtrom - vaskerom',
+      '- Rommet har ikke sluk.',
+      '- Det er ikke fremlagt dokumentasjon.',
+      'TG2:',
+      '- Taktekking: Mer enn halvparten av brukstiden er passert.',
+    ].join('<br>');
+    expect(p(html)).toBeUndefined();
+    // With a stated count the summary still shows, but the split list is not quoted.
+    const c = p('Det er registrert totalt (2) stk. TG3.<br>' + html);
+    expect(c?.tg3).toBe(2);
+    expect(c?.tg3Items).toBeUndefined();
+  });
+
+  it('still counts one finding per part', () => {
+    const c = p(['TG3:', 'Våtrom - bad 1. etasje', '- Våtrommet har passert forventet levetid.', 'Våtrom - vaskerom', '- Rommet har ikke sluk.', 'TG2:'].join('<br>'));
+    expect(c).toMatchObject({ tg3: 2 });
+    expect(c?.tg3Items).toEqual(['Våtrom - bad 1. etasje: Våtrommet har passert forventet levetid.', 'Våtrom - vaskerom: Rommet har ikke sluk.']);
   });
 
   it('says nothing about text without grades', () => {

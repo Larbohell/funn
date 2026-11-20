@@ -112,7 +112,7 @@ export function safeLinkUrl(v: unknown): string | undefined {
 const MAX_PHOTO_LIST = 200;
 const MAX_FLOOR_PLANS = 8;
 const MAX_PINNED = 30;
-const MAX_TG_ITEMS = 12;
+const MAX_TG_ITEMS = 30;
 
 /** A Finn CDN photo reference in its size-neutral form. */
 export function sanitizePhoto(v: unknown): Photo | undefined {

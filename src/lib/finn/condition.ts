@@ -56,6 +56,8 @@ const GRADES: Grade[] = [2, 3];
 const tg = (n: number | string) => `tg ?-?${n}(?![\\d%])`;
 
 const MAX_ITEMS = 60;
+/** Longer TG3 lists are counted but not quoted (keep in step with sanitize.ts). */
+export const MAX_QUOTED = 30;
 const MAX_QUOTE = 280;
 
 /** Counts stated outright on one line. */
@@ -130,7 +132,13 @@ interface Block {
   /** Ended at another heading or the end of a section, not in the middle of prose. */
   clean: boolean;
   none: boolean;
+  /** Plain sentences listed under one building part: several findings for
+   *  one graded item, not several items. We can't count those. */
+  split: boolean;
 }
+
+/** "Part: finding", "Part | finding", or a short part name on its own. */
+const labelled = (text: string) => /^[^:|.]{2,70}(?::|\s\|)\s/.test(text) || (text.length <= 70 && !/[.!?]$/.test(text));
 
 function quote(title: string | undefined, text: string): string {
   // EiendomsMegler 1 writes "Part | finding".
@@ -149,6 +157,8 @@ function blocksIn(lines: string[]): Block[] {
   const blocks: Block[] = [];
   let cur: Block | undefined;
   let title: string | undefined;
+  /** Unlabelled sentences seen under the current part name. */
+  let underTitle = 0;
   const close = (clean: boolean) => {
     if (cur) {
       cur.clean = clean;
@@ -161,9 +171,10 @@ function blocksIn(lines: string[]): Block[] {
     if (h !== undefined) {
       close(true);
       if (h !== 'other') {
-        cur = { grade: h, items: [], clean: false, none: /:\s*ingen\.?$/i.test(line) };
+        cur = { grade: h, items: [], clean: false, none: /:\s*ingen\.?$/i.test(line), split: false };
       }
       title = undefined;
+      underTitle = 0;
       continue;
     }
     if (!cur) continue;
@@ -176,6 +187,9 @@ function blocksIn(lines: string[]): Block[] {
         if (!cur.items.length) cur.none = true;
         continue;
       }
+      const own = line.replace(ITEM_PREFIX, '').trim();
+      // "Vurdering av avvik:" and "Avvik:" introduce one finding per part.
+      if (title && /^[-–•·*]/.test(line) && !labelled(own) && ++underTitle > 1) cur.split = true;
       if (cur.items.length < MAX_ITEMS) cur.items.push(quote(title, line));
       continue;
     }
@@ -183,6 +197,7 @@ function blocksIn(lines: string[]): Block[] {
     // A short line without a full stop names the building part for the items below it.
     if (line.length <= 70 && !/[.!?]$/.test(line)) {
       title = line.replace(/:$/, '');
+      underTitle = 0;
       continue;
     }
     // Prose we don't recognise: the list is over, or it isn't a list at all.
@@ -218,6 +233,7 @@ export function parseCondition(sections: string[]): ConditionSummary | undefined
   const listed: Record<Grade, Block[]> = { 2: [], 3: [] };
   const inline: Record<Grade, string[]> = { 2: [], 3: [] };
   let allOne = false;
+  const seenBlocks = new Set<string>();
 
   for (const html of sections) {
     if (typeof html !== 'string' || !/tg|tilstandsgrad/i.test(html)) continue;
@@ -230,8 +246,14 @@ export function parseCondition(sections: string[]): ConditionSummary | undefined
         if (s !== undefined) shares[n].push(s);
       }
     }
-    for (const b of blocksIn(lines)) listed[b.grade].push(b);
-    for (const n of GRADES) inline[n].push(...inlineItems(lines, n));
+    for (const b of blocksIn(lines)) {
+      // Agents often repeat the same summary in two sections of the listing.
+      const sig = `${b.grade}|${b.none}|${b.items.join('\n')}`;
+      if (b.items.length && seenBlocks.has(sig)) continue;
+      seenBlocks.add(sig);
+      listed[b.grade].push(b);
+    }
+    for (const n of GRADES) for (const x of inlineItems(lines, n)) if (!inline[n].includes(x)) inline[n].push(x);
   }
 
   const out: ConditionSummary = {};
@@ -240,8 +262,8 @@ export function parseCondition(sections: string[]): ConditionSummary | undefined
     const counts = [...stated[n]];
     if (allOne) counts.push(0);
     // Lists only count when they are bounded by headings on both sides.
-    const clean = listed[n].filter((b) => b.clean);
-    const unclear = listed[n].some((b) => !b.clean);
+    const clean = listed[n].filter((b) => b.clean && !b.split);
+    const unclear = listed[n].some((b) => !b.clean || b.split);
     const fromLists = clean.length && !unclear ? clean.reduce((a, b) => a + b.items.length, 0) : undefined;
     const listSaysNone = clean.length > 0 && !unclear && clean.every((b) => b.none && !b.items.length);
     const listedItems = clean.flatMap((b) => b.items);
@@ -264,6 +286,7 @@ export function parseCondition(sections: string[]): ConditionSummary | undefined
     }
   }
   if (out.tg3 === undefined && out.tg3Pct === undefined) return undefined;
-  if (items?.length && (out.tg3 ?? 1) > 0) out.tg3Items = items.slice(0, 12);
+  // Quote the list only when it is the whole list: its length is the count.
+  if (items?.length && items.length <= MAX_QUOTED && (out.tg3 === undefined || out.tg3 === items.length) && (out.tg3 ?? 1) > 0) out.tg3Items = items;
   return out;
 }
