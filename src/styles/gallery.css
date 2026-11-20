@@ -441,7 +441,21 @@
   margin: 0;
   font-family: var(--serif);
   font-size: 15px;
+  line-height: 1.45;
   color: var(--ink);
+  /* Always two lines tall, so the bar never jumps as you step through
+     photos; a longer caption is cut and shown whole in a note on hover. */
+  height: 2.9em;
+  display: flex;
+  align-items: center;
+}
+
+.bb-g-caption > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 
 .bb-g-row {
@@ -679,7 +693,12 @@
   }
 }
 
-/* Focus lands on the dialog itself only when the focused tile moved away. */
-.bb-g:focus {
+/* Focus lands on the dialog itself only when the focused tile moved away,
+   and on the photo stage so the arrow keys work at once. Neither is a
+   control, so neither draws a focus ring; the buttons keep theirs. */
+.bb-root .bb-g:focus,
+.bb-root .bb-g:focus-visible,
+.bb-root .bb-g .bb-g-stage:focus,
+.bb-root .bb-g .bb-g-stage:focus-visible {
   outline: none;
 }

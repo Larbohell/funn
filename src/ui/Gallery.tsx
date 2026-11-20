@@ -8,13 +8,14 @@
  * Used by the listing panel (with the full gallery) and by Compare in the
  * book (floor plans only, view only).
  */
-import { ChevronLeft, ChevronRight, Eye, EyeOff, ImageOff, Pin, PinOff, Search, X } from 'lucide-preact';
+import { ChevronLeft, ChevronRight, Eye, EyeOff, ImageOff, LayoutGrid, Pin, PinOff, Search, X } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { matchesCaption, type Gallery } from '../lib/finn/media';
 import { t } from '../lib/i18n';
 import { finnImage } from '../lib/sanitize';
 import type { Photo, PhotoPicks } from '../lib/types';
+import { dismissTip } from './tips';
 
 export type GalleryTab = 'photos' | 'plans';
 
@@ -75,7 +76,15 @@ export function GalleryDialog(props: {
   const picks = props.picks ?? NO_PICKS;
   const [tab, setTab] = useState<GalleryTab>(props.tab ?? (gallery.photos.length || !gallery.floorPlans.length ? 'photos' : 'plans'));
   const [query, setQuery] = useState('');
-  const [viewing, setViewing] = useState<string | undefined>(props.open);
+  const [viewing, setViewingState] = useState<string | undefined>(props.open);
+  // Opened straight on a photo (from a card or the listing's own photos),
+  // Escape closes the whole dialog at once: the user never asked for the grid.
+  // Once they have been to the grid, Escape from a photo goes back to it.
+  const straight = useRef(!!props.open);
+  const setViewing = (uri: string | undefined) => {
+    if (!uri) straight.current = false;
+    setViewingState(uri);
+  };
   const [hiddenOpen, setHiddenOpen] = useState(false);
   // On the first render the dialog itself places focus (after noting who
   // opened it, to return focus there); a viewer opened later focuses itself.
@@ -101,6 +110,8 @@ export function GalleryDialog(props: {
   const sequence = useMemo(() => [...pinnedShown, ...restShown], [pinnedShown.map((p) => p.uri).join(), restShown.map((p) => p.uri).join()]);
 
   useEffect(() => {
+    // A note left showing behind the dialog would eat its first Escape.
+    dismissTip();
     opener.current = (root.current?.getRootNode() as Document | ShadowRoot | undefined)?.activeElement ?? null;
     // Opened straight on a photo: focus the photo, so the arrow keys step
     // through photos at once (and the close button isn't the first thing lit).
@@ -145,8 +156,16 @@ export function GalleryDialog(props: {
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
-      if (viewing) setViewing(undefined);
+      if (viewing && !straight.current) setViewing(undefined);
       else props.onClose();
+      return;
+    }
+    if (viewing && (e.key === 'g' || e.key === 'G') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      const target = e.composedPath()[0] as HTMLElement | undefined;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setViewing(undefined);
       return;
     }
     if (!viewing || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
@@ -493,11 +512,16 @@ function Viewer(props: {
       </div>
       <div class="bb-g-viewer-foot">
         {props.onBack && (
-          <button type="button" class="bb-btn bb-btn--quiet" onClick={props.onBack}>
+          <button type="button" class="bb-btn bb-btn--quiet bb-g-all" data-bb-tip={t('tipAllPhotos')} onClick={props.onBack}>
+            <LayoutGrid aria-hidden="true" />
             {t('allPhotos')}
           </button>
         )}
-        <p class="bb-g-caption">{photo.caption ?? ''}</p>
+        <p class="bb-g-caption">
+          <span data-bb-tip={photo.caption || undefined} data-bb-tip-if-cut>
+            {photo.caption ?? ''}
+          </span>
+        </p>
         <span class="bb-num bb-muted bb-small">
           {i + 1} / {photos.length}
         </span>

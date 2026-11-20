@@ -288,6 +288,11 @@ function onKey(e: KeyboardEvent) {
   }
 }
 
+/** Hides any note now, e.g. when a dialog opens over its trigger. */
+export function dismissTip() {
+  hide();
+}
+
 function globals() {
   if (globalsOn) return;
   globalsOn = true;
