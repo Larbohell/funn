@@ -8,6 +8,8 @@ import { unseenChanges } from '../lib/recheck';
 import { setSeenAt } from '../lib/store';
 import type { ChangeEvent, Settings, TrackedListing } from '../lib/types';
 import { useLastRecheck, useSeenAt } from '../ui/state';
+import { WatchAsk } from '../ui/WatchAsk';
+import { Toast, type ToastState } from '../ui/components';
 
 const FIELD: Record<ChangeEvent['field'], StringKey> = {
   askingPrice: 'askingPrice',
@@ -26,6 +28,8 @@ export function Changes({ book, settings }: { book: Map<string, TrackedListing>;
   const seenAt = useSeenAt();
   const last = useLastRecheck();
   const [checking, setChecking] = useState(false);
+  const [toast, setToast] = useState<ToastState>();
+  const done = <Toast toast={toast} onDone={() => setToast(undefined)} />;
   if (seenAt === undefined) return null;
   const items = unseenChanges(book.values(), seenAt);
 
@@ -48,11 +52,27 @@ export function Changes({ book, settings }: { book: Map<string, TrackedListing>;
     </span>
   );
 
+  // People who saved homes before the question existed are asked here once too.
+  const ask = !settings.autoCheckAsked && [...book.values()].some((l) => !l.rejected) && (
+    <div class="bb-changes-ask">
+      <WatchAsk variant="band" onAnswered={(message) => setToast({ message })} />
+    </div>
+  );
+
   if (!items.length) {
-    return book.size ? <div class="bb-changes-bar">{status}</div> : null;
+    return book.size ? (
+      <>
+        {ask}
+        <div class="bb-changes-bar">{status}</div>
+        {done}
+      </>
+    ) : done;
   }
 
   return (
+    <>
+    {ask}
+    {done}
     <section class="bb-news" aria-label={t('newSinceLast')}>
       <div class="bb-news-head">
         <h2 class="bb-serif">{t('newSinceLast')}</h2>
@@ -83,5 +103,6 @@ export function Changes({ book, settings }: { book: Map<string, TrackedListing>;
         {t('markSeen')}
       </button>
     </section>
+    </>
   );
 }

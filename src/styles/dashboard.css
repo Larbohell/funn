@@ -1107,6 +1107,12 @@ tr:hover .bb-row-acts,
   margin: -12px 0 8px;
 }
 
+.bb-changes-ask {
+  margin: -8px 0 20px;
+  padding: 0 0 14px;
+  border-bottom: 1px solid var(--rule);
+}
+
 .bb-news-head h2 {
   font-size: 19px;
   margin: 0 0 10px;

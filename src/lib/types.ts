@@ -252,6 +252,11 @@ export interface Settings {
   keysCardOpen: boolean;
   /** Re-check followed listings on Finn in the background. */
   autoCheck: boolean;
+  /**
+   * The user has answered whether to re-check (asked on their first save, or
+   * by using the setting). Until then autoCheck reads as off.
+   */
+  autoCheckAsked: boolean;
   /** Listing page panel open or tucked away. */
   panelOpen: boolean;
   /** Cost breakdown in the listing panel expanded. */

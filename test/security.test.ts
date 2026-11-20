@@ -4,6 +4,7 @@ import { fetchListingFacts, isFinnUrl } from '../src/lib/finn/fetch';
 import { decodeTurboStream } from '../src/lib/finn/stream';
 import { downloadIcs, viewingIcs } from '../src/ui/calendar';
 import { DEFAULT_SETTINGS } from '../src/lib/defaults';
+import { withSettingsDefaults } from '../src/lib/store';
 
 describe('image URLs', () => {
   it('resizes any stored Finn image to the requested width', () => {
@@ -110,6 +111,17 @@ describe('imported settings and offers', () => {
     expect(sanitizeSettings({ locale: 'en' }).locale).toBe('en');
     expect(sanitizeSettings({}).photoViewer).toBe(true);
     expect(sanitizeSettings({ photoViewer: false }).photoViewer).toBe(false);
+  });
+
+  it('re-checks Finn in the background only once the user has said yes', () => {
+    expect(DEFAULT_SETTINGS.autoCheck).toBe(false);
+    expect(DEFAULT_SETTINGS.autoCheckAsked).toBe(false);
+    // Stored by 1.1 (on without asking): reads as off until the user answers.
+    expect(withSettingsDefaults({ autoCheck: true }).autoCheck).toBe(false);
+    expect(withSettingsDefaults({ autoCheck: true, autoCheckAsked: true }).autoCheck).toBe(true);
+    expect(withSettingsDefaults({ autoCheck: false, autoCheckAsked: true }).autoCheck).toBe(false);
+    expect(withSettingsDefaults({ autoCheck: true, autoCheckAsked: 'yes' as unknown as boolean }).autoCheck).toBe(false);
+    expect(sanitizeSettings({ autoCheck: true, autoCheckAsked: true })).toMatchObject({ autoCheck: true, autoCheckAsked: true });
   });
 
   it('keeps valid tags', () => {

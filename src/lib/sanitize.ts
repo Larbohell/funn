@@ -417,6 +417,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     keyboardSkim: bool(s.keyboardSkim, d.keyboardSkim),
     keysCardOpen: bool(s.keysCardOpen, d.keysCardOpen),
     autoCheck: bool(s.autoCheck, d.autoCheck),
+    autoCheckAsked: bool(s.autoCheckAsked, d.autoCheckAsked),
     panelOpen: bool(s.panelOpen, d.panelOpen),
     ledgerOpen: bool(s.ledgerOpen, d.ledgerOpen),
     photoViewer: bool(s.photoViewer, d.photoViewer),

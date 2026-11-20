@@ -500,6 +500,15 @@ const STRINGS = {
   checkNow: ['Sjekk nå', 'Check now'],
   checking: ['Sjekker …', 'Checking…'],
   autoCheck: ['Sjekk boligene mot Finn hver 12. time', 'Check your homes against Finn every 12 hours'],
+  watchAsk: ['Skal Boligbok følge med på pris og salg for boligene du lagrer?', 'Should Boligbok keep an eye on price changes and sales for the homes you save?'],
+  watchAskHint: [
+    'Boligbok leser da annonsene til boligene dine på Finn igjen, noen få i timen. Du kan ombestemme deg i innstillingene.',
+    'Boligbok then re-reads the listings of your saved homes on Finn, a few an hour. You can change your mind in Settings.',
+  ],
+  watchYes: ['Ja, følg med', 'Yes, keep watch'],
+  watchNo: ['Nei takk', 'No thanks'],
+  watchYesDone: ['Greit, Boligbok følger med på boligene du lagrer.', 'Done. Boligbok keeps an eye on the homes you save.'],
+  watchNoDone: ['Greit. Du kan slå det på i innstillingene når du vil.', 'Fine. You can turn it on in Settings any time.'],
   autoCheckHint: [
     'Ser etter prisendringer og om boligen er solgt eller utleid. Henter én annonse om gangen, bare for boligene i boken.',
     'Looks for price changes and whether a home is sold or rented. Reads one listing at a time, only for homes in your book.',

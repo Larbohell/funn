@@ -298,6 +298,31 @@
   font-weight: 600;
 }
 
+/* "Should Boligbok keep an eye on ...?" (WatchAsk), asked once. */
+.bb-watch-ask p {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.bb-watch-ask-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bb-watch-ask--toast {
+  max-width: min(680px, calc(100vw - 32px));
+}
+.bb-watch-ask--toast p {
+  margin: 0;
+  color: inherit;
+}
+.bb-watch-ask--toast .bb-watch-ask-btns {
+  gap: 14px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
 .bb-link {
   color: var(--accent);
   text-decoration: underline;
@@ -738,7 +763,8 @@
 }
 
 /* Toast */
-.bb-toast {
+.bb-toast,
+.bb-watch-ask--toast {
   position: fixed;
   left: 50%;
   bottom: 24px;
@@ -756,7 +782,8 @@
   animation: bb-rise 0.25s var(--ease);
 }
 
-.bb-toast button {
+.bb-toast button,
+.bb-watch-ask--toast button {
   color: var(--paper);
   font-weight: 600;
   text-decoration: underline;

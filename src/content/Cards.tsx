@@ -27,6 +27,7 @@ import { useListingsFor, useOpened } from '../ui/state';
 import { CompareTray, MAX_PICKS, type Pick } from './CompareTray';
 import { release, setKeyHandler } from './keys';
 import { Peek } from './Peek';
+import { WatchAsk } from '../ui/WatchAsk';
 import { SkimKeys } from './SkimKeys';
 import { CardRelisted, useRelistedFor } from './Relisted';
 
@@ -74,6 +75,22 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
   const [peekId, setPeekId] = useState<string>();
   const [focusId, setFocusId] = useState<string>();
   const seenHere = useRef(new Set<string>());
+  // The first home that goes into the book from this page asks whether to
+  // keep an eye on saved homes (once; see WatchAsk).
+  const [askWatch, setAskWatch] = useState(false);
+  const asked = props.settings.autoCheckAsked;
+  useEffect(() => {
+    if (asked) return;
+    const onChanged = (changes: Record<string, { oldValue?: unknown; newValue?: unknown }>, area: string) => {
+      if (area !== 'local') return;
+      const added = Object.entries(changes).some(
+        ([k, c]) => k.startsWith('listing:') && !c.oldValue && !!c.newValue && !(c.newValue as { rejected?: unknown }).rejected,
+      );
+      if (added) setAskWatch(true);
+    };
+    browser.storage.onChanged.addListener(onChanged);
+    return () => browser.storage.onChanged.removeListener(onChanged);
+  }, [asked]);
   const setPicks = (next: Pick[]) => {
     keptPicks = next;
     setPicksState(next);
@@ -413,6 +430,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
               act.openDashboard(`compare=${ids.join(',')}`);
             }}
           />
+          {askWatch && !asked && !peekSlot && <WatchAsk variant="toast" onAnswered={(message) => setToast({ message })} />}
           <Toast toast={toast} onDone={() => setToast(undefined)} />
         </>,
         props.overlay,

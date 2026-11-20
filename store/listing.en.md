@@ -35,7 +35,7 @@ MAP AND TRAVEL TIME
 See the homes you follow on Kartverket's map, in the colour of their tags. If you like, turn on travel time: add work or kindergarten, and Boligbok shows how long the journey by public transport takes from each home, worked out by Entur.
 
 KEEPS TRACK FOR YOU
-In the background, Boligbok re-checks the homes you follow and tells you when the price or shared costs change, or when a home is sold or rented out.
+If you like, Boligbok re-checks the homes you save in the background and tells you when the price or shared costs change, or when a home is sold or rented out.
 
 PRIVATE BY DESIGN
 No account, no server, no tracking. Everything is stored in your browser. Only if you turn on travel time does Boligbok send the positions of your homes and places to Entur, to work out the journeys. Download a backup whenever you like.

@@ -31,6 +31,12 @@ export function withSettingsDefaults(s: Partial<Settings> | undefined): Settings
   if (!Array.isArray(merged.tags) || !merged.tags.length) merged.tags = DEFAULT_SETTINGS.tags;
   // 1.1.0 stored 'auto' (follow the browser); that now means Norwegian.
   if (merged.locale !== 'en') merged.locale = 'nb';
+  // Re-checking Finn in the background is the user's choice: off until they
+  // have answered (versions before 1.2 had it on without asking).
+  if (merged.autoCheckAsked !== true) {
+    merged.autoCheckAsked = false;
+    merged.autoCheck = false;
+  }
   return merged;
 }
 

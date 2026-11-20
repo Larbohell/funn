@@ -20,7 +20,7 @@ Everything needed to publish Boligbok on the Chrome Web Store and Firefox Add-on
 
 **Permission justifications (Chrome):**
 - `storage`: saves the user's notes, tags, the listings they follow and their settings, locally.
-- `alarms`: schedules a background re-check of followed listings every 12 hours to spot price changes and sold homes.
+- `alarms`: schedules a background re-check of saved listings every 12 hours to spot price changes and sold homes. Off until the user says yes (asked the first time they save a home).
 - Host `https://www.finn.no/*`: shows the notebook panel and card controls on finn.no real estate pages, greys out homes the user ruled out wherever else finn.no shows them (front page, recommendations, favourites), re-reads the user's followed listings for changes, reads a listing page once when the user saves it from the search results or opens its photos in the book, and reads a listing page when the user asks for a quick look from the search results (plus, while that quick look stays open, the home right before and after it in the list, at most two pages, one at a time). No other sites.
 - Remote code: none. All code ships in the package.
 - No other permissions. The map loads image tiles from `cache.kartverket.no` and opt-in travel time calls `api.entur.io`; both are public, CORS-enabled services, so they need no host permission, only the CSP entries in `wxt.config.ts`.

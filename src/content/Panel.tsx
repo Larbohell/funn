@@ -12,6 +12,7 @@ import * as act from '../ui/actions';
 import { nextViewing } from '../ui/calendar';
 import { addedMessage, CalendarAction } from '../ui/CalendarAction';
 import { isInCalendar } from '../lib/viewings';
+import { WatchAsk } from '../ui/WatchAsk';
 import { NoteField, SaveToggle, StrikeForm, TagPicker, Toast, UnsaveConfirm, type ToastState } from '../ui/components';
 import { CostLedger } from '../ui/CostLedger';
 import { FinnPhoto, GalleryDialog, type GalleryTab, type PhotoActions } from '../ui/Gallery';
@@ -235,6 +236,11 @@ export function Panel({ ctx, settings, gallery, peek }: { ctx: ListingContext; s
       {confirmUnsave && listing && act.unsaveLoss(listing) && (
         <div class="bb-p-unsave" onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), keep())}>
           <UnsaveConfirm autoFocus loss={act.unsaveLoss(listing)!} onConfirm={unsave} onCancel={keep} />
+        </div>
+      )}
+      {listing && !struck && !settings.autoCheckAsked && (
+        <div class="bb-p-unsave">
+          <WatchAsk variant="band" onAnswered={(message) => setToast({ message })} />
         </div>
       )}
 

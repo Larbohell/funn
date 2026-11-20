@@ -1166,8 +1166,16 @@
   height: 15px;
 }
 /* A toast shown while the tray is open sits above it. */
-.bb-tray ~ .bb-toast {
+.bb-tray ~ .bb-toast,
+.bb-tray ~ .bb-watch-ask--toast {
   bottom: 260px;
+}
+/* A short message while the "keep an eye on" question is up goes above it. */
+.bb-watch-ask--toast ~ .bb-toast {
+  bottom: 84px;
+}
+.bb-tray ~ .bb-watch-ask--toast ~ .bb-toast {
+  bottom: 320px;
 }
 .bb-peek-keys {
   margin-left: auto;
