@@ -156,7 +156,9 @@ function hide(keepQuiet = true) {
     if (ids.length) trigger.setAttribute('aria-describedby', ids.join(' '));
     else trigger.removeAttribute('aria-describedby');
   }
-  if (keepQuiet) quiet = trigger;
+  // Quiet only applies to the pointer: a keyboard note dismissed with Escape
+  // should still appear when the mouse comes to the button.
+  if (keepQuiet && !shown.byFocus) quiet = trigger;
   note?.classList.remove('is-on');
   shown = undefined;
   lastHidden = performance.now();
@@ -226,7 +228,9 @@ function onKey(e: KeyboardEvent) {
   lastKey = performance.now();
   if (e.key === 'Escape' && shown) {
     hide();
-    e.stopPropagation();
+    // Also stops the photo viewer's and popovers' own Escape listeners on
+    // window (registered after ours), so one press closes only the note.
+    e.stopImmediatePropagation();
     e.preventDefault();
   }
 }

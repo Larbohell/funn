@@ -74,6 +74,12 @@ async function titlesLeft() {
 await go('https://www.finn.no/realestate/homes/search.html');
 const CARD = '[data-boligbok="card"]';
 const x = ui.loc('.bb-card button[aria-label="Velg bort"]', { host: CARD, hostIndex: 1 });
+// Finn keeps re-laying out cards for a moment after load; let it settle.
+for (let i = 0; i < 20 && (await ui.hosts(CARD)) < 5; i++) await page.waitForTimeout(250);
+await page.waitForTimeout(1500);
+await x.scrollIntoViewIfNeeded();
+await page.waitForTimeout(500);
+await page.mouse.move(5, 5);
 await x.hover();
 await page.waitForTimeout(150);
 check('card: no note before the pause', !(await finnNote()));
@@ -109,6 +115,15 @@ await tagBtn.click();
 await page.waitForTimeout(150);
 check('card: clicking hides the note', !(await finnNote()));
 check('card: the click still opens tags', (await ui.loc('.bb-pop').count()) === 1);
+// Escape over a note closes only the note, not the open popover.
+await page.mouse.move(10, 10);
+await page.waitForTimeout(300);
+await noteBtn.hover();
+await page.waitForTimeout(700);
+check('card: note shows while the popover is open', !!(await finnNote()));
+await page.keyboard.press('Escape');
+await page.waitForTimeout(150);
+check('card: Escape on a note leaves the popover open', !(await finnNote()) && (await ui.loc('.bb-pop').count()) === 1);
 await page.keyboard.press('Escape');
 check('search page: no title tooltips left in our UI', (await titlesLeft()).length === 0, (await titlesLeft()).slice(0, 3).join(' | '));
 
@@ -162,6 +177,19 @@ const rb = await rm.boundingBox();
 await dash.screenshot({ path: 'e2e/out/tips/book.png', clip: { x: Math.max(0, rb.x - 300), y: Math.max(0, rb.y - 110), width: 420, height: 160 } });
 await dash.keyboard.press('Escape');
 check('book: Escape dismisses', (await note.count()) === 0);
+// A keyboard note dismissed with Escape still shows when the mouse comes.
+await dash.mouse.move(5, 5);
+await dash.waitForTimeout(800);
+await rm.focus();
+await dash.keyboard.press('Shift+Tab');
+await dash.keyboard.press('Tab');
+await dash.waitForTimeout(100);
+check('book: keyboard focus shows the note', (await note.count()) === 1);
+await dash.keyboard.press('Escape');
+await dash.waitForTimeout(800);
+await rm.hover();
+await dash.waitForTimeout(700);
+check('book: hovering after a keyboard Escape shows the note', (await note.count()) === 1);
 
 check('no page errors', errors.length === 0, errors.join(' | '));
 await ctx.close();

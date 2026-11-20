@@ -538,7 +538,7 @@ function HomeRowImpl(props: RowProps) {
           onSave={(n) => act.setOverrides(ctx, l.kind === 'rent' ? { rentMonthly: n } : { price: n })}
         />
         {trend && (
-          <span class={`bb-trend bb-trend--${trend.to < trend.from ? 'down' : 'up'}`} data-bb-tip={t(trend.to < trend.from ? 'priceDown' : 'priceUp', { field: '', amount: kr(Math.abs(trend.to - trend.from)), date: date(trend.since) })}>
+          <span class={`bb-trend bb-trend--${trend.to < trend.from ? 'down' : 'up'}`} data-bb-tip={t(trend.to < trend.from ? 'priceDown' : 'priceUp', { field: t(trend.field === 'rentMonthly' ? 'rentLine' : 'askingPrice'), amount: kr(Math.abs(trend.to - trend.from)), date: date(trend.since) })}>
             {trend.to < trend.from ? '−' : '+'}
             {amount(Math.abs(trend.to - trend.from))}
           </span>
