@@ -3,7 +3,7 @@ import { buyCost, estimateSalesCosts, rentCost } from '../src/lib/cost';
 import { DEFAULT_SETTINGS } from '../src/lib/defaults';
 import { annuityPayment, effectiveRate, totalCostOfCredit } from '../src/lib/loan';
 
-const s = { ...DEFAULT_SETTINGS, equity: 500_000, loan: { offerId: 'a', bank: 'DNB', ratePct: 5, years: 30, feeMonthly: 50 }, buyExtrasMonthly: 2_000, rentExtrasMonthly: 1_000, incomeMonthly: 0 };
+const s = { ...DEFAULT_SETTINGS, equity: 500_000, loan: { offerId: 'a', bank: 'DNB', ratePct: 5, years: 30, feeMonthly: 50 }, incomeMonthly: 0 };
 
 describe('loan math', () => {
   it('matches a known annuity payment', () => {
@@ -38,7 +38,7 @@ describe('buyCost', () => {
     const c = buyCost(facts, {}, s);
     expect(c.loan).toBe(3_890_000 + 98_340 - 500_000);
     expect(c.municipal.amount).toBeCloseTo((20_127 + 4_828) / 12, 5);
-    expect(c.monthly).toBeCloseTo(annuityPayment(c.loan, 5, 30) + 50 + 450 + c.municipal.amount + 2_000, 5);
+    expect(c.monthly).toBeCloseTo(annuityPayment(c.loan, 5, 30) + 50 + 450 + c.municipal.amount, 5);
     expect(c.monthlyAfterTax).toBeLessThan(c.monthly);
     expect(c.priceSource).toBe('finn');
   });
@@ -58,15 +58,21 @@ describe('buyCost', () => {
     expect(c.equityNeeded).toBe(505_000);
     expect(c.equityShortfall).toBe(205_000);
   });
+  it('ignores old stored living-cost estimates and overrides', () => {
+    const old = { ...s, buyExtrasMonthly: 2_000 } as typeof s;
+    const a = buyCost(facts, {}, s);
+    const b = buyCost(facts, { extrasMonthly: 1_500 } as object, old);
+    expect(b.monthly).toBe(a.monthly);
+  });
   it('is incomplete without a price', () => {
     expect(buyCost({}, {}, s).incomplete).toBe(true);
   });
 });
 
 describe('rentCost', () => {
-  it('adds rent and extras, and works out what moving in costs', () => {
+  it('takes the rent as the monthly cost, and works out what moving in costs', () => {
     const c = rentCost({ rentMonthly: 10_000, deposit: 30_000 }, {}, s);
-    expect(c.monthly).toBe(11_000);
+    expect(c.monthly).toBe(10_000);
     expect(c.upfront).toBe(40_000);
     expect(c.depositMonths).toBe(3);
   });

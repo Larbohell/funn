@@ -92,7 +92,7 @@ describe('moving notes and history to the new listing', () => {
   it('carries the note, tags, cost numbers and history, and records the price across the relisting', async () => {
     const prev = old({
       rejected: { at: NOW - 50 * DAY, reason: 'Støy' },
-      overrides: { price: 5_100_000, extrasMonthly: 1500 },
+      overrides: { price: 5_100_000, sharedCostMonthly: 1500 },
       changes: [{ at: NOW - 55 * DAY, field: 'askingPrice', from: 5_290_000, to: 4_990_000 }],
     });
     await putListing(prev);
@@ -103,7 +103,7 @@ describe('moving notes and history to the new listing', () => {
     const l = (await getListing('450999888'))!;
     expect(l.note).toBe('Bråkete gate, men flott lys.');
     expect(l.tags).toEqual(['maybe']);
-    expect(l.overrides).toEqual({ extrasMonthly: 1500 }); // the old bid doesn't carry over
+    expect(l.overrides).toEqual({ sharedCostMonthly: 1500 }); // the old bid doesn't carry over
     expect(l.addedAt).toBe(prev.addedAt);
     expect(l.changes.map((c) => [c.from, c.to])).toEqual([
       [5_290_000, 4_990_000],

@@ -287,7 +287,6 @@ const OVERRIDE_KEYS = [
   'municipalMonthly',
   'rentMonthly',
   'deposit',
-  'extrasMonthly',
 ] as const satisfies readonly (keyof CostOverrides)[];
 
 function overrides(v: unknown): CostOverrides {
@@ -399,8 +398,6 @@ export function sanitizeSettings(raw: unknown): Settings {
     locale: s.locale === 'en' ? 'en' : 'nb',
     theme: oneOf(s.theme, ['system', 'light', 'dark'] as const) ?? d.theme,
     equity: num(s.equity, 0) ?? d.equity,
-    buyExtrasMonthly: num(s.buyExtrasMonthly, 0) ?? d.buyExtrasMonthly,
-    rentExtrasMonthly: num(s.rentExtrasMonthly, 0) ?? d.rentExtrasMonthly,
     incomeMonthly: num(s.incomeMonthly, 0) ?? d.incomeMonthly,
     budgetMonthly: num(s.budgetMonthly, 0, 10_000_000) ?? d.budgetMonthly,
     skimKeys: oneOf(s.skimKeys, ['arrows', 'jk'] as const) ?? d.skimKeys,

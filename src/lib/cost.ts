@@ -32,7 +32,6 @@ export interface BuyCost {
   shared: CostLine<'shared'>;
   /** Kommunale avgifter and eiendomsskatt, per month. */
   municipal: CostLine<'municipal'>;
-  extras: CostLine<'extras'>;
   /** Monthly total before tax effects. */
   monthly: number;
   /** Monthly total after the 22 % interest deduction (first month). */
@@ -52,7 +51,6 @@ export interface RentCost {
   rentSource: CostSource;
   deposit: number;
   depositSource: CostSource;
-  extras: CostLine<'extras'>;
   monthly: number;
   /** Paid before moving in: deposit plus the first month. */
   upfront: number;
@@ -65,7 +63,7 @@ export type MonthlyCost = BuyCost | RentCost;
 
 type CostSettings = Pick<
   Settings,
-  'equity' | 'loan' | 'household' | 'buyExtrasMonthly' | 'rentExtrasMonthly' | 'incomeMonthly'
+  'equity' | 'loan' | 'household' | 'incomeMonthly'
 >;
 
 /** Household totals when buying together, else the single buyer's own. */
@@ -113,7 +111,6 @@ export function buyCost(facts: ListingFacts, o: CostOverrides, s: CostSettings):
       ? ((facts.municipalFeesYearly ?? 0) + (facts.estateTaxYearly ?? 0)) / 12
       : undefined;
   const municipal = pick(o.municipalMonthly, yearly, { amount: 0, source: 'missing' });
-  const extras = pick(o.extrasMonthly, undefined, { amount: s.buyExtrasMonthly, source: 'default' });
 
   const equity = equityOf(s);
   const loan = Math.max(0, price.amount + salesCosts.amount - equity);
@@ -122,7 +119,7 @@ export function buyCost(facts: ListingFacts, o: CostOverrides, s: CostSettings):
   const split = terms ? firstMonthSplit(loan, terms.ratePct, terms.years) : { payment: 0, interest: 0, principal: 0 };
   const loanFee = loan > 0 && terms ? terms.feeMonthly : 0;
   const missing = price.amount <= 0 ? 'price' : loan > 0 && !terms ? 'offer' : undefined;
-  const monthly = split.payment + loanFee + shared.amount + municipal.amount + extras.amount;
+  const monthly = split.payment + loanFee + shared.amount + municipal.amount;
   const monthlyAfterTax = monthly - split.interest * INTEREST_DEDUCTION_RATE;
 
   // Banks count the share of joint debt (fellesgjeld) as part of the price.
@@ -144,7 +141,6 @@ export function buyCost(facts: ListingFacts, o: CostOverrides, s: CostSettings):
     loanFee,
     shared: { key: 'shared', ...shared },
     municipal: { key: 'municipal', ...municipal },
-    extras: { key: 'extras', ...extras },
     monthly,
     monthlyAfterTax,
     incomeShare: incomeOf(s) > 0 ? monthly / incomeOf(s) : undefined,
@@ -157,15 +153,13 @@ export function buyCost(facts: ListingFacts, o: CostOverrides, s: CostSettings):
 export function rentCost(facts: ListingFacts, o: CostOverrides, s: CostSettings): RentCost {
   const rent = pick(o.rentMonthly, facts.rentMonthly);
   const deposit = pick(o.deposit, facts.deposit);
-  const extras = pick(o.extrasMonthly, undefined, { amount: s.rentExtrasMonthly, source: 'default' });
-  const monthly = rent.amount + extras.amount;
+  const monthly = rent.amount;
   return {
     kind: 'rent',
     rent: rent.amount,
     rentSource: rent.source,
     deposit: deposit.amount,
     depositSource: deposit.source,
-    extras: { key: 'extras', ...extras },
     monthly,
     upfront: deposit.amount + rent.amount,
     depositMonths: rent.amount > 0 && deposit.amount > 0 ? deposit.amount / rent.amount : undefined,

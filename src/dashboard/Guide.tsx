@@ -19,13 +19,12 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
   const { settings, offers } = props;
   const hasOffer = offers.offers.length > 0;
   // Fixed when the guide opens, so adding an offer mid-way doesn't shift the steps.
-  const [steps] = useState(() => (['equity', 'offer', 'extras', 'income'] as const).filter((s) => s !== 'offer' || !hasOffer));
+  const [steps] = useState(() => (['equity', 'offer', 'income'] as const).filter((s) => s !== 'offer' || !hasOffer));
   const [i, setI] = useState(0);
   const [equity, setEquity] = useState('');
   const [bank, setBank] = useState('');
   const [rate, setRate] = useState('');
   const [years, setYears] = useState('');
-  const [extras, setExtras] = useState(amount(settings.buyExtrasMonthly));
   const [income, setIncome] = useState(settings.incomeMonthly ? amount(settings.incomeMonthly) : '');
   const step = steps[i];
   const last = i === steps.length - 1;
@@ -62,10 +61,6 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
           selected: cur.selected ?? id,
         });
       }
-    }
-    if (step === 'extras') {
-      const n = parseInput(extras);
-      if (n != null && n >= 0) await saveSettings({ buyExtrasMonthly: n });
     }
     if (step === 'income') {
       const n = parseInput(income);
@@ -109,11 +104,6 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
               <Input label={pick(['Rente, %', 'Rate, %'])} value={rate} set={setRate} placeholder="5,0" />
               <Input label={pick(['År å betale ned', 'Years to repay'])} value={years} set={setYears} placeholder={String(DEFAULT_YEARS)} />
             </div>
-          </Q>
-        )}
-        {step === 'extras' && (
-          <Q q={pick(['Hva koster det å bo, utenom lånet?', 'What does living there cost, besides the loan?'])} note={explain('buyExtras')}>
-            <Input label={pick(['kr i måneden', 'NOK a month'])} value={extras} set={setExtras} />
           </Q>
         )}
         {step === 'income' && (
