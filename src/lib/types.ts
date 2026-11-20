@@ -208,7 +208,7 @@ export type Locale = 'nb' | 'en';
 export type CalendarLink = 'ics' | 'google' | 'outlook' | 'office';
 
 export interface Settings {
-  locale: 'auto' | Locale;
+  locale: Locale;
   /** Egenkapital available, kr. */
   equity: number;
   /** Estimated other monthly costs when owning (power, insurance). */
@@ -242,6 +242,8 @@ export interface Settings {
   /** Cost breakdown in the listing panel expanded. */
   ledgerOpen: boolean;
   /** How "Add to calendar" works: download an .ics file, or open a web calendar. */
+  /** Clicks on the photos in Finn's listing open our own viewer. */
+  photoViewer: boolean;
   calendarLink: CalendarLink;
   tags: TagDef[];
   /** The walk-through in Finances was finished or skipped. */

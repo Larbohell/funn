@@ -24,6 +24,8 @@ export interface PhotoActions {
   move: (uri: string, by: -1 | 1) => void;
   hide: (uri: string) => void;
   unhide: (uri: string) => void;
+  hideMany: (uris: string[]) => void;
+  unhideMany: (uris: string[]) => void;
 }
 
 const NO_PICKS: PhotoPicks = { pinned: [], hidden: [] };
@@ -74,6 +76,7 @@ export function GalleryDialog(props: {
   const [tab, setTab] = useState<GalleryTab>(props.tab ?? (gallery.photos.length || !gallery.floorPlans.length ? 'photos' : 'plans'));
   const [query, setQuery] = useState('');
   const [viewing, setViewing] = useState<string | undefined>(props.open);
+  const [hiddenOpen, setHiddenOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const opener = useRef<Element | null>(null);
 
@@ -96,7 +99,9 @@ export function GalleryDialog(props: {
 
   useEffect(() => {
     opener.current = (root.current?.getRootNode() as Document | ShadowRoot | undefined)?.activeElement ?? null;
-    root.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+    // Opened straight on a photo: focus the photo, so the arrow keys step
+    // through photos at once (and the close button isn't the first thing lit).
+    root.current?.querySelector<HTMLElement>(props.open ? '.bb-g-stage' : '[data-autofocus]')?.focus();
     const html = document.documentElement;
     const before = html.style.overflow;
     html.style.overflow = 'hidden';
@@ -111,15 +116,35 @@ export function GalleryDialog(props: {
   // falls back to Finn's page. A listener on the dialog would then never hear
   // the key (our shadow roots also stop key events from bubbling), the
   // gallery would stay open, and the next click anywhere would only close it.
-  const escape = useRef<() => void>(() => {});
-  escape.current = () => (viewing ? setViewing(undefined) : props.onClose());
-  useEffect(() => {
-    const onEsc = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+  // The arrow keys step through photos the same way, wherever focus is
+  // (the close button, or Finn's page after a tile went away), except while
+  // typing in the caption search.
+  const photosInView = sequence.length ? sequence : source;
+  const step = (by: number) => {
+    if (!viewing || !photosInView.length) return;
+    let i = photosInView.findIndex((p) => p.uri === viewing);
+    if (i < 0) i = 0;
+    const next = photosInView[(i + by + photosInView.length) % photosInView.length];
+    if (next) setViewing(next.uri);
+  };
+  const keys = useRef<(e: KeyboardEvent) => void>(() => {});
+  keys.current = (e) => {
+    if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
-      escape.current();
-    };
+      if (viewing) setViewing(undefined);
+      else props.onClose();
+      return;
+    }
+    if (!viewing || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    const target = e.composedPath()[0] as HTMLElement | undefined;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    step(e.key === 'ArrowLeft' ? -1 : 1);
+  };
+  useEffect(() => {
+    const onEsc = (e: KeyboardEvent) => keys.current(e);
     window.addEventListener('keydown', onEsc, true);
     return () => window.removeEventListener('keydown', onEsc, true);
   }, []);
@@ -172,8 +197,9 @@ export function GalleryDialog(props: {
 
         {viewing ? (
           <Viewer
-            photos={sequence.length ? sequence : source}
+            photos={photosInView}
             uri={viewing}
+            onStep={step}
             plan={tab === 'plans'}
             pinned={pinnedKeys}
             actions={actions}
@@ -207,16 +233,44 @@ export function GalleryDialog(props: {
               </GridSection>
             )}
             {restShown.length > 0 && (
-              <GridSection title={pinnedShown.length ? t('otherPhotos') : undefined} n={restShown.length}>
+              <GridSection
+                title={pinnedShown.length ? t('otherPhotos') : undefined}
+                n={restShown.length}
+                action={
+                  actions && restShown.length > 1 ? (
+                    <button
+                  type="button"
+                  class="bb-btn bb-btn--quiet"
+                  title={t('hideAllTitle')}
+                  data-bb-g="hide-all"
+                  onClick={() => {
+                    actions.hideMany(restShown.map((p) => p.uri));
+                    setHiddenOpen(true);
+                  }}
+                >
+                  <EyeOff aria-hidden="true" />
+                  {q ? t('hideAllHits', { n: restShown.length }) : pinnedShown.length ? t('hideAllOthers') : t('hideAllPhotos')}
+                </button>
+                  ) : undefined
+                }
+              >
                 {restShown.map((p) => (
                   <Tile key={p.uri} photo={p} plan={tab === 'plans'} actions={actions} onOpen={() => setViewing(p.uri)} />
                 ))}
               </GridSection>
             )}
-            {!q && pinnedShown.length === 0 && actions && tab === 'photos' && <p class="bb-g-tip bb-small bb-muted">{t('pinTipGallery')}</p>}
+            {!q && pinnedShown.length === 0 && restShown.length > 0 && actions && tab === 'photos' && <p class="bb-g-tip bb-small bb-muted">{t('pinTipGallery')}</p>}
             {hiddenShown.length > 0 && (
-              <details class="bb-g-hidden">
+              <details class="bb-g-hidden" open={hiddenOpen} onToggle={(e) => setHiddenOpen((e.currentTarget as HTMLDetailsElement).open)}>
                 <summary>{t('photosYouHid', { n: hiddenShown.length })}</summary>
+                {actions && hiddenShown.length > 1 && (
+                  <div class="bb-g-tools">
+                    <button type="button" class="bb-btn bb-btn--quiet" data-bb-g="unhide-all" onClick={() => actions.unhideMany(hiddenShown.map((p) => p.uri))}>
+                      <Eye aria-hidden="true" />
+                      {t('unhideAllPhotos')}
+                    </button>
+                  </div>
+                )}
                 <div class="bb-g-grid">
                   {hiddenShown.map((p) => (
                     <figure key={p.uri} class="bb-g-tile is-hidden">
@@ -242,13 +296,18 @@ export function GalleryDialog(props: {
   );
 }
 
-function GridSection(props: { title?: string; n: number; children: ComponentChildren }) {
+function GridSection(props: { title?: string; n: number; action?: ComponentChildren; children: ComponentChildren }) {
   return (
     <section class="bb-g-sec">
-      {props.title && (
-        <h3 class="bb-h">
-          {props.title} <small class="bb-num">{props.n}</small>
-        </h3>
+      {(props.title || props.action) && (
+        <div class="bb-g-sec-head">
+          {props.title && (
+            <h3 class="bb-h">
+              {props.title} <small class="bb-num">{props.n}</small>
+            </h3>
+          )}
+          {props.action}
+        </div>
       )}
       <div class="bb-g-grid">{props.children}</div>
     </section>
@@ -306,27 +365,20 @@ function Viewer(props: {
   pinned: Set<string>;
   actions?: PhotoActions;
   onPick: (uri: string) => void;
+  onStep: (by: number) => void;
   onBack?: () => void;
 }) {
   const { photos } = props;
   let i = photos.findIndex((p) => p.uri === props.uri);
   if (i < 0) i = 0;
   const photo = photos[i];
-  const go = (by: number) => {
-    const next = photos[(i + by + photos.length) % photos.length];
-    if (next) props.onPick(next.uri);
-  };
-  const onKey = (e: KeyboardEvent) => {
-    if ((e.target as HTMLElement).tagName === 'INPUT') return;
-    if (e.key === 'ArrowLeft') go(-1);
-    else if (e.key === 'ArrowRight') go(1);
-  };
+  const go = props.onStep;
   const stage = useRef<HTMLDivElement>(null);
   useEffect(() => stage.current?.focus(), []);
   if (!photo) return null;
   const pinned = props.pinned.has(photo.uri);
   return (
-    <div class={`bb-g-viewer${props.plan ? ' is-plan' : ''}`} onKeyDown={onKey}>
+    <div class={`bb-g-viewer${props.plan ? ' is-plan' : ''}`}>
       <div class="bb-g-stage" ref={stage} tabIndex={-1} aria-roledescription={t('photoViewer')}>
         {photos.length > 1 && (
           <button type="button" class="bb-g-step bb-g-prev" aria-label={t('previousPhoto')} title={t('previousPhoto')} onClick={() => go(-1)}>

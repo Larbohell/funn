@@ -94,6 +94,18 @@ export const hidePhoto = (ctx: ListingContext, uri: string) =>
 export const unhidePhoto = (ctx: ListingContext, uri: string) =>
   editListing(ctx, (l) => withPicks(l, (p) => ({ ...p, hidden: p.hidden.filter((u) => u !== uri) })));
 
+/** "Skjul alle": hide every photo given in one go, so the user can bring back just a few. */
+export const hidePhotos = (ctx: ListingContext, uris: string[]) =>
+  editListing(ctx, (l) =>
+    withPicks(l, (p) => {
+      const drop = new Set(uris);
+      return { pinned: p.pinned.filter((x) => !drop.has(x.uri)), hidden: [...p.hidden.filter((u) => !drop.has(u)), ...uris].slice(-200) };
+    }),
+  );
+
+export const unhidePhotos = (ctx: ListingContext, uris: string[]) =>
+  editListing(ctx, (l) => withPicks(l, (p) => ({ ...p, hidden: p.hidden.filter((u) => !uris.includes(u)) })));
+
 /** The photo that stands for a home: the user's first pin, else Finn's first. */
 export function coverImage(l: Pick<TrackedListing, 'photos' | 'facts'>): string | undefined {
   return l.photos?.pinned[0]?.uri ?? l.facts.imageUrl;

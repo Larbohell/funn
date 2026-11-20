@@ -54,7 +54,7 @@ export function saveSettings(patch: Partial<Settings>): Promise<Settings> {
 }
 
 const estimateLabel = (s: Record<string, unknown> | undefined) => {
-  const locale = resolveLocale((s?.locale as Settings['locale']) ?? 'auto');
+  const locale = resolveLocale(s?.locale as Settings['locale']);
   return ALL_STRINGS.myEstimate[locale === 'nb' ? 0 : 1];
 };
 

@@ -93,6 +93,62 @@
   color: var(--ink-3);
 }
 
+/* Saved or not, said in words under the address. No button: tagging or a
+   note saves the home, and those two words jump to the fields. */
+.bb-p-saved {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.bb-p-saved p {
+  margin: 0;
+}
+
+.bb-p-saved svg {
+  width: 14px;
+  height: 14px;
+  margin-right: 5px;
+  vertical-align: -2px;
+}
+
+.bb-p-saved strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.bb-p-saved-how {
+  margin-top: 2px;
+  color: var(--ink-3);
+}
+
+.bb-p-saved .bb-nowrap {
+  white-space: nowrap;
+}
+
+.bb-p-saved.is-saved {
+  color: var(--good);
+}
+
+/* A section the user was sent to gets a quick pass of the highlighter. */
+.bb-flash {
+  animation: bb-flash 1.4s var(--ease);
+}
+
+@keyframes bb-flash {
+  0%,
+  35% {
+    background: var(--hl-yellow);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-flash {
+    animation: none;
+  }
+}
+
 .bb-p-tools {
   display: flex;
   gap: 2px;

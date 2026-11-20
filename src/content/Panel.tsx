@@ -1,5 +1,5 @@
-import { BookOpen, Landmark, ChevronRight, DraftingCompass, ExternalLink, FileText, Images, PanelRightClose, TriangleAlert, TrendingDown, TrendingUp, Undo2, X } from 'lucide-preact';
-import { useEffect, useState } from 'preact/hooks';
+import { BookCheck, BookDashed, BookOpen, Landmark, ChevronRight, DraftingCompass, ExternalLink, FileText, Images, PanelRightClose, TriangleAlert, TrendingDown, TrendingUp, Undo2, X } from 'lucide-preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { finnTopInset, watchTopInset } from './finnChrome';
 import { BRAND } from '../brand';
 import { monthlyCost, pricePerSqm } from '../lib/cost';
@@ -16,6 +16,7 @@ import { NoteField, StrikeForm, TagPicker, Toast, type ToastState } from '../ui/
 import { CostLedger } from '../ui/CostLedger';
 import { FinnPhoto, GalleryDialog, type GalleryTab, type PhotoActions } from '../ui/Gallery';
 import type { Gallery } from '../lib/finn/media';
+import { finnPhotoClicks } from './photoClicks';
 import { safeLinkUrl } from '../lib/sanitize';
 import type { ConditionFacts } from '../lib/types';
 import { splitMonthly } from '../lib/finance';
@@ -48,6 +49,14 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
     return () => document.documentElement.removeAttribute('data-bb-panel');
   }, [open]);
 
+  // A click on one of Finn's own photos opens it in our viewer instead.
+  useEffect(() => {
+    if (!settings.photoViewer || !gallery) return;
+    return finnPhotoClicks(gallery, (tab, uri) => setShowGallery({ tab, open: uri }));
+  }, [gallery, settings.photoViewer]);
+  const tagsRef = useRef<HTMLElement>(null);
+  const noteRef = useRef<HTMLElement>(null);
+
   // Always sit below Finn's fixed top bar, never over its menus.
   const [top, setTop] = useState(() => finnTopInset());
   useEffect(() => watchTopInset(setTop), []);
@@ -62,8 +71,32 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
   const tagColor = listing?.tags.length ? settings.tags.find((x) => x.id === listing.tags[0])?.color : undefined;
   const cost = monthlyCost(ctx.kind, facts, overrides, settings);
 
+  const photoActions: PhotoActions = {
+    pin: (p) => act.pinPhoto(ctx, p),
+    unpin: (uri) => act.unpinPhoto(ctx, uri),
+    move: (uri, by) => act.movePinned(ctx, uri, by),
+    hide: (uri) => act.hidePhoto(ctx, uri),
+    unhide: (uri) => act.unhidePhoto(ctx, uri),
+    hideMany: (uris) => act.hidePhotos(ctx, uris),
+    unhideMany: (uris) => act.unhidePhotos(ctx, uris),
+  };
+  const photos = gallery?.photos ?? [];
+  const plans = gallery?.floorPlans.length ? gallery.floorPlans : (facts.floorPlans ?? []);
+  const galleryDialog = showGallery && (
+    <GalleryDialog
+      gallery={{ photos, floorPlans: plans }}
+      picks={listing?.photos}
+      title={t('photosOf', { address: facts.address || facts.title || t('thisHome') })}
+      tab={showGallery.tab}
+      open={showGallery.open}
+      actions={photoActions}
+      onClose={() => setShowGallery(undefined)}
+    />
+  );
+
   if (!open) {
     return (
+      <>
       <button
         type="button"
         class="bb-ribbon"
@@ -76,6 +109,8 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
         <span class="bb-ribbon-word">{BRAND.name}</span>
         {!cost.incomplete && <span class="bb-ribbon-cost bb-num">{kr(cost.monthly, { round: 100 })}</span>}
       </button>
+      {galleryDialog}
+      </>
     );
   }
 
@@ -87,15 +122,6 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
   const split = cost.incomplete ? undefined : splitMonthly(settings, cost.monthly, { me: meLabel(), partner: partnerLabel() }, cost.kind);
   const ledgerOpen = settings.ledgerOpen || (cost.incomplete && !needsOffer);
 
-  const photoActions: PhotoActions = {
-    pin: (p) => act.pinPhoto(ctx, p),
-    unpin: (uri) => act.unpinPhoto(ctx, uri),
-    move: (uri, by) => act.movePinned(ctx, uri, by),
-    hide: (uri) => act.hidePhoto(ctx, uri),
-    unhide: (uri) => act.unhidePhoto(ctx, uri),
-  };
-  const photos = gallery?.photos ?? [];
-  const plans = gallery?.floorPlans.length ? gallery.floorPlans : (facts.floorPlans ?? []);
   const pinned = listing?.photos?.pinned ?? [];
   const prospectus = safeLinkUrl(facts.prospectusUrl);
   const condition = ctx.kind === 'buy' ? facts.condition : undefined;
@@ -112,6 +138,7 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
         <div class="bb-p-title">
           <h2 class={`bb-p-address bb-serif${struck ? ' bb-struck' : ''}`}>{facts.address || facts.title || t('thisHome')}</h2>
           {place && <p class="bb-p-place">{place}</p>}
+          {!struck && <SavedLine saved={!!listing} tagsRef={tagsRef} noteRef={noteRef} />}
         </div>
         <div class="bb-p-tools">
           <button type="button" class="bb-icon-btn" title={t('openBook')} aria-label={t('openBook')} onClick={() => act.openDashboard()}>
@@ -254,7 +281,7 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
 
         {ctx.kind === 'buy' && <CostNotes notes={ctx.facts.costNotes} />}
 
-        <section class="bb-p-sec">
+        <section class="bb-p-sec" ref={tagsRef}>
           <h3 class="bb-h">{t('tags')}</h3>
           <TagPicker
             tags={settings.tags}
@@ -265,10 +292,9 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
               await act.toggleTag(ctx, tag.id);
             }}
           />
-          {!listing && <p class="bb-hint">{t('notInBookYet')}</p>}
         </section>
 
-        <section class="bb-p-sec">
+        <section class="bb-p-sec" ref={noteRef}>
           <h3 class="bb-h">{t('note')}</h3>
           <NoteField kind={ctx.kind} value={listing?.note ?? ''} onSave={(note) => (listing || note) && act.setNote(ctx, note)} />
         </section>
@@ -380,18 +406,64 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
         </footer>
       )}
       <Toast toast={toast} onDone={() => setToast(undefined)} />
-      {showGallery && (
-        <GalleryDialog
-          gallery={{ photos, floorPlans: plans }}
-          picks={listing?.photos}
-          title={t('photosOf', { address: facts.address || facts.title || t('thisHome') })}
-          tab={showGallery.tab}
-          open={showGallery.open}
-          actions={photoActions}
-          onClose={() => setShowGallery(undefined)}
-        />
-      )}
+      {galleryDialog}
     </aside>
+  );
+}
+
+/**
+ * Whether this home is saved, said plainly in the panel's header every time,
+ * not just on a first visit. There is no separate save button: tagging the
+ * home or writing a note saves it, and the two words jump to those fields.
+ */
+function SavedLine(props: { saved: boolean; tagsRef: { current: HTMLElement | null }; noteRef: { current: HTMLElement | null } }) {
+  if (props.saved) {
+    return (
+      <p class="bb-p-saved is-saved">
+        <BookCheck aria-hidden="true" />
+        {t('savedInBook')}
+      </p>
+    );
+  }
+  const jump = (ref: { current: HTMLElement | null }, sel: string) => {
+    const sec = ref.current;
+    if (!sec) return;
+    sec.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    sec.querySelector<HTMLElement>(sel)?.focus({ preventScroll: true });
+    sec.classList.remove('bb-flash');
+    void sec.offsetWidth;
+    sec.classList.add('bb-flash');
+  };
+  // Keep the punctuation after a link word on the same line as the word.
+  const glue = (s: string) => /^([,.;:]*)([\s\S]*)$/.exec(s) as unknown as [string, string, string];
+  const [before, rest = ''] = t('howToSave').split('{tag}');
+  const [middleRaw, afterRaw = ''] = rest.split('{note}');
+  const [, tagPunct, middle] = glue(middleRaw);
+  const [, notePunct, after] = glue(afterRaw);
+  return (
+    <div class="bb-p-saved">
+      <p>
+        <BookDashed aria-hidden="true" />
+        <strong>{t('notSavedYet')}</strong>
+      </p>
+      <p class="bb-p-saved-how">
+        {before}
+        <span class="bb-nowrap">
+          <button type="button" class="bb-link" onClick={() => jump(props.tagsRef, 'button')}>
+            {t('howToSaveTag')}
+          </button>
+          {tagPunct}
+        </span>
+        {middle}
+        <span class="bb-nowrap">
+          <button type="button" class="bb-link" onClick={() => jump(props.noteRef, 'textarea, input')}>
+            {t('howToSaveNote')}
+          </button>
+          {notePunct}
+        </span>
+        {after}
+      </p>
+    </div>
   );
 }
 

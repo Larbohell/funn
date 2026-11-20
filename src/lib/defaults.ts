@@ -6,7 +6,7 @@ export const DEFAULT_TAGS: TagDef[] = [
 ];
 
 export const DEFAULT_SETTINGS: Settings = {
-  locale: 'auto',
+  locale: 'nb',
   equity: 500_000,
   buyExtrasMonthly: 2_000,
   rentExtrasMonthly: 1_200,
@@ -23,6 +23,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoCheck: true,
   panelOpen: true,
   ledgerOpen: false,
+  photoViewer: true,
   calendarLink: 'ics',
   tags: DEFAULT_TAGS,
   guideDone: false,

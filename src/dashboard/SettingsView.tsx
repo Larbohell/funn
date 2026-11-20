@@ -101,6 +101,15 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
       </div>
 
       <div class="bb-set-group">
+        <h2 class="bb-serif">{t('listingPage')}</h2>
+        <label class="bb-check">
+          <input type="checkbox" checked={settings.photoViewer} onChange={(e) => set({ photoViewer: (e.target as HTMLInputElement).checked })} />
+          {t('photoViewerSetting')}
+        </label>
+        <p class="bb-small bb-muted">{t('photoViewerHint')}</p>
+      </div>
+
+      <div class="bb-set-group">
         <h2 class="bb-serif">{t('calendar')}</h2>
         <fieldset class="bb-choice">
           <legend>{t('calendarHow')}</legend>
@@ -160,10 +169,10 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
         <h2 class="bb-serif">{t('language')}</h2>
         <fieldset class="bb-choice">
           <legend class="bb-sr">{t('language')}</legend>
-          {(['auto', 'nb', 'en'] as const).map((v) => (
+          {(['nb', 'en'] as const).map((v) => (
             <label key={v}>
               <input type="radio" name="lang" checked={settings.locale === v} onChange={() => set({ locale: v })} />
-              {v === 'auto' ? t('languageAuto') : v === 'nb' ? 'Norsk bokmål' : 'English'}
+              {v === 'nb' ? 'Norsk bokmål' : 'English'}
             </label>
           ))}
         </fieldset>

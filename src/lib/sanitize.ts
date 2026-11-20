@@ -385,7 +385,7 @@ export function sanitizeSettings(raw: unknown): Settings {
   const d = DEFAULT_SETTINGS;
   const bool = (v: unknown, def: boolean) => (typeof v === 'boolean' ? v : def);
   return {
-    locale: oneOf(s.locale, ['auto', 'nb', 'en'] as const) ?? d.locale,
+    locale: s.locale === 'en' ? 'en' : 'nb',
     equity: num(s.equity, 0) ?? d.equity,
     buyExtrasMonthly: num(s.buyExtrasMonthly, 0) ?? d.buyExtrasMonthly,
     rentExtrasMonthly: num(s.rentExtrasMonthly, 0) ?? d.rentExtrasMonthly,
@@ -402,6 +402,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     autoCheck: bool(s.autoCheck, d.autoCheck),
     panelOpen: bool(s.panelOpen, d.panelOpen),
     ledgerOpen: bool(s.ledgerOpen, d.ledgerOpen),
+    photoViewer: bool(s.photoViewer, d.photoViewer),
     calendarLink: oneOf(s.calendarLink, ['ics', 'google', 'outlook', 'office'] as const) ?? d.calendarLink,
     tags: tagDefs(s.tags) ?? d.tags,
     guideDone: bool(s.guideDone, d.guideDone),

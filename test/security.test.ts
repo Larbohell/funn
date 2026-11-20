@@ -104,6 +104,14 @@ describe('imported settings and offers', () => {
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   });
 
+  it('defaults to Norwegian; English only when chosen; old "auto" becomes Norwegian', () => {
+    expect(DEFAULT_SETTINGS.locale).toBe('nb');
+    expect(sanitizeSettings({ locale: 'auto' }).locale).toBe('nb');
+    expect(sanitizeSettings({ locale: 'en' }).locale).toBe('en');
+    expect(sanitizeSettings({}).photoViewer).toBe(true);
+    expect(sanitizeSettings({ photoViewer: false }).photoViewer).toBe(false);
+  });
+
   it('keeps valid tags', () => {
     const s = sanitizeSettings({ tags: [{ id: 'garden', label: 'Hage', color: 'green' }, { id: 'garden', color: 'blue' }] });
     expect(s.tags).toEqual([{ id: 'garden', label: 'Hage', color: 'green' }]);

@@ -297,6 +297,31 @@
   height: 18px;
 }
 
+/* "Skjul alle" beside a section's heading, "Vis alle igjen" inside the hidden photos. */
+.bb-g-sec-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 8px;
+}
+
+.bb-g-sec-head .bb-h {
+  margin: 0;
+}
+
+.bb-g-sec-head > .bb-btn {
+  margin-left: auto;
+}
+
+.bb-g-tools {
+  display: flex;
+}
+
+.bb-g-hidden .bb-g-tools {
+  justify-content: flex-start;
+  margin: 10px 0 4px;
+}
+
 /* ---------- Large view ---------- */
 
 .bb-g-viewer {
@@ -311,7 +336,12 @@
   flex: 1;
   min-height: 0;
   display: grid;
+  /* A definite 1fr track, so the photo's max-height: 100% has a height to
+     measure against. With the default auto track a wide photo on a short
+     window grew past the stage and covered the caption bar below it. */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
+  overflow: hidden;
   padding: 14px 64px;
   background: var(--paper-2);
   outline: none;
@@ -361,6 +391,10 @@
 
 .bb-g-next {
   right: 12px;
+}
+
+.bb-g-stage > .bb-g-big {
+  grid-area: 1 / 1;
 }
 
 .bb-g-viewer-foot {

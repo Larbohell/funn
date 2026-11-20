@@ -31,10 +31,14 @@ const STRINGS = {
   addToBook: ['Legg i boken', 'Add to book'],
   removeFromBook: ['Fjern fra boken', 'Remove from book'],
   removedFromBook: ['Fjernet fra boken', 'Removed from your book'],
-  notInBookYet: [
-    'Merk den, skriv et notat eller velg den bort, så husker {app} boligen. Alt blir i denne nettleseren.',
-    'Tag it, write a note or rule it out, and {app} keeps it in your book. Nothing leaves this browser.',
+  notSavedYet: ['Ikke lagret ennå', 'Not saved yet'],
+  howToSave: [
+    'Gi boligen en {tag} eller skriv et {note}, så lagres den i boken din. Alt blir i denne nettleseren.',
+    'Give it a {tag} or write a {note}, and it is saved in your book. Nothing leaves this browser.',
   ],
+  howToSaveTag: ['merkelapp', 'tag'],
+  howToSaveNote: ['notat', 'note'],
+  savedInBook: ['Lagret i boken din', 'Saved in your book'],
 
   // Tags
   tags: ['Merkelapper', 'Tags'],
@@ -148,6 +152,17 @@ const STRINGS = {
   hidePhoto: ['Skjul', 'Hide'],
   showAgain: ['Vis igjen', 'Show again'],
   photosYouHid: ['Bilder du har skjult ({n})', 'Photos you hid ({n})'],
+  hideAllPhotos: ['Skjul alle', 'Hide all'],
+  hideAllHits: ['Skjul disse {n}', 'Hide these {n}'],
+  hideAllOthers: ['Skjul alle andre', 'Hide all others'],
+  hideAllTitle: ['Skjul alle bildene her. Så kan du hente fram de få du vil se igjen.', 'Hide every photo here. Then bring back the few you want to see.'],
+  unhideAllPhotos: ['Vis alle igjen', 'Show all again'],
+  photoViewerSetting: ['Åpne bildene i annonsen i {app}s bildevisning', 'Open the listing’s photos in {app}’s photo viewer'],
+  photoViewerHint: [
+    'Når du klikker på et bilde i annonsen, åpnes det her, der du kan feste og skjule bilder. Slå av for å bruke Finns egen bildevisning.',
+    'When you click a photo in the listing, it opens here, where you can pin and hide photos. Turn off to use Finn’s own viewer.',
+  ],
+  listingPage: ['Annonsesiden', 'Listing page'],
   moveEarlier: ['Flytt fram', 'Move earlier'],
   moveLater: ['Flytt bak', 'Move later'],
   openPhoto: ['Vis stort: {caption}', 'View large: {caption}'],
@@ -200,8 +215,8 @@ const STRINGS = {
   calTitleGoogle: ['Legg visningen {when} i Google Kalender', 'Add the viewing on {when} to Google Calendar'],
   calTitleOutlook: ['Legg visningen {when} i Outlook', 'Add the viewing on {when} to Outlook'],
   calAddedIcs: [
-    'Kalenderfilen er lastet ned. Åpne den, så legger kalenderen din inn visningen.',
-    'Calendar file downloaded. Open it and your calendar adds the viewing.',
+    'Kalenderfilen er lastet ned. Åpne den, så legger kalenderen din inn visningen. Bruker du Google Kalender eller Outlook på nett, kan du velge det under Innstillinger.',
+    'Calendar file downloaded. Open it and your calendar adds the viewing. If you use Google Calendar or Outlook on the web, you can choose that in Settings.',
   ],
   calAddedIcsMany: [
     'Kalenderfilen med {n} visninger er lastet ned. Åpne den, så legger kalenderen din inn alle.',
@@ -338,7 +353,6 @@ const STRINGS = {
 
   // Settings
   language: ['Språk', 'Language'],
-  languageAuto: ['Som nettleseren', 'Same as browser'],
   financing: ['Pengene dine', 'Your money'],
   financingHint: [
     'Det du selv legger i kjøpet, og hva du har å rutte med. Renten, nedbetalingstiden og termingebyret kommer fra lånetilbudet du bruker.',
@@ -555,20 +569,12 @@ const STRINGS = {
 
 export type StringKey = keyof typeof STRINGS;
 
-let current: Locale = detectLocale();
+// Norwegian is the default; English is a choice in Settings.
+let current: Locale = 'nb';
 
-export function detectLocale(): Locale {
-  const langs = typeof navigator !== 'undefined' ? navigator.languages ?? [navigator.language] : [];
-  for (const l of langs) {
-    const p = l.toLowerCase().slice(0, 2);
-    if (p === 'nb' || p === 'no' || p === 'nn') return 'nb';
-    if (p === 'en') return 'en';
-  }
-  return 'nb';
-}
-
-export function resolveLocale(pref: Settings['locale']): Locale {
-  return pref === 'auto' ? detectLocale() : pref;
+/** Older settings could say 'auto' (follow the browser); that now means Norwegian. */
+export function resolveLocale(pref: Settings['locale'] | 'auto' | undefined): Locale {
+  return pref === 'en' ? 'en' : 'nb';
 }
 
 export function setLocale(l: Locale) {
