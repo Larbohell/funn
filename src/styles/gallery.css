@@ -405,6 +405,28 @@
   grid-area: 1 / 1;
 }
 
+/* Stepping to the next photo: the new one fades in over the last. */
+.bb-g-big.is-entering {
+  animation: bb-g-in 180ms ease-out both;
+}
+
+.bb-g-big.is-leaving {
+  animation: bb-g-out 180ms ease-in both;
+  pointer-events: none;
+}
+
+@keyframes bb-g-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes bb-g-out {
+  to {
+    opacity: 0;
+  }
+}
+
 .bb-g-viewer-foot {
   display: flex;
   align-items: center;
@@ -647,6 +669,13 @@
   }
   .bb-g-img {
     transition: none;
+  }
+  .bb-g-big.is-entering,
+  .bb-g-big.is-leaving {
+    animation: none;
+  }
+  .bb-g-big.is-leaving {
+    visibility: hidden;
   }
 }
 

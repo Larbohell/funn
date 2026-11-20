@@ -365,6 +365,72 @@ function TileActions(props: { photo: Photo; pinned: boolean; index?: number; cou
   );
 }
 
+const BIG = 1280;
+const BIG_SIZES = '(max-width: 900px) 100vw, 1280px';
+/** How long to keep showing the last photo while the next one loads. */
+const SWAP_WAIT_MS = 900;
+const warmed = new Map<string, Promise<void>>();
+
+/**
+ * Loads and decodes a photo at the viewer's size, so stepping to it shows it
+ * at once. Only used for the photo being stepped to and its near neighbours
+ * while the viewer is open; nothing is fetched ahead otherwise.
+ */
+function warm(photo: Photo): Promise<void> {
+  const known = warmed.get(photo.uri);
+  if (known) return known;
+  const src = finnImage(photo.uri, BIG);
+  const big = finnImage(photo.uri, 1600);
+  if (!src) return Promise.resolve();
+  const img = new Image();
+  img.decoding = 'async';
+  if (big) {
+    img.sizes = BIG_SIZES;
+    img.srcset = `${src} ${BIG}w, ${big} 1600w`;
+  }
+  img.src = src;
+  const done = img.decode().catch(() => {
+    // A broken photo shows its caption instead; let it through.
+    warmed.delete(photo.uri);
+  });
+  warmed.set(photo.uri, done);
+  return done;
+}
+
+/**
+ * The photo on stage: the last one stays up until the next has loaded, then
+ * the two cross over, so stepping never shows an empty frame.
+ */
+function useStagePhoto(photo: Photo | undefined) {
+  const [shown, setShown] = useState(photo);
+  const [leaving, setLeaving] = useState<Photo>();
+  useEffect(() => {
+    if (!photo || photo.uri === shown?.uri) {
+      if (photo && photo !== shown) setShown(photo);
+      return;
+    }
+    let done = false;
+    const swap = () => {
+      if (done) return;
+      done = true;
+      setLeaving(shown);
+      setShown(photo);
+    };
+    const timer = setTimeout(swap, SWAP_WAIT_MS);
+    void warm(photo).then(swap);
+    return () => {
+      done = true;
+      clearTimeout(timer);
+    };
+  }, [photo?.uri, photo]);
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = setTimeout(() => setLeaving(undefined), 260);
+    return () => clearTimeout(timer);
+  }, [leaving]);
+  return { shown: shown ?? photo, leaving: leaving && leaving.uri !== shown?.uri ? leaving : undefined };
+}
+
 function Viewer(props: {
   photos: Photo[];
   uri: string;
@@ -385,7 +451,16 @@ function Viewer(props: {
   useEffect(() => {
     if (props.focusOnMount) stage.current?.focus();
   }, []);
-  if (!photo) return null;
+  const { shown, leaving } = useStagePhoto(photo);
+  // Get the next two and the one before ready, so stepping either way is instant.
+  useEffect(() => {
+    if (photos.length < 2) return;
+    for (const by of [1, -1, 2]) {
+      const p = photos[(i + by + photos.length) % photos.length];
+      if (p && p.uri !== photo?.uri) void warm(p);
+    }
+  }, [photo?.uri, photos.length]);
+  if (!photo || !shown) return null;
   const pinned = props.pinned.has(photo.uri);
   return (
     <div class={`bb-g-viewer${props.plan ? ' is-plan' : ''}`}>
@@ -395,7 +470,8 @@ function Viewer(props: {
             <ChevronLeft />
           </button>
         )}
-        <FinnPhoto key={photo.uri} photo={photo} width={1280} sizes="(max-width: 900px) 100vw, 1280px" class="bb-g-big" eager />
+        {leaving && <FinnPhoto key={`out-${leaving.uri}`} photo={leaving} width={BIG} sizes={BIG_SIZES} class="bb-g-big is-leaving" alt="" eager />}
+        <FinnPhoto key={shown.uri} photo={shown} width={BIG} sizes={BIG_SIZES} class={`bb-g-big${leaving ? ' is-entering' : ''}`} eager />
         {photos.length > 1 && (
           <button type="button" class="bb-g-step bb-g-next" aria-label={t('nextPhoto')} data-bb-tip={t('nextPhoto')} onClick={() => go(1)}>
             <ChevronRight />
