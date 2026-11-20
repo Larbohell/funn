@@ -129,6 +129,15 @@ const head2 = await P('.bb-p-head').boundingBox();
 await shot('panel-unsave-confirm', { x: head2.x, y: head2.y, width: head2.width, height: head2.height + 40 });
 await P('.bb-unsave .bb-btn--quiet').click();
 check('panel: "Behold" keeps it', (await P('.bb-unsave').count()) === 0 && (await listing(LID))?.note === 'Fin utsikt');
+const toggleFocused = () => P('.bb-save').evaluate((el) => el.getRootNode().activeElement === el);
+check('panel: "Behold" hands focus back to the toggle', await until(toggleFocused));
+await P('.bb-save').click();
+await until(async () => (await P('.bb-unsave').count()) === 1);
+await page.waitForTimeout(200);
+await page.keyboard.press('Escape');
+check('panel: Escape closes the question', await until(async () => (await P('.bb-unsave').count()) === 0));
+check('panel: Escape hands focus back to the toggle', await until(toggleFocused));
+check('panel: Escape keeps the panel open', (await ui.loc('.bb-panel').count()) === 1);
 check('panel: no "Fjern fra boken" in the footer', (await P('.bb-p-foot').innerText()).includes('Fjern fra boken') === false);
 // Ruled out: stays in the book, the toggle steps aside.
 await P('.bb-p-foot .bb-btn--pen').click();
@@ -191,6 +200,16 @@ await dash.keyboard.press('Enter');
 const custom = await until(async () => (await store()).settings?.tags?.find((t) => t.label === 'Nær parken'));
 check('book: a new tag can be made from the table', !!custom);
 await dash.mouse.click(5, 5);
+await dash.waitForTimeout(200);
+// "Ny merkelapp" makes the picker taller: on the last row it must still fit.
+await last.locator('.bb-tags-btn').click();
+await dash.locator('.bb-cell-pop .bb-tag-add').click();
+await dash.waitForTimeout(300);
+const grown = await dash.locator('.bb-cell-pop').boundingBox();
+check('book: picker still fits after "Ny merkelapp" opens', grown.y >= 0 && grown.y + grown.height <= vp.height, JSON.stringify(grown));
+await dash.keyboard.press('Escape');
+await dash.mouse.click(5, 5);
+await dash.waitForTimeout(200);
 
 // Select all
 const all = dash.locator('thead .bb-sel-col input[type=checkbox]');
@@ -198,7 +217,7 @@ check('book: header has a select-all box', (await all.count()) === 1);
 await all.click();
 const boxes = dash.locator('tbody .bb-sel-col input[type=checkbox]');
 check('book: select-all ticks every row', (await boxes.evaluateAll((els) => els.every((e) => e.checked))) && (await dash.locator('.bb-selbar').innerText()).includes('valgt'));
-check('book: compare waits for five or fewer', n <= 5 || (await dash.locator('.bb-selbar .bb-btn--primary').isDisabled()));
+check('book: more than five picked: no compare button, the bar says why', n <= 5 || ((await dash.locator('.bb-selbar .bb-btn--primary').count()) === 0 && (await dash.locator('.bb-selbar').innerText()).includes('opptil fem')));
 await boxes.nth(0).click();
 check('book: header box is half-ticked when some are picked', await all.evaluate((e) => e.indeterminate && !e.checked));
 if (shots) await dash.screenshot({ path: `${shots}/book-selected.png` });
@@ -206,6 +225,17 @@ await all.click();
 check('book: clicking the half-ticked box selects all again', await all.evaluate((e) => e.checked && !e.indeterminate));
 await all.click();
 check('book: and once more clears them', (await boxes.evaluateAll((els) => els.every((e) => !e.checked))) && (await dash.locator('.bb-selbar').count()) === 0);
+
+// A new filter drops picked homes the user can no longer see.
+await all.click();
+await dash.locator('.bb-tf', { hasText: 'Kanskje' }).click();
+await dash.waitForTimeout(300);
+const shown = await dash.locator('.bb-table tbody tr').count();
+const barText = await dash.locator('.bb-selbar').innerText().catch(() => '');
+check('book: filtering trims the selection to what is shown', (await dash.locator('tbody .bb-sel-col input:checked').count()) === 0 ? barText === '' : !barText.includes(String(n)), `${shown} shown, bar: ${barText}`);
+await dash.locator('.bb-tf', { hasText: 'Alle' }).click();
+await dash.waitForTimeout(200);
+if (await dash.locator('.bb-selbar').count()) await dash.locator('.bb-selbar button', { hasText: 'Fjern valg' }).click();
 
 // Bulk actions on two homes
 await boxes.nth(1).click();

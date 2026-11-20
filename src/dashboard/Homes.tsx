@@ -173,6 +173,14 @@ export function Homes(props: {
   const rowIds = byViewing ? [...new Set(planItems.map((it) => it.listing.id))] : rows.map((r) => r.l.id);
   const selHere = rowIds.filter((id) => selected.includes(id)).length;
   const allHere = rowIds.length > 0 && selHere === rowIds.length;
+  // The selection only ever holds homes on screen: a new filter, search or
+  // tab (or a home leaving the list) drops the rest, so the bar's actions
+  // never reach homes the user can't see.
+  const rowKey = rowIds.join(',');
+  useEffect(() => {
+    const keep = selected.filter((id) => rowIds.includes(id));
+    if (keep.length !== selected.length) setSelected(keep);
+  }, [rowKey, selected.length]);
   const selAll = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => {
     if (selAll.current) selAll.current.indeterminate = selHere > 0 && !allHere;
@@ -281,7 +289,7 @@ export function Homes(props: {
             </button>
           ))}
           <button type="button" class="bb-tf" aria-pressed={tagFilter === ''} onClick={() => setTagFilter(tagFilter === '' ? null : '')}>
-            {t('untagged')}
+            {t(group === 'current' ? 'untagged' : 'untaggedPlain')}
           </button>
         </div>
       )}
@@ -352,10 +360,12 @@ export function Homes(props: {
             <span>{notice}</span>
           ) : (
             <>
-              <span>{selected.length === 1 ? t('pickOneMore') : t('selectedN', { n: selected.length })}</span>
-              <button type="button" class="bb-btn bb-btn--primary" disabled={selected.length < 2 || selected.length > 5} data-bb-tip={selected.length > 5 ? t('maxCompare') : undefined} onClick={() => go('compare', selected)}>
-                {selected.length > 5 ? t('compareMax') : selected.length < 2 ? t('compareBtn') : selected.length === 2 ? t('compareBoth') : t('compareN', { n: selected.length })}
-              </button>
+              <span>{selected.length === 1 ? t('pickOneMore') : selected.length > 5 ? t('selectedNMax', { n: selected.length }) : t('selectedN', { n: selected.length })}</span>
+              {selected.length <= 5 && (
+                <button type="button" class="bb-btn bb-btn--primary" disabled={selected.length < 2} onClick={() => go('compare', selected)}>
+                  {selected.length < 2 ? t('compareBtn') : selected.length === 2 ? t('compareBoth') : t('compareN', { n: selected.length })}
+                </button>
+              )}
               {anyLive && (
                 <button type="button" class="bb-btn bb-btn--quiet bb-on-ink" data-bb-bulk="strike" data-bb-tip={t('tipRuleOutSelected')} onClick={bulkStrike}>
                   <X aria-hidden="true" />
@@ -439,13 +449,18 @@ function HomeRowImpl(props: RowProps) {
       const h = pop.offsetHeight;
       const w = pop.offsetWidth;
       const below = btn.bottom + 4;
-      const top = below + h > window.innerHeight - 8 && btn.top - h - 4 > 8 ? btn.top - h - 4 : below;
+      const fitsBelow = below + h <= window.innerHeight - 8;
+      const top = fitsBelow ? below : btn.top - h - 4 > 8 ? btn.top - h - 4 : Math.max(8, window.innerHeight - h - 8);
       setPopPos({ top, left: Math.max(8, Math.min(btn.left, window.innerWidth - w - 8)) });
     };
     place();
+    // The picker grows when "Ny merkelapp" opens its field: place it again.
+    const ro = new ResizeObserver(place);
+    if (tagPop.current) ro.observe(tagPop.current);
     window.addEventListener('scroll', place, true);
     window.addEventListener('resize', place);
     return () => {
+      ro.disconnect();
       window.removeEventListener('scroll', place, true);
       window.removeEventListener('resize', place);
     };
