@@ -21,9 +21,15 @@ export interface CalEvent {
 
 const stamp = (iso: string | number) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 
-/** RFC 5545 text escaping. Line breaks of any kind become an escaped newline, so a note can't start a new property. */
+/**
+ * RFC 5545 text escaping. Line breaks of any kind become an escaped newline,
+ * so a note can't start a new property; other control characters (not
+ * allowed in iCalendar text) are dropped.
+ */
 const escape = (s: string) =>
   s
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u0009\u000b\u000c\u000e-\u001f\u007f]/g, '')
     .replace(/\\/g, '\\\\')
     .replace(/[,;]/g, (m) => `\\${m}`)
     .replace(/\r\n|\r|\n|\u2028|\u2029/g, '\\n');
@@ -56,7 +62,8 @@ function vevent(e: CalEvent, now: number): string[] {
     `DTEND:${stamp(endOf(e))}`,
     `SUMMARY:${escape(e.title)}`,
     e.location ? `LOCATION:${escape(e.location)}` : '',
-    `URL:${e.url.replace(/[\r\n]/g, '')}`,
+    // eslint-disable-next-line no-control-regex
+    `URL:${e.url.replace(/[\u0000-\u001f\u007f]/g, '')}`,
     `DESCRIPTION:${escape([e.url, e.note].filter(Boolean).join('\n\n'))}`,
     'END:VEVENT',
   ].filter(Boolean);
@@ -71,9 +78,14 @@ export function eventsIcs(events: CalEvent[], now = Date.now()): string {
 /** Kept for callers that build one event at a time. */
 export const viewingIcs = (e: CalEvent) => eventsIcs([e]);
 
-function details(e: CalEvent): string {
-  return [e.url, e.note].filter(Boolean).join('\n\n');
-}
+/**
+ * A web calendar link puts the event in the URL, which Google or Microsoft
+ * receive (and may log) the moment the tab opens, even if the user never
+ * saves it. So it carries only what Finn shows anyway: title, time, address
+ * and the listing link. The user's private note stays out; it goes only
+ * into a downloaded .ics file, which stays on the computer.
+ */
+const details = (e: CalEvent) => e.url;
 
 /** A link that opens the event, filled in, in a web calendar. */
 export function webCalendarUrl(kind: Exclude<CalendarLink, 'ics'>, e: CalEvent): string {

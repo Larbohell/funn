@@ -8,9 +8,29 @@ import { DEFAULT_TRAVEL, sanitizeTravel, type TravelCache, type TravelState } fr
 
 const area = () => browser.storage.local;
 
+/**
+ * Firefox has its own consent for sending data out of an extension
+ * (data_collection_permissions, Firefox 140+). The user can take it back in
+ * the add-ons manager at any time, so travel time counts as on only while
+ * Firefox still has it. Chrome and older Firefox versions don't have it.
+ */
+export async function locationConsent(): Promise<boolean> {
+  if (!import.meta.env.FIREFOX) return true;
+  try {
+    return await browser.permissions.contains({ data_collection: ['locationInfo'] } as never);
+  } catch {
+    // Firefox before 140 doesn't know data_collection; the user's own click is the consent.
+    return true;
+  }
+}
+
 export async function getTravel(): Promise<TravelState> {
   const r = await area().get('travel');
-  return r.travel ? sanitizeTravel(r.travel) : DEFAULT_TRAVEL;
+  const state = r.travel ? sanitizeTravel(r.travel) : DEFAULT_TRAVEL;
+  // Consent withdrawn in Firefox: nothing goes to Entur, and the book shows
+  // travel time as off, so turning it on asks Firefox again.
+  if (state.enabled && !(await locationConsent())) return { ...state, enabled: false };
+  return state;
 }
 
 export async function saveTravel(next: TravelState): Promise<void> {
@@ -35,10 +55,23 @@ export function subscribeTravel(cb: (c: { travel?: TravelState; cache?: TravelCa
   const handler = (changes: Record<string, { newValue?: unknown }>, areaName: string) => {
     if (areaName !== 'local') return;
     const out: { travel?: TravelState; cache?: TravelCache } = {};
-    if ('travel' in changes) out.travel = changes.travel.newValue ? sanitizeTravel(changes.travel.newValue) : DEFAULT_TRAVEL;
     if ('travelCache' in changes) out.cache = (changes.travelCache.newValue as TravelCache | undefined) ?? {};
-    if (out.travel || out.cache) cb(out);
+    if ('travel' in changes) {
+      // Through getTravel, so a withdrawn Firefox consent still reads as off.
+      getTravel().then((travel) => cb({ ...out, travel }));
+    } else if (out.cache) cb(out);
   };
   browser.storage.onChanged.addListener(handler);
-  return () => browser.storage.onChanged.removeListener(handler);
+  // Firefox: giving or taking back the location consent (in our own prompt
+  // or the add-ons manager) turns travel time on or off. Extension pages
+  // only; content scripts have no permissions API.
+  const perms = import.meta.env.FIREFOX ? browser.permissions : undefined;
+  const onPerms = () => getTravel().then((travel) => cb({ travel }));
+  perms?.onAdded?.addListener(onPerms);
+  perms?.onRemoved?.addListener(onPerms);
+  return () => {
+    browser.storage.onChanged.removeListener(handler);
+    perms?.onAdded?.removeListener(onPerms);
+    perms?.onRemoved?.removeListener(onPerms);
+  };
 }

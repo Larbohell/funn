@@ -16,16 +16,16 @@ Everything needed to publish Boligbok on the Chrome Web Store and Firefox Add-on
 
 **Category:** Chrome: Productivity (or Tools). AMO: Shopping (or Other).
 
-**Single purpose (Chrome):** Keep private notes, tags and monthly cost estimates for home listings on finn.no, and compare the homes you follow.
+**Single purpose (Chrome):** Help people house hunting on finn.no keep track of and weigh up the homes they look at: private notes, tags, monthly cost estimates, viewings, a map and travel time for those listings, and a side-by-side comparison. Every feature serves that one purpose.
 
 **Permission justifications (Chrome):**
 - `storage`: saves the user's notes, tags, the listings they follow and their settings, locally.
 - `alarms`: schedules a background re-check of followed listings every 12 hours to spot price changes and sold homes.
-- Host `https://www.finn.no/*`: shows the notebook panel and card controls on finn.no real estate pages, and re-reads the user's followed listings for changes. No other sites.
+- Host `https://www.finn.no/*`: shows the notebook panel and card controls on finn.no real estate pages, greys out homes the user ruled out wherever else finn.no shows them (front page, recommendations, favourites), and re-reads the user's followed listings for changes. No other sites.
 - Remote code: none. All code ships in the package.
 - No other permissions. The map loads image tiles from `cache.kartverket.no` and opt-in travel time calls `api.entur.io`; both are public, CORS-enabled services, so they need no host permission, only the CSP entries in `wxt.config.ts`.
 
-**Data usage (Chrome):** Tick **Location** only. Explain: "Only if the user turns on travel time: the coordinates of homes they follow and of up to two places they save (e.g. work), and the address text they search for, are sent to Entur's public journey planner (api.entur.io) to work out travel time by public transport. Nothing is sent to the developer." No other data types. Certify that data is not sold, not used for unrelated purposes and not used for creditworthiness.
+**Data usage (Chrome):** Tick **Location** only. Explain: "Only if the user turns on travel time: the coordinates of homes they follow and of up to two places they save (e.g. work), and the address text they search for, are sent to Entur's public journey planner (api.entur.io) to work out travel time by public transport. Nothing is sent to the developer." No other data types: Google Calendar / Outlook links (off by default; the .ics file is the default) are pages the user opens with their own click, carry only the viewing's address, time and Finn link, never the user's notes, and are not sent by the extension. Certify that data is not sold, not used for unrelated purposes and not used for creditworthiness.
 
 **AMO data collection:** declared in the manifest as `data_collection_permissions: { required: ['none'], optional: ['locationInfo'] }`. Firefox asks for `locationInfo` when the user turns on travel time in the book, and it is released when they turn it off.
 

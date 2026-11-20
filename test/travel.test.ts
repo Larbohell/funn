@@ -17,7 +17,7 @@ import {
   type Place,
 } from '../src/lib/travel';
 import { resetTravelJob, travelTimes } from '../src/lib/travelJob';
-import { getTravelCache, saveTravel } from '../src/lib/travelStore';
+import { getTravel, getTravelCache, saveTravel } from '../src/lib/travelStore';
 import { exportAll, importAll } from '../src/lib/store';
 import { fitView, project } from '../src/ui/SlippyMap';
 
@@ -154,6 +154,24 @@ describe('background travel job', () => {
     await travelTimes([home, { lat: 60, lng: 10 }, { lat: 61, lng: 10 }], f as unknown as typeof fetch);
     expect(f).toHaveBeenCalledTimes(1);
     expect(await getTravelCache()).toEqual({});
+  });
+
+  it('sends nothing in Firefox once the location consent is taken back', async () => {
+    vi.stubEnv('FIREFOX', true as never);
+    const contains = vi.fn(async () => false);
+    (fakeBrowser.permissions as unknown as { contains: typeof contains }).contains = contains;
+    try {
+      const f = vi.fn(() => ok(600));
+      await saveTravel({ enabled: true, places: [work] });
+      expect((await getTravel()).enabled).toBe(false);
+      await travelTimes([home], f as unknown as typeof fetch);
+      expect(contains).toHaveBeenCalled();
+      expect(f).not.toHaveBeenCalled();
+      contains.mockResolvedValue(true);
+      expect((await getTravel()).enabled).toBe(true);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 

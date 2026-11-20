@@ -26,6 +26,6 @@ KEEPS TRACK FOR YOU
 In the background, Boligbok re-checks the homes you follow and tells you when the price or shared costs change, or when a home is sold or rented out.
 
 PRIVATE BY DESIGN
-No account, no server, no tracking. Everything is stored in your browser. Download a backup whenever you like.
+No account, no server, no tracking. Everything is stored in your browser. Only if you turn on travel time does Boligbok send the positions of your homes and places to Entur, to work out the journeys. Download a backup whenever you like.
 
 Available in Norwegian (bokmål) and English. Boligbok is not affiliated with FINN.no.

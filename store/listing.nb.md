@@ -26,6 +26,6 @@ FØLGER MED FOR DEG
 I bakgrunnen sjekker Boligbok boligene du følger, og sier fra når prisen eller felleskostnadene endres, eller når en bolig er solgt eller utleid.
 
 PRIVAT FRA BUNNEN AV
-Ingen konto, ingen server, ingen sporing. Alt lagres i nettleseren din. Last ned en sikkerhetskopi når du vil.
+Ingen konto, ingen server, ingen sporing. Alt lagres i nettleseren din. Bare hvis du slår på reisetid, sender Boligbok posisjonen til boligene og stedene dine til Entur, som regner ut reisene. Last ned en sikkerhetskopi når du vil.
 
 Tilgjengelig på norsk (bokmål) og engelsk. Boligbok er ikke tilknyttet FINN.no.

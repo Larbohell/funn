@@ -139,4 +139,18 @@ describe('calendar output', () => {
     expect(o.searchParams.get('enddt')).toBe('2026-11-22T13:30:00.000Z');
     expect(new URL(webCalendarUrl('office', ev)).host).toBe('outlook.office.com');
   });
+  it("web calendar links leave the user's private note out; the .ics file keeps it", () => {
+    for (const kind of ['google', 'outlook', 'office'] as const) {
+      const href = webCalendarUrl(kind, ev);
+      expect(decodeURIComponent(href)).not.toContain('megler');
+      expect(href).not.toContain('megler');
+    }
+    expect(eventsIcs([ev]).replace(/\r\n /g, '')).toContain('Ring\\, megler\\; spør om "fukt"');
+  });
+  it('drops control characters from calendar text', () => {
+    const ics = eventsIcs([viewingEvent({ ...l, note: 'a\u0000b\u0007c\td\u001be' }, { start: '2026-11-22T12:30:00Z' })]);
+    expect(ics.replace(/\r\n /g, '')).toContain('abcde');
+    // eslint-disable-next-line no-control-regex
+    expect(ics.replace(/\r\n/g, '')).not.toMatch(/[\u0000-\u001f\u007f]/);
+  });
 });
