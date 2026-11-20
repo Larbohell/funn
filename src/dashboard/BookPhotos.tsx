@@ -26,8 +26,10 @@ function fromBook(l: TrackedListing): Gallery {
   const plans = l.facts.floorPlans ?? [];
   const planKeys = new Set(plans.map((p) => p.uri));
   const photos: Photo[] = [...(l.photos?.pinned ?? []).filter((p) => !planKeys.has(p.uri))];
-  const cover = safeImageUrl(l.facts.imageUrl);
-  if (cover && !photos.some((p) => p.uri === photoKey(cover))) photos.push({ uri: photoKey(cover) });
+  for (const u of [l.facts.imageUrl, l.photos?.fallback?.uri]) {
+    const c = safeImageUrl(u);
+    if (c && !photos.some((p) => p.uri === photoKey(c))) photos.push({ uri: photoKey(c) });
+  }
   return { photos, floorPlans: plans };
 }
 
@@ -55,14 +57,16 @@ function BookGallery(props: { listing: TrackedListing; open?: string; onClose: (
   }, [live.id]);
 
   const ctx = act.ctxOf(live);
+  // Only Finn's full list says which photo comes first; the book's own few don't.
+  const fullList = fetched.get(live.id)?.photos;
   const actions: PhotoActions = {
     pin: (p) => act.pinPhoto(ctx, p),
     unpin: (uri) => act.unpinPhoto(ctx, uri),
     move: (uri, by) => act.movePinned(ctx, uri, by),
-    hide: (uri) => act.hidePhoto(ctx, uri),
-    unhide: (uri) => act.unhidePhoto(ctx, uri),
-    hideMany: (uris) => act.hidePhotos(ctx, uris),
-    unhideMany: (uris) => act.unhidePhotos(ctx, uris),
+    hide: (uri) => act.hidePhoto(ctx, uri, fullList),
+    unhide: (uri) => act.unhidePhoto(ctx, uri, fullList),
+    hideMany: (uris) => act.hidePhotos(ctx, uris, fullList),
+    unhideMany: (uris) => act.unhidePhotos(ctx, uris, fullList),
   };
   // A cover the user hid isn't in the viewer's run of photos: open the grid instead.
   const wanted = props.open ?? coverKey(live);

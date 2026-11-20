@@ -149,6 +149,11 @@ export interface PhotoPicks {
   pinned: Photo[];
   /** Photo URIs the user hid. */
   hidden: string[];
+  /**
+   * The listing's first photo the user hasn't hidden, noted when photos are
+   * hidden or shown, so the book can show it when Finn's cover is hidden.
+   */
+  fallback?: Photo;
 }
 
 export interface Rejection {

@@ -109,7 +109,8 @@ function PlanRow({ it, settings, onToast }: { it: PlanItem; settings: Settings; 
   const l = it.listing;
   const f = l.facts;
   const cost = monthlyCost(l.kind, f, l.overrides, settings);
-  const img = finnImage(f.imageUrl, 240);
+  const cover = act.coverImage(l);
+  const img = finnImage(cover, 240);
   const details = [placeLine(f.localArea, f.city), f.propertyType, f.bedrooms ? `${f.bedrooms} ${t('bedroomsShort')}` : null, l.kind === 'rent' ? t('rent') : null]
     .filter(Boolean)
     .join(' · ');
@@ -123,7 +124,7 @@ function PlanRow({ it, settings, onToast }: { it: PlanItem; settings: Settings; 
         </span>
       </div>
       {img ? (
-        <PhotoButton listing={l} uri={photoKey(safeImageUrl(f.imageUrl) ?? '')}>
+        <PhotoButton listing={l} uri={photoKey(safeImageUrl(cover) ?? '')}>
           <img class="bb-thumb" src={img} alt="" width={72} height={52} loading="lazy" decoding="async" />
         </PhotoButton>
       ) : <span class="bb-thumb bb-thumb--none">{l.kind === 'rent' ? <KeyRound /> : <House />}</span>}

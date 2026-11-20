@@ -2,6 +2,8 @@
 import { browser } from 'wxt/browser';
 import { deleteListing, editListing, getListing, putListing, saveSettings, getSettings, type ListingContext } from '../lib/store';
 import type { CostOverrides, Photo, PhotoPicks, TagDef, TrackedListing } from '../lib/types';
+import { photoKey } from '../lib/finn/media';
+import { safeImageUrl } from '../lib/sanitize';
 
 export const toggleTag = (ctx: ListingContext, tagId: string) =>
   editListing(ctx, (l) => ({
@@ -52,7 +54,18 @@ const MAX_PINNED = 30;
 function withPicks(l: TrackedListing, edit: (p: PhotoPicks) => PhotoPicks): TrackedListing {
   const next = edit(l.photos ?? { pinned: [], hidden: [] });
   const { photos: _, ...rest } = l;
-  return next.pinned.length || next.hidden.length ? { ...rest, photos: next } : (rest as TrackedListing);
+  if (!next.pinned.length && !next.hidden.length) return rest as TrackedListing;
+  // The fallback only matters while something is hidden.
+  const { fallback, ...picks } = next;
+  return { ...rest, photos: fallback && next.hidden.length ? { ...picks, fallback } : picks };
+}
+
+/** The first of the listing's photos (in Finn's order) that isn't hidden. */
+function firstVisible(photos: Photo[] | undefined, hidden: string[], prev?: Photo): Photo | undefined {
+  if (!photos) return prev;
+  const h = new Set(hidden);
+  const p = photos.find((x) => !h.has(x.uri));
+  return p ? { uri: p.uri, ...(p.caption ? { caption: p.caption } : {}) } : undefined;
 }
 
 /** Pins a photo at the end of the user's pick; a hidden photo comes back. */
@@ -83,32 +96,43 @@ export const movePinned = (ctx: ListingContext, uri: string, by: -1 | 1) =>
   );
 
 /** Hides a photo from the gallery; a pinned photo is unpinned first. */
-export const hidePhoto = (ctx: ListingContext, uri: string) =>
-  editListing(ctx, (l) =>
-    withPicks(l, (p) => ({
-      pinned: p.pinned.filter((x) => x.uri !== uri),
-      hidden: p.hidden.includes(uri) ? p.hidden : [...p.hidden, uri].slice(-200),
-    })),
-  );
+/**
+ * Hiding and showing photos. `all` is the listing's photo list when the
+ * caller has it (the gallery does), so the book can note which photo to show
+ * if Finn's cover is among the hidden ones.
+ */
+export const hidePhoto = (ctx: ListingContext, uri: string, all?: Photo[]) => hidePhotos(ctx, [uri], all);
 
-export const unhidePhoto = (ctx: ListingContext, uri: string) =>
-  editListing(ctx, (l) => withPicks(l, (p) => ({ ...p, hidden: p.hidden.filter((u) => u !== uri) })));
+export const unhidePhoto = (ctx: ListingContext, uri: string, all?: Photo[]) => unhidePhotos(ctx, [uri], all);
 
 /** "Skjul alle": hide every photo given in one go, so the user can bring back just a few. */
-export const hidePhotos = (ctx: ListingContext, uris: string[]) =>
+export const hidePhotos = (ctx: ListingContext, uris: string[], all?: Photo[]) =>
   editListing(ctx, (l) =>
     withPicks(l, (p) => {
       const drop = new Set(uris);
-      return { pinned: p.pinned.filter((x) => !drop.has(x.uri)), hidden: [...p.hidden.filter((u) => !drop.has(u)), ...uris].slice(-200) };
+      const hidden = [...p.hidden.filter((u) => !drop.has(u)), ...uris].slice(-200);
+      return { pinned: p.pinned.filter((x) => !drop.has(x.uri)), hidden, fallback: firstVisible(all, hidden, p.fallback) };
     }),
   );
 
-export const unhidePhotos = (ctx: ListingContext, uris: string[]) =>
-  editListing(ctx, (l) => withPicks(l, (p) => ({ ...p, hidden: p.hidden.filter((u) => !uris.includes(u)) })));
+export const unhidePhotos = (ctx: ListingContext, uris: string[], all?: Photo[]) =>
+  editListing(ctx, (l) =>
+    withPicks(l, (p) => {
+      const hidden = p.hidden.filter((u) => !uris.includes(u));
+      return { ...p, hidden, fallback: firstVisible(all, hidden, p.fallback) };
+    }),
+  );
 
 /** The photo that stands for a home: the user's first pin, else Finn's first. */
 export function coverImage(l: Pick<TrackedListing, 'photos' | 'facts'>): string | undefined {
-  return l.photos?.pinned[0]?.uri ?? l.facts.imageUrl;
+  const picks = l.photos;
+  if (picks?.pinned[0]) return picks.pinned[0].uri;
+  const hidden = new Set(picks?.hidden ?? []);
+  const finn = safeImageUrl(l.facts.imageUrl);
+  if (finn && !hidden.has(photoKey(finn))) return l.facts.imageUrl;
+  // Finn's cover is hidden: the first photo the user kept, if we know it.
+  const fb = picks?.fallback;
+  return fb && !hidden.has(fb.uri) ? fb.uri : undefined;
 }
 
 export async function createTag(tag: TagDef) {

@@ -168,6 +168,27 @@ if (await D('.bb-cmp-head .bb-photo-open').count()) {
   await D('.bb-cmp-head .bb-photo-open').first().click();
   await bookViewer('compare');
 } else console.log('skip compare: no column picture');
+// Hiding the picture a home shows: the book switches to the first photo still kept.
+const keyOf = (u) => (u ?? '').replace(/\/dynamic\/[a-z0-9]+\//, '/dynamic/default/');
+await dash.goto(`chrome-extension://${extId}/dashboard.html#homes`);
+await dash.waitForTimeout(1500);
+const thumbOf = () => D(`tr:has(a[href*="${SECOND}"]) img.bb-thumb`).first().getAttribute('src');
+const coverBefore = keyOf(await thumbOf());
+await D(`tr:has(a[href*="${SECOND}"]) .bb-photo-open`).first().click();
+await until(async () => /\/ (\d+)/.exec(await D('.bb-g .bb-g-viewer-foot .bb-num').innerText())?.[1] > 5, 6000);
+await dash.locator('.bb-g .bb-g-viewer-foot button', { hasText: 'Skjul' }).click();
+await page.waitForTimeout(500);
+await dash.keyboard.press('Escape');
+await dash.keyboard.press('Escape');
+const second = async () => (await sw.evaluate((id) => chrome.storage.local.get(`listing:${id}`), SECOND))[`listing:${SECOND}`];
+check('hiding the cover stores it as hidden', await until(async () => (await second())?.photos?.hidden?.includes(coverBefore)), coverBefore);
+const coverAfter = await until(async () => { const k = keyOf(await thumbOf()); return k && k !== coverBefore ? k : undefined; });
+check('the home picture switches to a photo you kept', !!coverAfter && !(await second()).photos.hidden.includes(coverAfter), `${coverBefore} -> ${coverAfter}`);
+await D(`tr:has(a[href*="${SECOND}"]) .bb-photo-open`).first().click();
+check('clicking it opens the viewer on that photo', await until(async () => keyOf(await D('.bb-g .bb-g-big').getAttribute('src')) === coverAfter));
+await dash.keyboard.press('Escape');
+await dash.keyboard.press('Escape');
+
 await dash.screenshot({ path: 'e2e/out/viewer-book.png' });
 
 check('no page errors from us', !errors.some((m) => /boligbok|chrome-extension/i.test(m)), errors.join(' | '));

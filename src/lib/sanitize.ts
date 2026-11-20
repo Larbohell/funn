@@ -167,7 +167,9 @@ function photoPicks(v: unknown): PhotoPicks | undefined {
   const hidden = Array.isArray(v.hidden)
     ? [...new Set(v.hidden.slice(0, MAX_PHOTO_LIST).map((x) => sanitizePhoto({ uri: x })?.uri).filter((x): x is string => !!x && !keys.has(x)))]
     : [];
-  return pinned.length || hidden.length ? { pinned, hidden } : undefined;
+  const fallback = isObj(v.fallback) ? sanitizePhoto(v.fallback) : undefined;
+  if (!pinned.length && !hidden.length) return undefined;
+  return fallback && hidden.length ? { pinned, hidden, fallback } : { pinned, hidden };
 }
 
 const STATUSES: readonly ListingStatus[] = ['active', 'sold', 'rented', 'inactive'];

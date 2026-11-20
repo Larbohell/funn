@@ -75,10 +75,10 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
     pin: (p) => act.pinPhoto(ctx, p),
     unpin: (uri) => act.unpinPhoto(ctx, uri),
     move: (uri, by) => act.movePinned(ctx, uri, by),
-    hide: (uri) => act.hidePhoto(ctx, uri),
-    unhide: (uri) => act.unhidePhoto(ctx, uri),
-    hideMany: (uris) => act.hidePhotos(ctx, uris),
-    unhideMany: (uris) => act.unhidePhotos(ctx, uris),
+    hide: (uri) => act.hidePhoto(ctx, uri, gallery?.photos),
+    unhide: (uri) => act.unhidePhoto(ctx, uri, gallery?.photos),
+    hideMany: (uris) => act.hidePhotos(ctx, uris, gallery?.photos),
+    unhideMany: (uris) => act.unhidePhotos(ctx, uris, gallery?.photos),
   };
   const photos = gallery?.photos ?? [];
   const plans = gallery?.floorPlans.length ? gallery.floorPlans : (facts.floorPlans ?? []);
