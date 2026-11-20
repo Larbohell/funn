@@ -31,7 +31,8 @@ await new Promise((r) => setTimeout(r, 1000));
 for (const p of ctx.pages()) if (p.url().startsWith('chrome-extension')) await p.close();
 const page = ctx.pages()[0] ?? (await ctx.newPage());
 const errors = [];
-page.on('pageerror', (e) => errors.push(e.message));
+// Finn's own analytics (pulse) sometimes throws; only our errors count.
+page.on('pageerror', (e) => !/reading '(update|track)'/.test(e.message) && errors.push(e.message));
 const ui = await closedUI(page);
 
 const store = () => sw.evaluate(() => chrome.storage.local.get(null));
