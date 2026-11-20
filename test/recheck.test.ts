@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { newListing } from '../src/lib/store';
 import { mergeFacts } from '../src/lib/tracking';
-import { GONE_RECHECK_AFTER, RECHECK_AFTER, isDue, pickDue, recheckRound, unseenChanges } from '../src/lib/recheck';
+import { FORCE_MIN_AGE, GONE_RECHECK_AFTER, RECHECK_AFTER, isDue, pickDue, recheckRound, unseenChanges } from '../src/lib/recheck';
 import type { TrackedListing } from '../src/lib/types';
 
 const H = 60 * 60 * 1000;
@@ -44,6 +44,20 @@ describe('a round of re-checks', () => {
       'https://www.finn.no/2220000',
     ]);
     expect(recordFacts).toHaveBeenCalledWith('1110000', { askingPrice: 3_900_000 }, true);
+  });
+});
+
+describe('check now', () => {
+  it('reads homes not yet due, but never one read in the last few minutes', async () => {
+    const now = 10 * 24 * H;
+    const fresh = mk('1110000', { checkedAt: now - FORCE_MIN_AGE + 1 });
+    const older = mk('2220000', { checkedAt: now - FORCE_MIN_AGE });
+    const fetchFacts = vi.fn(async () => ({ askingPrice: 1 }));
+    await recheckRound(
+      { getListings: async () => new Map([['1110000', fresh], ['2220000', older]]), recordFacts: async () => {}, fetchFacts, sleep: async () => {}, now: () => now },
+      { force: true },
+    );
+    expect(fetchFacts.mock.calls.map((c) => (c as unknown as string[])[1])).toEqual(['2220000']);
   });
 });
 

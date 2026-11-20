@@ -60,7 +60,7 @@ export function CalendarAction(props: {
         data-bb-cal="ics"
         onClick={(e) => {
           e.stopPropagation();
-          downloadIcs(`visning-${ctx.id}.ics`, eventsIcs([event]));
+          downloadIcs(`visning-${ctx.id}.ics`, eventsIcs([event]), e.currentTarget as Element);
           added();
         }}
       >

@@ -47,11 +47,14 @@ export function Peek(props: { slot: CardSlot; around: CardSlot[]; settings: Sett
     // Only a home you stop on counts as seen, not every one J flies past.
     timers.push(setTimeout(() => alive && props.settings.markSeen && markOpened(slot.id), SETTLE_MS));
     if (known) recordFacts(slot.id, known.facts, true);
-    const ahead = () => timers.push(setTimeout(() => alive && readAhead(props.around, () => alive), SETTLE_MS));
+    // Moving on or closing also stops a read-ahead already on its way.
+    const stop = new AbortController();
+    const ahead = () => timers.push(setTimeout(() => alive && readAhead(props.around, stop.signal), SETTLE_MS));
     if (known !== undefined) {
       ahead();
       return () => {
         alive = false;
+        stop.abort();
         timers.forEach(clearTimeout);
       };
     }
@@ -68,6 +71,7 @@ export function Peek(props: { slot: CardSlot; around: CardSlot[]; settings: Sett
     }, SETTLE_MS);
     return () => {
       alive = false;
+      stop.abort();
       clearTimeout(timer);
       clearTimeout(slowTimer);
       timers.forEach(clearTimeout);
@@ -110,12 +114,12 @@ export function Peek(props: { slot: CardSlot; around: CardSlot[]; settings: Sett
  * after this one (at most two, one at a time), so J and K show them at once.
  * Stops as soon as the user moves on or closes the quick look.
  */
-function readAhead(around: CardSlot[], alive: () => boolean) {
-  for (const s of around) {
+function readAhead(around: CardSlot[], stop: AbortSignal) {
+  for (const s of around.slice(0, 2)) {
     if (pages.has(s.id)) continue;
     queue = queue.then(async () => {
-      if (!alive() || pages.has(s.id)) return;
-      const got = await fetchListingPage(s.ctx.url, s.id, s.ctx.kind);
+      if (stop.aborted || pages.has(s.id)) return;
+      const got = await fetchListingPage(s.ctx.url, s.id, s.ctx.kind, { signal: stop });
       // A miss is not remembered, so landing on the home tries again.
       if (got) pages.set(s.id, got);
     });

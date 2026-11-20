@@ -102,14 +102,23 @@ export function webCalendarUrl(kind: Exclude<CalendarLink, 'ics'>, e: CalEvent):
   return `https://${host}/calendar/0/action/compose?${q}`;
 }
 
-export function downloadIcs(filename: string, ics: string) {
+/**
+ * Saves the file. `near` is the clicked button: on a Finn page the helper link
+ * goes inside our own (closed) shadow root next to it, never into Finn's
+ * document, where Finn's scripts could see the file's address and read the
+ * user's note from it.
+ */
+export function downloadIcs(filename: string, ics: string, near?: Element) {
   const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
   a.style.display = 'none';
-  document.body.appendChild(a);
+  const root = near?.getRootNode();
+  const inFinnPage = !location.protocol.endsWith('-extension:');
+  if (root && root.nodeType === Node.DOCUMENT_FRAGMENT_NODE) root.appendChild(a);
+  else if (!inFinnPage) document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);

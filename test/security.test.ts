@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { finnImage, safeImageUrl, sanitizeFacts, sanitizeListing, sanitizeOffers, sanitizeSettings } from '../src/lib/sanitize';
 import { fetchListingFacts, isFinnUrl } from '../src/lib/finn/fetch';
 import { decodeTurboStream } from '../src/lib/finn/stream';
-import { viewingIcs } from '../src/ui/calendar';
+import { downloadIcs, viewingIcs } from '../src/ui/calendar';
 import { DEFAULT_SETTINGS } from '../src/lib/defaults';
 
 describe('image URLs', () => {
@@ -186,5 +186,33 @@ describe('calendar files', () => {
     const lines = ics.split('\r\n');
     expect(lines.some((l) => l.startsWith('ATTENDEE'))).toBe(false);
     expect(lines.find((l) => l.startsWith('SUMMARY:'))).toBe('SUMMARY:Visning\\nATTENDEE:mailto:x@evil.example');
+  });
+});
+
+describe('saving a calendar file on a Finn page', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("never puts the file's link (which holds the note) into Finn's document", () => {
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} }));
+    const seen: Node[] = [];
+    const observer = new MutationObserver((rs) => rs.forEach((r) => seen.push(...r.addedNodes)));
+    observer.observe(document, { childList: true, subtree: true });
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = host.attachShadow({ mode: 'closed' });
+    const button = document.createElement('button');
+    root.append(button);
+    const clicked: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      clicked.push(String(this.getRootNode() === root));
+    });
+    downloadIcs('a.ics', 'BEGIN:VCALENDAR', button);
+    downloadIcs('b.ics', 'BEGIN:VCALENDAR');
+    observer.takeRecords().forEach((r) => seen.push(...r.addedNodes));
+    observer.disconnect();
+    click.mockRestore();
+    host.remove();
+    expect(clicked).toEqual(['true', 'false']);
+    expect(seen.filter((n) => n.nodeName === 'A')).toEqual([]);
   });
 });

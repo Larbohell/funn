@@ -12,13 +12,13 @@ export async function fetchListingFacts(url: string, id: string, kind: ListingKi
 }
 
 /** Like fetchListingFacts, plus the photo gallery for the listing page. */
-export async function fetchListingPage(url: string, id: string, kind: ListingKind, opts: { dom?: boolean } = {}): Promise<ListingPage | undefined> {
+export async function fetchListingPage(url: string, id: string, kind: ListingKind, opts: { dom?: boolean; signal?: AbortSignal } = {}): Promise<ListingPage | undefined> {
   if (!isFinnUrl(url)) return undefined;
   try {
     const res = await fetch(url, {
       credentials: 'omit',
       redirect: 'follow',
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: withTimeout(opts.signal),
     });
     // Finn redirects short URLs to the right section; anywhere else is not Finn.
     if (res.url && !isFinnUrl(res.url)) return undefined;
@@ -36,6 +36,14 @@ export async function fetchListingPage(url: string, id: string, kind: ListingKin
   } catch {
     return undefined;
   }
+}
+
+/** The caller's signal (if any) plus our own time limit. */
+function withTimeout(signal: AbortSignal | undefined): AbortSignal {
+  const timeout = AbortSignal.timeout(TIMEOUT_MS);
+  if (!signal) return timeout;
+  if (typeof AbortSignal.any === 'function') return AbortSignal.any([signal, timeout]);
+  return signal;
 }
 
 /** Listing pages are around half a megabyte; anything far bigger is not one. */

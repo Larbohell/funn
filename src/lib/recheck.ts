@@ -17,6 +17,8 @@ import type { TrackedListing } from './types';
 export const RECHECK_AFTER = 12 * 60 * 60 * 1000;
 export const GONE_RECHECK_AFTER = 7 * 24 * 60 * 60 * 1000;
 export const PER_RUN = 6;
+/** A forced check skips homes read more recently than this. */
+export const FORCE_MIN_AGE = 15 * 60 * 1000;
 export const ALARM = 'recheck';
 export const ALARM_PERIOD_MIN = 60;
 
@@ -53,8 +55,11 @@ export async function recheckRound(deps: RecheckDeps, opts: { force?: boolean; l
   const now = (deps.now ?? Date.now)();
   const all = await deps.getListings();
   const limit = opts.limit ?? PER_RUN;
+  // "Check now" reads the stalest homes even if they aren't due, but never one
+  // read in the last few minutes, so pressing it again and again sends Finn
+  // nothing new.
   const due = opts.force
-    ? [...all.values()].filter((l) => !l.rejected).sort((a, b) => (a.checkedAt ?? 0) - (b.checkedAt ?? 0)).slice(0, limit)
+    ? [...all.values()].filter((l) => !l.rejected && now - (l.checkedAt ?? 0) >= FORCE_MIN_AGE).sort((a, b) => (a.checkedAt ?? 0) - (b.checkedAt ?? 0)).slice(0, limit)
     : pickDue(all.values(), now, limit);
   const fetchFacts = deps.fetchFacts ?? fetchListingFacts;
   const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));

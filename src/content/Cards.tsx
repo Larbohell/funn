@@ -12,8 +12,13 @@ import { t, tn } from '../lib/i18n';
 import { fetchListingFacts } from '../lib/finn/fetch';
 import { recordFacts, saveSettings, type ListingContext } from '../lib/store';
 
-/** One listing page at a time, so we never hammer Finn. */
+/**
+ * One listing page at a time, with a short pause after each, so a search page
+ * showing many saved homes (say, right after restoring a backup) never sends
+ * Finn a burst of requests. The first read still starts at once.
+ */
 let fetchQueue: Promise<void> = Promise.resolve();
+const FETCH_GAP_MS = 1500;
 import type { Settings, TrackedListing } from '../lib/types';
 import * as act from '../ui/actions';
 import { NoteField, SaveToggle, TagMarks, TagPicker, Toast, UnsaveConfirm, type ToastState } from '../ui/components';
@@ -88,6 +93,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
         fetchQueue = fetchQueue.then(async () => {
           const facts = await fetchListingFacts(s.ctx.url, s.id, s.ctx.kind);
           if (facts) await recordFacts(s.id, facts, true);
+          await new Promise((r) => setTimeout(r, FETCH_GAP_MS + Math.random() * FETCH_GAP_MS));
         });
       }
     }
