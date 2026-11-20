@@ -2,7 +2,7 @@
  * Background side of travel time: works out missing journeys one at a time
  * and stores them. Runs only when the user has turned travel time on.
  */
-import { fetchTripMinutes, hasCoord, missingFor, nextCommute, placeKey, withResults, type LatLng } from './travel';
+import { coordKey, fetchRoute, fetchTripMinutes, hasCoord, missingFor, nextCommute, placeKey, withResults, type LatLng, type Route } from './travel';
 import { getTravel, getTravelCache, setTravelCache } from './travelStore';
 
 const MAX_POINTS = 60;
@@ -78,8 +78,40 @@ async function run(points: LatLng[], f: Fetch) {
   }
 }
 
+/**
+ * Route details for one home and place, asked for when the user opens a
+ * travel line. The request is the same journey the minutes came from (the
+ * same coordinates and morning), so nothing new reaches Entur. Answers are
+ * kept in memory only, never stored.
+ */
+const routes = new Map<string, { at: number; route: Route | null }>();
+const ROUTE_KEEP = 30;
+const ROUTE_TTL_MS = 6 * 3600_000;
+
+export async function travelRoute(rawHome: unknown, rawPlace: unknown, f: Fetch = fetch): Promise<{ route: Route | null } | { error: true }> {
+  const home = { lat: (rawHome as LatLng)?.lat, lng: (rawHome as LatLng)?.lng };
+  const travel = await getTravel();
+  const place = travel.places.find((p) => p.id === rawPlace);
+  if (!travel.enabled || !place || !hasCoord(home)) return { error: true };
+  const dt = nextCommute();
+  const key = `${coordKey(home)}>${placeKey(place)}@${dt}`;
+  const hit = routes.get(key);
+  if (hit && Date.now() - hit.at < ROUTE_TTL_MS) return { route: hit.route };
+  if (Date.now() < pausedUntil) return { error: true };
+  try {
+    const route = await fetchRoute(home, place, dt, f);
+    routes.delete(key);
+    routes.set(key, { at: Date.now(), route });
+    while (routes.size > ROUTE_KEEP) routes.delete(routes.keys().next().value!);
+    return { route };
+  } catch {
+    return { error: true };
+  }
+}
+
 /** For tests. */
 export function resetTravelJob() {
+  routes.clear();
   queue = Promise.resolve();
   pending.clear();
   pausedUntil = 0;

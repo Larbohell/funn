@@ -203,6 +203,34 @@ await go(first.url);
 check('panel shows travel time', await until(async () => /\d+ (min|t).* til jobb/.test(await ui.loc('.bb-panel .bb-p-travel').innerText()), 8000), await ui.loc('.bb-panel .bb-p-travel').innerText().catch(() => 'none'));
 await page.screenshot({ path: `e2e/out/map/panel-${scheme}.png` });
 
+// Route details: the line opens to show the journey, asking Entur the same
+// journey again (the same coordinates and morning, nothing more).
+const isTrip = (r) => r.url.includes('journey-planner') && r.method === 'POST' && r.body;
+const tripsBefore = entur.filter(isTrip).map((r) => JSON.parse(r.body).variables);
+const sentForRoute = entur.length;
+const toggle = ui.loc('.bb-panel .bb-travel-toggle');
+check('travel line can be opened', (await toggle.count()) === 1);
+await toggle.click();
+check('route details appear', await until(async () => (await ui.loc('.bb-panel .bb-route-legs li').count()) >= 2, 10000));
+const routeText = await ui.loc('.bb-panel .bb-route').innerText().catch(() => '');
+check('route says when to leave', /^\d\d[:.]\d\d/.test(routeText.trim()), routeText.slice(0, 120));
+check('route ends at the place', routeText.includes('Fremme ved jobb'), routeText);
+check('route explains the morning it assumes', routeText.includes('før kl. 8 en vanlig hverdag'));
+check('toggle says it is open', (await toggle.getAttribute('aria-expanded')) === 'true');
+const routeReqs = entur.slice(sentForRoute).filter(isTrip);
+check('route asked Entur once', routeReqs.length === 1, `${routeReqs.length}`);
+const rv = routeReqs[0] ? JSON.parse(routeReqs[0].body).variables : null;
+check(
+  'route sent the same coordinates and time as a travel-time request',
+  !!rv && Object.keys(rv).sort().join() === 'dt,from,to' && tripsBefore.some((v) => JSON.stringify(v) === JSON.stringify(rv)),
+  JSON.stringify(rv),
+);
+await page.screenshot({ path: `e2e/out/map/route-${scheme}.png`, clip: { x: 1440 - 380, y: 0, width: 380, height: 900 } });
+await toggle.click();
+check('route closes again', (await ui.loc('.bb-panel .bb-route').count()) === 0);
+await toggle.click();
+check('reopening is instant, no new request', (await ui.loc('.bb-panel .bb-route-legs').count()) === 1 && entur.slice(sentForRoute).filter(isTrip).length === 1);
+
 // ---------------- Turning it off ----------------
 await dash.goto(`chrome-extension://${extId}/dashboard.html#map`);
 await dash.locator('.bb-travel-setup button', { hasText: 'Slå av reisetid' }).click();

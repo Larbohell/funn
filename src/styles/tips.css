@@ -66,6 +66,48 @@
   color: var(--ink-2, #3f4a4f);
 }
 
+/* A small ledger in the note: dotted leaders, a rule above each total and a
+   double rule above the last one, like the cost ledger in the panel. */
+.bb-tip-rows {
+  display: block;
+  margin-top: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.bb-tip-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 1px 0;
+  color: var(--ink-2, #3f4a4f);
+}
+.bb-tip-lead {
+  flex: 1 1 12px;
+  min-width: 12px;
+  border-bottom: 1px dotted var(--rule-strong, #cbc1ad);
+  transform: translateY(-3px);
+}
+.bb-tip-amt {
+  white-space: nowrap;
+  color: var(--ink, #1f2a2e);
+}
+.bb-tip-row.is-total {
+  margin-top: 3px;
+  padding-top: 3px;
+  border-top: 1px solid var(--rule-strong, #cbc1ad);
+  color: var(--ink, #1f2a2e);
+  font-weight: 600;
+}
+.bb-tip-row.is-total .bb-tip-lead {
+  visibility: hidden;
+}
+.bb-tip-row.is-total:last-child {
+  border-top: 3px double var(--rule-strong, #cbc1ad);
+}
+.bb-tip-row.is-warn,
+.bb-tip-row.is-warn .bb-tip-amt {
+  color: var(--warn, #9a5b00);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bb-tip,
   .bb-tip.is-on,

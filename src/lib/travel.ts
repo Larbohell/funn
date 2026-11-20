@@ -108,9 +108,9 @@ export function nextCommute(now: Date = new Date()): string {
 const TRIP_QUERY =
   'query($from:Location!,$to:Location!,$dt:DateTime!){trip(from:$from,to:$to,dateTime:$dt,arriveBy:true,numTripPatterns:3){tripPatterns{duration}}}';
 
-export function tripRequestBody(from: LatLng, to: LatLng, dateTime: string): string {
+export function tripRequestBody(from: LatLng, to: LatLng, dateTime: string, query = TRIP_QUERY): string {
   const loc = (p: LatLng) => ({ coordinates: { latitude: Number(p.lat.toFixed(5)), longitude: Number(p.lng.toFixed(5)) } });
-  return JSON.stringify({ query: TRIP_QUERY, variables: { from: loc(from), to: loc(to), dt: dateTime } });
+  return JSON.stringify({ query, variables: { from: loc(from), to: loc(to), dt: dateTime } });
 }
 
 /** Shortest journey in whole minutes, or null when Entur found none. */
@@ -138,6 +138,95 @@ export async function fetchTripMinutes(from: LatLng, to: LatLng, dateTime: strin
   });
   if (!res.ok) throw new Error(`entur-${res.status}`);
   return parseTrip(await res.json());
+}
+
+/** One part of a journey, as shown when the user opens the route. */
+export interface RouteLeg {
+  /** Entur's mode: foot, bus, tram, metro, rail, water, coach, air, bicycle … */
+  mode: string;
+  min: number;
+  meters: number;
+  /** Planned times, ISO with offset. */
+  start: string;
+  end: string;
+  /** Stop names; empty for the home and the place themselves. */
+  from: string;
+  to: string;
+  /** The line's short name ("5", "L1", "31"), for transit legs. */
+  line?: string;
+  /** Where the vehicle is heading ("Ringen via Tøyen"). */
+  towards?: string;
+}
+
+export interface Route {
+  min: number;
+  start: string;
+  end: string;
+  legs: RouteLeg[];
+}
+
+const ROUTE_QUERY =
+  'query($from:Location!,$to:Location!,$dt:DateTime!){trip(from:$from,to:$to,dateTime:$dt,arriveBy:true,numTripPatterns:3){tripPatterns{duration aimedStartTime aimedEndTime legs{mode distance duration aimedStartTime aimedEndTime fromPlace{name} toPlace{name} line{publicCode} fromEstimatedCall{destinationDisplay{frontText}}}}}}';
+
+/** Same journey request as tripRequestBody (the same coordinates and time), asking for the legs too. */
+export function routeRequestBody(from: LatLng, to: LatLng, dateTime: string): string {
+  return tripRequestBody(from, to, dateTime, ROUTE_QUERY);
+}
+
+const cleanText = (v: unknown, max = 80) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max) : '');
+const isoOk = (v: unknown): v is string => typeof v === 'string' && v.length < 40 && !Number.isNaN(Date.parse(v));
+/** Entur names the two ends of a coordinate search "Origin" and "Destination". */
+const stopName = (v: unknown) => {
+  const n = cleanText(v);
+  return n === 'Origin' || n === 'Destination' ? '' : n;
+};
+
+/** The shortest journey with its legs (the same one whose minutes are shown), or null when there is none. */
+export function parseRoute(json: unknown): Route | null {
+  const patterns = (json as { data?: { trip?: { tripPatterns?: unknown } } })?.data?.trip?.tripPatterns;
+  if (!Array.isArray(patterns)) throw new Error('bad-response');
+  let best: Route | null = null;
+  for (const raw of patterns) {
+    const p = raw as { duration?: unknown; aimedStartTime?: unknown; aimedEndTime?: unknown; legs?: unknown };
+    const d = p?.duration;
+    if (typeof d !== 'number' || !Number.isFinite(d) || d < 0 || d >= 7 * 24 * 3600) continue;
+    if (!isoOk(p.aimedStartTime) || !isoOk(p.aimedEndTime) || !Array.isArray(p.legs)) continue;
+    const legs: RouteLeg[] = [];
+    for (const l of p.legs.slice(0, 20)) {
+      const x = l as Record<string, any>;
+      if (!isoOk(x?.aimedStartTime) || !isoOk(x?.aimedEndTime)) continue;
+      const leg: RouteLeg = {
+        mode: /^[a-z_]{1,20}$/.test(x.mode) ? x.mode : 'unknown',
+        min: Math.max(1, Math.round((Number(x.duration) || 0) / 60)),
+        meters: Math.max(0, Math.round(Number(x.distance) || 0)),
+        start: x.aimedStartTime,
+        end: x.aimedEndTime,
+        from: stopName(x.fromPlace?.name),
+        to: stopName(x.toPlace?.name),
+      };
+      const line = cleanText(x.line?.publicCode, 12);
+      const towards = cleanText(x.fromEstimatedCall?.destinationDisplay?.frontText);
+      if (line) leg.line = line;
+      if (towards) leg.towards = towards;
+      legs.push(leg);
+    }
+    if (!legs.length) continue;
+    const min = Math.max(1, Math.round(d / 60));
+    if (!best || min < best.min) best = { min, start: p.aimedStartTime, end: p.aimedEndTime, legs };
+  }
+  return best;
+}
+
+export async function fetchRoute(from: LatLng, to: LatLng, dateTime: string, f: Fetch = fetch): Promise<Route | null> {
+  const res = await f(JOURNEY_URL, {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: routeRequestBody(from, to, dateTime),
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
+  });
+  if (!res.ok) throw new Error(`entur-${res.status}`);
+  return parseRoute(await res.json());
 }
 
 export interface FoundPlace {

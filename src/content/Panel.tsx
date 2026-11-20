@@ -1,4 +1,4 @@
-import { BookOpen, Landmark, ChevronRight, DraftingCompass, ExternalLink, FileText, Images, PanelRightClose, TriangleAlert, TrendingDown, TrendingUp, Undo2, X } from 'lucide-preact';
+import { BookOpen, Landmark, ChevronRight, DraftingCompass, ExternalLink, FileText, Images, Info, PanelRightClose, TriangleAlert, TrendingDown, TrendingUp, Undo2, X } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { finnTopInset, watchTopInset } from './finnChrome';
 import { BRAND } from '../brand';
@@ -27,6 +27,7 @@ import { meLabel, partnerLabel } from '../ui/names';
 import { useListing } from '../ui/state';
 import { useTravel } from '../ui/travel';
 import { TravelLines } from '../ui/TravelLines';
+import { equityTip } from '../ui/equityTip';
 import { CostNotes } from './CostNotes';
 import { Relisted } from './Relisted';
 
@@ -350,14 +351,15 @@ export function Panel({ ctx, settings, gallery, peek }: { ctx: ListingContext; s
                 </p>
               )}
               {cost.kind === 'buy' && cost.equityShortfall > 0 && (
-                <p class="bb-callout bb-callout--warn">
+                <p class="bb-callout bb-callout--warn bb-equity-short" tabIndex={0} {...equityTip(cost, facts.sharedDebt, settings.together)}>
                   <TriangleAlert aria-hidden="true" />
                   <span>{t(settings.together ? 'equityShortTogether' : 'equityShort', { amount: kr(cost.equityShortfall) })}</span>
+                  <Info class="bb-equity-info" aria-hidden="true" />
                 </p>
               )}
             </>
           )}
-          <TravelLines home={facts} travel={travel} class="bb-p-travel" />
+          <TravelLines home={facts} travel={travel} class="bb-p-travel" routes />
           {viewing && (
             <div class="bb-viewing">
               <div>

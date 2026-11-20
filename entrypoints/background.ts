@@ -2,7 +2,7 @@ import { browser } from 'wxt/browser';
 import { ALARM, ALARM_PERIOD_MIN, recheckRound, unseenChanges } from '../src/lib/recheck';
 import type { TrackedListing } from '../src/lib/types';
 import { getListings, getSeenAt, getSettings, migrateStoredLoan, recordFacts, setLastRecheck, subscribe } from '../src/lib/store';
-import { travelTimes } from '../src/lib/travelJob';
+import { travelRoute, travelTimes } from '../src/lib/travelJob';
 import { STRUCK_KEY } from '../src/content/everywhere';
 import { buildRelistIndex, RELIST_INDEX_KEY } from '../src/lib/relisting';
 import { PLANNED_KEY, plannedIds } from '../src/lib/viewings';
@@ -130,6 +130,8 @@ export default defineBackground(() => {
     }
     // Travel time (opt-in): only coordinates come in, checked in travelTimes.
     if (m.type === 'travel-times') return travelTimes((m as { points?: unknown }).points).then(() => true);
+    // The legs of one journey the user opened: a home's coordinates and a saved place's id.
+    if (m.type === 'travel-route') return travelRoute((m as { home?: unknown }).home, (m as { place?: unknown }).place);
     if (import.meta.env.MODE === 'e2e' && m.type === 'e2e-badge') return browser.action.getBadgeText({});
     return undefined;
   });

@@ -19,6 +19,17 @@
 
 export const TIP = 'data-bb-tip';
 export const TIP_TITLE = 'data-bb-tip-title';
+/**
+ * A small ledger under the note: one row per line, "label<TAB>amount". A line
+ * starting with "=" is a total (ruled above), "=!" a total that is a warning.
+ */
+export const TIP_ROWS = 'data-bb-tip-rows';
+
+/** Builds a TIP_ROWS value. */
+export function tipRows(rows: { label: string; amount: string; total?: boolean; warn?: boolean }[]): string {
+  const clean = (x: string) => x.replace(/[\t\n]/g, ' ');
+  return rows.map((r) => `${r.total ? (r.warn ? '=!' : '=') : ''}${clean(r.label)}\t${clean(r.amount)}`).join('\n');
+}
 /** Only show the note when the element's own text is cut off (ellipsis or line clamp). */
 export const IF_CUT = 'data-bb-tip-if-cut';
 
@@ -88,8 +99,23 @@ function descFor(root: Root): HTMLElement {
   return d;
 }
 
-function words(trigger: HTMLElement): { title: string; text: string } {
-  return { title: trigger.getAttribute(TIP_TITLE)?.trim() ?? '', text: trigger.getAttribute(TIP)?.trim() ?? '' };
+interface Row {
+  label: string;
+  amount: string;
+  total: boolean;
+  warn: boolean;
+}
+
+function words(trigger: HTMLElement): { title: string; text: string; rows: Row[] } {
+  const rows: Row[] = [];
+  for (const line of (trigger.getAttribute(TIP_ROWS) ?? '').split('\n')) {
+    if (!line.trim()) continue;
+    const warn = line.startsWith('=!');
+    const total = line.startsWith('=');
+    const [label = '', amount = ''] = line.slice(warn ? 2 : total ? 1 : 0).split('\t');
+    rows.push({ label: label.trim(), amount: amount.trim(), total, warn });
+  }
+  return { title: trigger.getAttribute(TIP_TITLE)?.trim() ?? '', text: trigger.getAttribute(TIP)?.trim() ?? '', rows };
 }
 
 function show(trigger: HTMLElement, root: Root, byFocus: boolean) {
@@ -99,7 +125,7 @@ function show(trigger: HTMLElement, root: Root, byFocus: boolean) {
     return;
   }
   if (shown) hide(false);
-  const { title, text } = words(trigger);
+  const { title, text, rows } = words(trigger);
   if (!text || !trigger.isConnected) return;
   // Text that only needs a note when it's cut short on screen.
   if (trigger.hasAttribute(IF_CUT) && trigger.scrollWidth <= trigger.clientWidth && trigger.scrollHeight <= trigger.clientHeight + 1) return;
@@ -118,12 +144,30 @@ function show(trigger: HTMLElement, root: Root, byFocus: boolean) {
   p.className = 'bb-tip-text';
   p.textContent = text;
   el.append(p);
+  if (rows.length) {
+    const list = document.createElement('span');
+    list.className = 'bb-tip-rows';
+    for (const r of rows) {
+      const row = document.createElement('span');
+      row.className = `bb-tip-row${r.total ? ' is-total' : ''}${r.warn ? ' is-warn' : ''}`;
+      const l = document.createElement('span');
+      l.textContent = r.label;
+      const lead = document.createElement('span');
+      lead.className = 'bb-tip-lead';
+      const a = document.createElement('span');
+      a.className = 'bb-tip-amt';
+      a.textContent = r.amount;
+      row.append(l, lead, a);
+      list.append(row);
+    }
+    el.append(list);
+  }
   place(el, anchor);
   el.classList.add('is-on');
 
   // Tell screen readers, unless the note only repeats the button's name.
   const name = (trigger.getAttribute('aria-label') ?? trigger.textContent ?? '').trim().toLowerCase();
-  const full = [title, text].filter((x) => x && x.toLowerCase() !== name).join('. ');
+  const full = [title, text, ...rows.map((r) => `${r.label} ${r.amount}`)].filter((x) => x && x.toLowerCase() !== name).join('. ');
   if (full) {
     const d = descFor(root);
     d.textContent = full;

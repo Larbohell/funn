@@ -8,6 +8,7 @@ import {
   missingFor,
   nextCommute,
   parseGeocode,
+  parseRoute,
   parseTrip,
   placeKey,
   sanitizeTravel,
@@ -16,7 +17,7 @@ import {
   withResults,
   type Place,
 } from '../src/lib/travel';
-import { resetTravelJob, travelTimes } from '../src/lib/travelJob';
+import { resetTravelJob, travelRoute, travelTimes } from '../src/lib/travelJob';
 import { getTravel, getTravelCache, saveTravel } from '../src/lib/travelStore';
 import { exportAll, importAll } from '../src/lib/store';
 import { fitView, project } from '../src/ui/SlippyMap';
@@ -193,5 +194,70 @@ describe('map maths', () => {
       expect(Math.abs(y - v.cy)).toBeLessThan(250);
     }
     expect(fitView(pts, 800, 500).z).toBeGreaterThan(10);
+  });
+});
+
+describe('route details', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+    resetTravelJob();
+  });
+  const leg = (mode: string, secs: number, start: string, end: string, from: string, to: string, extra: Record<string, unknown> = {}) => ({
+    mode,
+    duration: secs,
+    distance: 500,
+    aimedStartTime: `2026-11-23T${start}:00+01:00`,
+    aimedEndTime: `2026-11-23T${end}:00+01:00`,
+    fromPlace: { name: from },
+    toPlace: { name: to },
+    ...extra,
+  });
+  const answer = {
+    data: {
+      trip: {
+        tripPatterns: [
+          { duration: 2400, aimedStartTime: '2026-11-23T07:10:00+01:00', aimedEndTime: '2026-11-23T07:50:00+01:00', legs: [leg('foot', 2400, '07:10', '07:50', 'Origin', 'Destination')] },
+          {
+            duration: 1928,
+            aimedStartTime: '2026-11-23T07:26:00+01:00',
+            aimedEndTime: '2026-11-23T07:58:00+01:00',
+            legs: [
+              leg('foot', 577, '07:26', '07:36', 'Origin', 'Rødtvet'),
+              leg('metro', 1140, '07:36', '07:55', 'Rødtvet', 'Stortinget', { line: { publicCode: '5' }, fromEstimatedCall: { destinationDisplay: { frontText: 'Ringen\u0007 via Tøyen' } } }),
+              leg('foot', 211, '07:55', '07:58', 'Stortinget', 'Destination'),
+            ],
+          },
+        ],
+      },
+    },
+  };
+
+  it('picks the shortest journey and keeps only clean fields', () => {
+    const r = parseRoute(answer)!;
+    expect(r.min).toBe(32);
+    expect(r.legs.map((l) => l.mode)).toEqual(['foot', 'metro', 'foot']);
+    expect(r.legs[0].from).toBe('');
+    expect(r.legs[1]).toMatchObject({ line: '5', towards: 'Ringen via Tøyen', from: 'Rødtvet', to: 'Stortinget', min: 19 });
+    expect(r.legs[2].to).toBe('');
+    expect(parseRoute({ data: { trip: { tripPatterns: [] } } })).toBeNull();
+    expect(() => parseRoute({})).toThrow();
+  });
+
+  it('asks Entur the same journey as for the minutes, and only while travel time is on', async () => {
+    const f = vi.fn(() => Promise.resolve(new Response(JSON.stringify(answer))));
+    await saveTravel({ enabled: false, places: [work] });
+    expect(await travelRoute(home, work.id, f as unknown as typeof fetch)).toEqual({ error: true });
+    expect(f).not.toHaveBeenCalled();
+    await saveTravel({ enabled: true, places: [work] });
+    expect(await travelRoute(home, 'nope', f as unknown as typeof fetch)).toEqual({ error: true });
+    const a = await travelRoute(home, work.id, f as unknown as typeof fetch);
+    expect('route' in a && a.route?.min).toBe(32);
+    const [, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    const body = JSON.parse(init.body as string);
+    const minutesBody = JSON.parse(tripRequestBody(home, work, body.variables.dt));
+    expect(body.variables).toEqual(minutesBody.variables);
+    expect(init.credentials).toBe('omit');
+    await travelRoute(home, work.id, f as unknown as typeof fetch);
+    expect(f).toHaveBeenCalledTimes(1);
   });
 });

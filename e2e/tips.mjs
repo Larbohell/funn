@@ -153,6 +153,47 @@ check('panel: Escape dismisses the keyboard note', !(await finnNote()));
 check('panel: Escape did not close the panel', (await ui.loc('.bb-panel').count()) === 1);
 check('listing page: no title tooltips left in our UI', (await titlesLeft()).length === 0, (await titlesLeft()).slice(0, 3).join(' | '));
 
+// ---------------- Equity gap note in the panel ----------------
+await sw.evaluate(() =>
+  chrome.storage.local.get('settings').then(({ settings }) =>
+    chrome.storage.local.set({
+      settings: { ...(settings ?? {}), equity: 50000, guideDone: true },
+      offers: { amount: 0, offers: [{ bank: 'Testbank', feeMonthly: 50, id: 'eq1', ratePct: 5, setupFee: 0, years: 30 }], selected: 'eq1' },
+    }),
+  ),
+);
+await go('https://www.finn.no/realestate/homes/ad.html?finnkode=481331672');
+const short = ui.loc('.bb-panel .bb-equity-short');
+check('panel: equity gap line is shown', (await short.count()) === 1);
+if (await short.count()) {
+  await short.hover();
+  await page.waitForTimeout(700);
+  n = await finnNote();
+  const num = (label) => {
+    const m = n?.text.match(new RegExp(`${label}\\s+([\\d\\u00a0 ]+)\\u00a0kr`));
+    return m ? Number(m[1].replace(/\D/g, '')) : NaN;
+  };
+  check('panel: equity note explains the rule', !!n && n.text.includes('10 %') && n.text.includes('omkostningene'), n?.text);
+  check('panel: equity note shows your equity', !!n && /Egenkapitalen din[\s\S]*50\u00a0000\u00a0kr/.test(n.text), n?.text);
+  const need = num('Du trenger');
+  const gap = num('Du mangler');
+  check('panel: equity note rows add up', need - 50000 === gap && gap > 0, `${need} - 50000 vs ${gap}`);
+  const lineAmount = Number(((await short.innerText()).match(/([\d\s\u00a0]+)\u00a0kr/)?.[1] ?? '').replace(/\D/g, ''));
+  check('panel: equity note matches the line', lineAmount === gap, `${lineAmount} vs ${gap}`);
+  check('panel: equity note inside the viewport', inView(n?.box), JSON.stringify(n?.box));
+  const sb = await short.boundingBox();
+  await page.screenshot({ path: 'e2e/out/tips/equity.png', clip: { x: 1440 - 440, y: Math.max(0, (n?.box?.y ?? sb.y) - 12), width: 440, height: Math.min(900, sb.y + sb.height + 16 - Math.max(0, (n?.box?.y ?? sb.y) - 12)) } });
+  await page.mouse.move(10, 10);
+  await page.waitForTimeout(300);
+  await short.focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  await page.waitForTimeout(100);
+  n = await finnNote();
+  check('panel: keyboard focus shows the equity note', !!n && n.text.includes('Du mangler'), n?.text);
+  await page.keyboard.press('Escape');
+}
+
 // ---------------- The book ----------------
 const now = Date.now();
 await sw.evaluate(async (now) => {
