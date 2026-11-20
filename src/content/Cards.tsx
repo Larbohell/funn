@@ -661,30 +661,6 @@ const CardBar = memo(function CardBar(props: {
         )}
       </div>
       <div class="bb-card-tools">
-        {viewings.length === 1 && (
-          <CalendarAction
-            icon
-            ctx={{ ...slot.ctx, facts }}
-            viewing={viewings[0]}
-            link={settings.calendarLink}
-            note={listing?.note}
-            inCalendar={anyInCalendar}
-            onAdded={(how) => on.calendar(how)}
-          />
-        )}
-        {viewings.length > 1 && (
-          <button
-            type="button"
-            class="bb-icon-btn"
-            aria-pressed={props.active === 'viewings' || anyInCalendar}
-            aria-label={t('calPickViewing')}
-            data-bb-tip={t('calPickViewing')}
-            data-bb-cal="pick"
-            onClick={(e) => on.open('viewings', slot, e.currentTarget)}
-          >
-            {anyInCalendar ? <CalendarCheck /> : <CalendarPlus />}
-          </button>
-        )}
         <button
           type="button"
           class="bb-icon-btn"
@@ -732,6 +708,30 @@ const CardBar = memo(function CardBar(props: {
         >
           <NotebookPen />
         </button>
+        {viewings.length === 1 && (
+          <CalendarAction
+            icon
+            ctx={{ ...slot.ctx, facts }}
+            viewing={viewings[0]}
+            link={settings.calendarLink}
+            note={listing?.note}
+            inCalendar={anyInCalendar}
+            onAdded={(how) => on.calendar(how)}
+          />
+        )}
+        {viewings.length > 1 && (
+          <button
+            type="button"
+            class="bb-icon-btn"
+            aria-pressed={props.active === 'viewings' || anyInCalendar}
+            aria-label={t('calPickViewing')}
+            data-bb-tip={t('calPickViewing')}
+            data-bb-cal="pick"
+            onClick={(e) => on.open('viewings', slot, e.currentTarget)}
+          >
+            {anyInCalendar ? <CalendarCheck /> : <CalendarPlus />}
+          </button>
+        )}
         <button type="button" class="bb-icon-btn bb-icon-btn--pen" aria-label={t('notInterested')} data-bb-tip-title={t('notInterested')} data-bb-tip={t('strikeHint')} onClick={() => on.strike(slot)}>
           <X />
         </button>

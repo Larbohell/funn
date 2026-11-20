@@ -28,14 +28,14 @@ export function SkimKeys(props: { open: boolean; jk: boolean; seen: number; tota
   }
   const rows: [preact.ComponentChildren, string][] = [
     [props.jk ? <><kbd>J</kbd><kbd>K</kbd></> : <><kbd aria-label={t('keyDown')}>↓</kbd><kbd aria-label={t('keyUp')}>↑</kbd></>, t('skimNext')],
-    [<kbd>{t('skimSpace')}</kbd>, t('skimLook')],
     [<><kbd aria-label={t('keyLeft')}>←</kbd><kbd aria-label={t('keyRight')}>→</kbd></>, t('skimPhotos')],
-    [<kbd>O</kbd>, t('skimOpen')],
+    [<kbd>{t('skimSpace')}</kbd>, t('skimLook')],
     [<kbd>L</kbd>, t('skimSave')],
+    [<kbd>C</kbd>, t('skimCompare')],
+    [<><kbd>1</kbd>–<kbd>5</kbd></>, t('skimTag')],
+    [<kbd>O</kbd>, t('skimOpen')],
     [<kbd>X</kbd>, t('skimRuleOut')],
     [<><kbd>{onMac() ? '⌘' : 'Ctrl'}</kbd><kbd>Z</kbd></>, t('skimUndo')],
-    [<><kbd>1</kbd>–<kbd>5</kbd></>, t('skimTag')],
-    [<kbd>C</kbd>, t('skimCompare')],
     [<kbd>Esc</kbd>, t('skimStop')],
   ];
   const pct = props.total ? Math.min(100, (props.seen / props.total) * 100) : 0;

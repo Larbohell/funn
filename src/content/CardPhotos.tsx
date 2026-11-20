@@ -14,13 +14,15 @@
  * box (nothing of Finn's is moved or changed), and lets clicks through to
  * Finn's link, so a click on the photo still opens the listing.
  */
-import { ChevronLeft, ChevronRight, Images, LoaderCircle } from 'lucide-preact';
+import { ChevronLeft, ChevronRight, ChevronsFromAxisVertical, ChevronsToAxisVertical, Images, LoaderCircle } from 'lucide-preact';
 import { memo } from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { fetchListingPage } from '../lib/finn/fetch';
 import { cardSequence, photoKey, stepIndex } from '../lib/finn/media';
 import { t } from '../lib/i18n';
 import { safeImageUrl } from '../lib/sanitize';
+import { cleanIds, isTwinCard, PHOTO_BOX, setWide, WIDE_KEY, WIDE_SIZES, wideIds } from '../lib/wide';
+import { browser } from 'wxt/browser';
 import type { PhotoPicks } from '../lib/types';
 import type { CardSlot } from './Cards';
 import { enqueue, pages, remember } from './pages';
@@ -162,6 +164,48 @@ export async function readCardPage(slot: CardSlot) {
   );
 }
 
+/**
+ * The homes whose two-photo card the user widened (src/lib/wide.ts), shared
+ * by every card on the page and kept up to date from storage. The layout
+ * itself is the page-start script's job (entrypoints/wide.content.ts).
+ */
+let wide: Set<string> | undefined;
+const wideListeners = new Set<() => void>();
+function watchWide() {
+  if (wide) return;
+  wide = new Set();
+  wideIds().then((ids) => {
+    wide = new Set(ids);
+    wideListeners.forEach((f) => f());
+  });
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local' || !(WIDE_KEY in changes)) return;
+    wide = new Set(cleanIds(changes[WIDE_KEY].newValue));
+    wideListeners.forEach((f) => f());
+  });
+}
+function useWide(id: string): [boolean, (on: boolean) => void] {
+  watchWide();
+  const [on, setOn] = useState(() => wide!.has(id));
+  useEffect(() => {
+    const f = () => setOn(wide!.has(id));
+    wideListeners.add(f);
+    f();
+    return () => void wideListeners.delete(f);
+  }, [id]);
+  return [
+    on,
+    (next) => {
+      // Shown at once; storage tells the page-start script to change the layout.
+      wide = new Set(wide);
+      if (next) wide.add(id);
+      else wide.delete(id);
+      setOn(next);
+      setWide(id, next);
+    },
+  ];
+}
+
 type Note = 'one' | 'failed';
 
 export const CardPhotos = memo(function CardPhotos(props: {
@@ -178,12 +222,19 @@ export const CardPhotos = memo(function CardPhotos(props: {
   /** The photo we draw over Finn's; undefined = Finn's own shows. */
   const [shown, setShown] = useState<string>();
   const [over, setOver] = useState(false);
+  /** Over any of the card's photos (a two-photo card's toggle shows over either). */
+  const [overAny, setOverAny] = useState(false);
   const [focused, setFocused] = useState(false);
   const [busy, setBusy] = useState<1 | -1>();
   const [note, setNote] = useState<Note>();
   const [live, setLive] = useState('');
-  const state = useRef({ list, target: -1, loading: false, want: 0, cover: '' as string | undefined, others: new Set<string>(), sizes: SIZES, run: 0 });
+  const state = useRef({ list, target: -1, loading: false, want: 0, cover: '' as string | undefined, others: new Set<string>(), sizes: SIZES, ownSizes: SIZES, run: 0 });
   state.current.list = list;
+  // Finn's two-photo cards can be shown as a regular card (src/lib/wide.ts).
+  const [twin] = useState(() => isTwinCard(slot.article));
+  const [widened, setWidened] = useWide(slot.id);
+  const isWide = twin && widened;
+  state.current.sizes = isWide ? WIDE_SIZES : state.current.ownSizes;
   const picksRef = useRef(props.picks);
   picksRef.current = props.picks;
 
@@ -191,19 +242,25 @@ export const CardPhotos = memo(function CardPhotos(props: {
   useEffect(() => {
     const img = photoBox(slot.article)?.querySelector('img');
     state.current.cover = coverOf(slot.article);
-    const sizes = img?.getAttribute('sizes');
-    if (sizes && sizes.length < 300) state.current.sizes = sizes;
+    // Finn's own, kept aside while the card is widened (entrypoints/wide.content.ts).
+    const sizes = img?.getAttribute('data-boligbok-sizes') || img?.getAttribute('sizes');
+    if (sizes && sizes.length < 300) state.current.ownSizes = sizes;
+    state.current.sizes = isWide ? WIDE_SIZES : state.current.ownSizes;
+  }, [slot.article]);
+
+  useEffect(() => {
     // Some cards show a second photo beside the first. Stepping passes over
-    // it, or the card would show the same photo twice side by side.
+    // it, or the card would show the same photo twice side by side; not once
+    // the card is widened and shows one photo.
     const box = photoBox(slot.article);
     state.current.others = new Set(
-      Array.from(slot.article.querySelectorAll<HTMLImageElement>('img'))
+      Array.from(isWide ? [] : slot.article.querySelectorAll<HTMLImageElement>('img'))
         .filter((i) => !/logo/i.test(i.alt) && !box?.contains(i))
         .map((i) => (i.currentSrc || i.src || '').split('?')[0])
         .filter((u) => !!safeImageUrl(u))
         .map(photoKey),
     );
-  }, [slot.article]);
+  }, [slot.article, isWide]);
 
   // Arrows show while the pointer is over the photo, an arrow has focus, or
   // the keys are on this card. Finn's link lies over the photo, so we watch
@@ -216,8 +273,13 @@ export const CardPhotos = memo(function CardPhotos(props: {
       const r = box.getBoundingClientRect();
       const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
       setOver((v) => (v === inside ? v : inside));
+      const any = inside || [...slot.article.querySelectorAll(PHOTO_BOX)].some((b) => {
+        const q = b.getBoundingClientRect();
+        return q.width > 0 && e.clientX >= q.left && e.clientX <= q.right && e.clientY >= q.top && e.clientY <= q.bottom;
+      });
+      setOverAny((v) => (v === any ? v : any));
     };
-    const onLeave = () => setOver(false);
+    const onLeave = () => (setOver(false), setOverAny(false));
     if (lastPointer && lastPointer.type !== 'touch') onMove({ clientX: lastPointer.x, clientY: lastPointer.y, pointerType: lastPointer.type } as PointerEvent);
     slot.article.addEventListener('pointermove', onMove, { passive: true });
     slot.article.addEventListener('pointerover', onMove, { passive: true });
@@ -399,6 +461,24 @@ export const CardPhotos = memo(function CardPhotos(props: {
             {t('cardPhotoCount', { n: at + 1, total: list.length })}
           </span>
         )
+      )}
+      {twin && (
+        <button
+          type="button"
+          class={`bb-cp-btn bb-cp-wide${overAny || focused || props.keys ? ' bb-cp-wide--on' : ''}`}
+          aria-pressed={isWide}
+          aria-label={isWide ? t('cardShowTwo') : t('cardShowWide')}
+          data-bb-tip={isWide ? t('cardShowTwo') : t('cardShowWide')}
+          data-bb-wide-btn=""
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setWidened(!isWide);
+          }}
+          {...focusEvents}
+        >
+          {isWide ? <ChevronsToAxisVertical aria-hidden="true" /> : <ChevronsFromAxisVertical aria-hidden="true" />}
+        </button>
       )}
       <span class="bb-cp-live" role="status">
         {live}

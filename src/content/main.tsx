@@ -101,7 +101,7 @@ function shadowHost(kind: string, style?: Partial<CSSStyleDeclaration>): { host:
       // Shortcuts still work after a click on one of our buttons (keys.ts).
       if (kind === 'card' || kind === 'overlay' || kind === 'photo') fromShadow(e as KeyboardEvent);
     });
-  if (kind !== 'tips' && kind !== 'photo') installTips(root, tipLayer);
+  if (kind !== 'tips') installTips(root, tipLayer);
   mounts.set(host, mount);
   return { host, mount };
 }

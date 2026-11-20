@@ -685,6 +685,8 @@ const STRINGS = {
   cardPhotoNext: ['Neste bilde', 'Next photo'],
   cardPhotoCount: ['{n} av {total}', '{n} of {total}'],
   cardPhotoOnlyOne: ['Bare ett bilde', 'Only one photo'],
+  cardShowWide: ['Vis som vanlig kort', 'Show as a regular card'],
+  cardShowTwo: ['Vis to bilder igjen', 'Show two photos again'],
   cardPhotoFailed: ['Fikk ikke hentet bildene', 'Couldn’t get the photos'],
   skimOpen: ['Åpne annonsen', 'Open the listing'],
   skimSave: ['Lagre', 'Save'],
