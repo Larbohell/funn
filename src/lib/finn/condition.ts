@@ -25,7 +25,7 @@
  * count we no longer stand behind doesn't linger in someone's book.
  * v2 (20 Nov 2026): repeated lists counted once, split parts not counted.
  */
-export const CONDITION_VERSION = 3;
+export const CONDITION_VERSION = 4;
 
 /** The stored summary, if the current parser wrote it. */
 export function readCondition<T extends { v?: number; tg3?: number }>(
@@ -180,6 +180,10 @@ const CONTINUATION =
 const NONE_FOUND =
   /^(?:det ble ikke funnet noen punkter|ingen\.?$|ingen punkter|ingen forhold|ingen bygningsdeler)/i;
 
+/** Headings of sections that follow the grade lists and carry no grade. */
+const OTHER_SECTION =
+  /^(?:helse, miljø og sikkerhet|hms\b|forhold som (?:åpenbart )?kan medføre fare|konstruksjoner som ikke er undersøkt|ikke undersøkt|uten angitt tilstandsgrad|øvrige opplysninger|andre forhold)/i;
+
 interface Block {
   grade: Grade;
   items: string[];
@@ -250,7 +254,7 @@ function blocksIn(lines: string[]): Block[] {
       continue;
     }
     if (!cur) continue;
-    if (NONE_FOUND.test(line)) {
+    if (NONE_FOUND.test(line.replace(ITEM_PREFIX, "").trim())) {
       if (!cur.items.length) cur.none = true;
       continue;
     }
@@ -276,24 +280,18 @@ function blocksIn(lines: string[]): Block[] {
     // follow straight after, which means descriptions sit between the items
     // and we can't tell where the list ends.
     if (bare && cur.items.length) {
+      // Do more bullets follow before the next grade heading?
       let resumes = false;
-      for (const next of lines.slice(i + 1, i + 8)) {
+      for (const next of lines.slice(i + 1)) {
+        if (headingGrade(next) !== undefined) break;
         if (ITEM_PREFIX.test(next)) {
           resumes = true;
           break;
         }
-        if (
-          headingGrade(next) !== undefined ||
-          (next.length <= 70 && !/[.!?]$/.test(next))
-        )
-          break;
       }
-      const isHeading = line.length <= 70 && !/[.!?]$/.test(line);
-      if (isHeading || !resumes) {
-        close(true);
-        continue;
-      }
-      close(false);
+      // A section that is clearly not about TG2/TG3 ends the list.
+      const otherSection = line.length <= 90 && OTHER_SECTION.test(line);
+      close(otherSection || !resumes);
       continue;
     }
     // A short line without a full stop names the building part for the items below it.

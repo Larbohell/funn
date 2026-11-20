@@ -177,6 +177,14 @@ describe("parseCondition on live listings, per estate agent", () => {
     expect(sample("477590192")?.tg2).toBeUndefined();
   });
 
+  it('Nordvik: "- Ingen punkter" means no TG3', () => {
+    expect(sample("481259948")).toEqual({ tg3: 0, tg2: 5 });
+  });
+
+  it('DNB: a list ends at "Helse, miljø og sikkerhet uten angitt tilstandsgrad"', () => {
+    expect(sample("480886365")).toMatchObject({ tg3: 3, tg2: 22 });
+  });
+
   it("stays silent on TG2 when one section lists it separately for each flat or building", () => {
     expect(sample("464833659")).toMatchObject({ tg3: 2 });
     expect(sample("464833659")?.tg2).toBeUndefined();
@@ -204,6 +212,34 @@ describe("parseCondition on live listings, per estate agent", () => {
 
 describe("parseCondition on hand-written phrasings", () => {
   const p = (...html: string[]) => parseCondition(html);
+
+  it('reads "- Ingen punkter" under a TG3 heading as none, not as one item', () => {
+    expect(
+      p(
+        "Bygningsdeler som har fått TG3:<br>- Ingen punkter<br>Bygningsdeler som har fått TG2:<br>- Tak<br>- Vinduer<br>Oppvarming:",
+      ),
+    ).toEqual({ tg3: 0, tg2: 2 });
+  });
+
+  it("stays silent when a part heading splits a bare list and more bullets follow", () => {
+    const c = p(
+      "TG2:<br>- Taktekking<br>- Vinduer<br>Innvendig:<br>- Bad<br>- Kjøkken<br>TG3:<br>- Krypkjeller",
+    );
+    expect(c?.tg3).toBe(1);
+    expect(c?.tg2).toBeUndefined();
+  });
+
+  it("stays silent when bullets resume after a long description", () => {
+    const prose = Array.from(
+      { length: 9 },
+      (_, i) => `Setning nummer ${i + 1} om badet.`,
+    ).join("<br>");
+    expect(
+      p(
+        `Bygningsdeler med TG3:<br>- Bad<br>${prose}<br>- Vaskerom<br>Oppvarming:`,
+      ),
+    ).toBeUndefined();
+  });
 
   it('Nordvik style "- 3 stykk"', () => {
     expect(
