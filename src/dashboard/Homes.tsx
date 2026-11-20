@@ -553,17 +553,16 @@ function HomeRowImpl(props: RowProps) {
           </span>
         )}
       </td>
-      <td class="bb-num-col">{f.area != null ? sqm(f.area) : '–'}</td>
-      <td class="bb-num-col">{row.ppsqm != null ? amount(row.ppsqm, 0) : '–'}</td>
-      <td class="bb-num-col bb-monthly">{cost.incomplete ? '–' : amount(Math.round(cost.monthly / 10) * 10)}</td>
+      <td class="bb-num-col">{f.area != null ? sqm(f.area) : null}</td>
+      <td class="bb-num-col">{row.ppsqm != null ? amount(row.ppsqm, 0) : null}</td>
+      <td class="bb-num-col bb-monthly">{cost.incomplete ? null : amount(Math.round(cost.monthly / 10) * 10)}</td>
       {props.travel && (
         <td class="bb-num-col bb-travel-col">
-          {props.travel.length === 0 && <span class="bb-muted">–</span>}
           {props.travel.map(({ place, min }) => {
             const name = place.label || place.address;
             return (
               <span key={place.id} class="bb-travel-cell" data-bb-tip={min === null ? t('travelNoRoute', { place: name }) : min === undefined ? t('travelWorking') : t('travelTo', { min: minutesLabel(min), place: name })}>
-                <span class={min == null ? 'bb-muted' : undefined}>{typeof min === 'number' ? minutesLabel(min) : min === null ? '–' : '…'}</span>
+                <span class={min == null ? 'bb-muted' : undefined}>{typeof min === 'number' ? minutesLabel(min) : min === null ? '' : '…'}</span>
                 {props.travel!.length > 1 && <small>{name}</small>}
               </span>
             );
@@ -576,7 +575,6 @@ function HomeRowImpl(props: RowProps) {
           class="bb-cell-btn bb-tags-btn"
           onClick={() => setEditing(editing === 'tags' ? null : 'tags')}
           aria-expanded={editing === 'tags'}
-          data-bb-tip={!l.tags.length && row.group === 'current' ? t('notJudgedHint') : undefined}
         >
           {l.tags.length ? (
             <>
@@ -586,8 +584,6 @@ function HomeRowImpl(props: RowProps) {
                 <span class="bb-sr">{t('moreTags')}</span>
               </span>
             </>
-          ) : row.group === 'current' ? (
-            <span class="bb-not-judged">{t('untagged')}</span>
           ) : (
             <span class="bb-placeholder">{t('addTag')}</span>
           )}
@@ -633,9 +629,7 @@ function HomeRowImpl(props: RowProps) {
               />
             )}
           </span>
-        ) : (
-          <span class="bb-muted">–</span>
-        )}
+        ) : null}
       </td>}
       <td class="bb-act-col">
         <div class="bb-row-acts">

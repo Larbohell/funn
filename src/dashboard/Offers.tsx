@@ -116,6 +116,9 @@ export function Offers(props: { book: Map<string, TrackedListing>; settings: Set
         <table class="bb-table bb-offer-table">
           <thead>
             <tr>
+              <th scope="col" class="bb-pick-col">
+                <span class="bb-sr">{t('offerChosen')}</span>
+              </th>
               <th scope="col">{t('bank')}</th>
               {head('nominalRate', 'nominalRate')}
               {head('loanFee', 'loanFee')}
@@ -130,7 +133,7 @@ export function Offers(props: { book: Map<string, TrackedListing>; settings: Set
             </tr>
             {x.open && x.open !== 'loanAmount' && (
               <tr class="bb-explain-row">
-                <td colSpan={9}>
+                <td colSpan={10}>
                   <ExplainNote k={x.open} x={x} why={whyFor(x.open)} />
                 </td>
               </tr>
@@ -139,7 +142,7 @@ export function Offers(props: { book: Map<string, TrackedListing>; settings: Set
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td colSpan={9} class="bb-none">
+                <td colSpan={10} class="bb-none">
                   {t('noOffers')}
                 </td>
               </tr>
@@ -150,7 +153,18 @@ export function Offers(props: { book: Map<string, TrackedListing>; settings: Set
               .map(({ o, monthly, eff, total }) => {
                 const isCheapest = rows.length > 1 && total === cheapest;
                 return (
-                  <tr key={o.id} class={isCheapest ? 'is-best' : undefined}>
+                  <tr key={o.id} class={[isCheapest && 'is-best', inUse?.id === o.id && 'is-chosen'].filter(Boolean).join(' ') || undefined}>
+                    <td class="bb-pick-col">
+                      <label class="bb-pick" data-bb-tip={t(inUse?.id === o.id ? 'tipOfferChosen' : 'tipOfferChoose', { bank: o.bank })}>
+                        <input
+                          type="radio"
+                          name="bb-offer"
+                          checked={inUse?.id === o.id}
+                          aria-label={t('chooseOffer', { bank: o.bank })}
+                          onChange={() => saveOffers({ ...state, selected: o.id })}
+                        />
+                      </label>
+                    </td>
                     <td>
                       <span class="bb-serif bb-bank">{o.bank}</span>
                     </td>
@@ -179,15 +193,6 @@ export function Offers(props: { book: Map<string, TrackedListing>; settings: Set
                     </td>
                     <td class="bb-act-col">
                       <div class="bb-row-acts">
-                        {inUse?.id === o.id ? (
-                          <span class="bb-in-use" data-bb-tip={offers.length === 1 ? t('onlyOfferInUse') : undefined}>
-                            {t('inUse')}
-                          </span>
-                        ) : (
-                          <button type="button" class="bb-btn bb-btn--quiet bb-btn--small" data-bb-tip={t('useOfferHint')} onClick={() => saveOffers({ ...state, selected: o.id })}>
-                            {t('useOffer')}
-                          </button>
-                        )}
                         <button
                           type="button"
                           class="bb-icon-btn"

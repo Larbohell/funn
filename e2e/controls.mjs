@@ -238,7 +238,7 @@ const addOffer = async (bank, rate, years = '') => {
 await addOffer('Anslag', '4,9');
 const first = (await offers()).offers[0];
 check('book: a lone offer is the one in use', first?.bank === 'Anslag' && (await offers()).selected === first.id, JSON.stringify(await offers()));
-check('book: lone offer shows as in use', (await dash.locator('.bb-offer-table .bb-in-use').count()) === 1);
+check('book: lone offer shows as chosen', (await dash.locator('.bb-offer-table input[name=bb-offer]:checked').count()) === 1);
 await page.bringToFront();
 check('panel: cost shows once there is an offer', await until(async () => (await P('.bb-sum-amount').count()) === 1, 3000));
 check('panel: ledger names the offer', await until(async () => (await P('.bb-ledger').innerText()).includes('Anslag · 4,90'), 3000));
@@ -248,7 +248,7 @@ check('panel: "Hva er dette?" opens a note in the ledger', await until(async () 
 await dash.bringToFront();
 await addOffer('Sbanken', '4,5', '25');
 check('book: adding a second keeps the first in use', (await offers()).selected === first.id);
-await dash.locator('.bb-offer-table tr', { hasText: 'Sbanken' }).locator('button', { hasText: 'Bruk' }).click();
+await dash.locator('.bb-offer-table tr', { hasText: 'Sbanken' }).locator('input[name=bb-offer]').check();
 await dash.waitForTimeout(300);
 const second = (await offers()).offers.find((o) => o.bank === 'Sbanken');
 check('book: Bruk switches the offer in use', (await offers()).selected === second?.id);

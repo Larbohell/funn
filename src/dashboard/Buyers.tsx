@@ -79,7 +79,7 @@ export function Buyers({ settings }: { settings: Settings }) {
                     <td class="bb-num-col">
                       <Editable label={`${label}, ${other}`} value={settings.partner[f]} format={fmt} onSave={(n) => setPartner({ [f]: n ?? 0 })} />
                     </td>
-                    <td class="bb-num-col bb-people-sum">{hh[f] ? amount(hh[f]) : '–'}</td>
+                    <td class="bb-num-col bb-people-sum">{hh[f] ? amount(hh[f]) : null}</td>
                   </tr>
                 ))}
               </tbody>

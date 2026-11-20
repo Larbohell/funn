@@ -487,6 +487,10 @@ const STRINGS = {
   useOffer: ['Bruk', 'Use'],
   useOfferHint: ['Bruk dette tilbudet i alle månedskostnader', 'Use this offer in every monthly cost'],
   inUse: ['I bruk', 'In use'],
+  offerChosen: ['Valgt', 'Chosen'],
+  chooseOffer: ['Velg tilbudet fra {bank}', 'Choose the offer from {bank}'],
+  tipOfferChosen: ['Valgt. Renten, nedbetalingstiden og gebyrene fra {bank} er det {app} regner med i alle månedskostnadene.', 'Chosen. The rate, term and fees from {bank} are what {app} uses for every monthly cost.'],
+  tipOfferChoose: ['Velg dette tilbudet, så regner {app} alle månedskostnadene med renten, nedbetalingstiden og gebyrene fra {bank}.', 'Choose this offer, and {app} works out every monthly cost with the rate, term and fees from {bank}.'],
   offersExplained: [
     'Kostnad over lånetiden er alle renter og gebyrer for et lån på {amount}. Effektiv rente tar med gebyrene.',
     'Cost over the loan is all interest and fees for a loan of {amount}. The effective rate includes the fees.',

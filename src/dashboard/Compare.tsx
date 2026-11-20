@@ -61,7 +61,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
   }
 
   const isRent = cols[0].l.kind === 'rent';
-  const n = (v: number | undefined, fmt: (x: number) => string = (x) => amount(x)) => (v == null || !Number.isFinite(v) ? '–' : fmt(v));
+  const n = (v: number | undefined, fmt: (x: number) => string = (x) => amount(x)) => (v == null || !Number.isFinite(v) ? '' : fmt(v));
   const buy = (c: Col) => (c.cost.kind === 'buy' ? c.cost : undefined);
   /** Monthly figures mean nothing without a price or rent. */
   const known = (c: Col, v: number | undefined) => (c.cost.incomplete ? undefined : v);
@@ -76,9 +76,9 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
         { label: t('rentPerSqm'), value: (c) => pricePerSqm(c.cost, c.l.facts), better: 'low', group: 'home' },
         { label: t('area'), value: (c) => c.l.facts.area, better: 'high', show: (c) => n(c.l.facts.area, sqm), group: 'home' },
         { label: t('bedrooms'), value: (c) => c.l.facts.bedrooms, better: 'high', group: 'home' },
-        { label: t('availableFrom'), value: () => undefined, show: (c) => c.l.facts.availableFrom ?? '–', group: 'home' },
-        { label: t('furnishing'), value: () => undefined, show: (c) => c.l.facts.furnishing ?? '–', group: 'home' },
-        { label: t('pets'), value: () => undefined, show: (c) => (c.l.facts.petsAllowed == null ? '–' : t(c.l.facts.petsAllowed ? 'yes' : 'no')), group: 'home' },
+        { label: t('availableFrom'), value: () => undefined, show: (c) => c.l.facts.availableFrom ?? '', group: 'home' },
+        { label: t('furnishing'), value: () => undefined, show: (c) => c.l.facts.furnishing ?? '', group: 'home' },
+        { label: t('pets'), value: () => undefined, show: (c) => (c.l.facts.petsAllowed == null ? '' : t(c.l.facts.petsAllowed ? 'yes' : 'no')), group: 'home' },
       ]
     : [
         { label: t('expectedPrice'), value: (c) => known(c, buy(c)?.price), better: 'low', group: 'cost' },
@@ -93,10 +93,10 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
         { label: t('pricePerSqm'), value: (c) => pricePerSqm(c.cost, c.l.facts), better: 'low', group: 'home' },
         { label: t('bedrooms'), value: (c) => c.l.facts.bedrooms, better: 'high', group: 'home' },
         { label: t('rooms'), value: (c) => c.l.facts.rooms, better: 'high', group: 'home' },
-        { label: t('built'), value: (c) => c.l.facts.constructionYear, better: 'high', show: (c) => c.l.facts.constructionYear ?? '–', group: 'home' },
+        { label: t('built'), value: (c) => c.l.facts.constructionYear, better: 'high', show: (c) => c.l.facts.constructionYear ?? '', group: 'home' },
         { label: t('plotArea'), value: (c) => c.l.facts.plotArea, show: (c) => n(c.l.facts.plotArea, sqm), group: 'home' },
-        { label: t('ownership'), value: () => undefined, show: (c) => c.l.facts.ownershipType ?? '–', group: 'home' },
-        { label: t('energy'), value: () => undefined, show: (c) => c.l.facts.energyLabel ?? '–', group: 'home' },
+        { label: t('ownership'), value: () => undefined, show: (c) => c.l.facts.ownershipType ?? '', group: 'home' },
+        { label: t('energy'), value: () => undefined, show: (c) => c.l.facts.energyLabel ?? '', group: 'home' },
         {
           label: t('tg3Row'),
           value: (c) => readCondition(c.l.facts.condition)?.tg3,
@@ -104,7 +104,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
             const k = readCondition(c.l.facts.condition);
             if (k?.tg3 != null) return amount(k.tg3);
             if (k?.tg3Pct != null) return t('tg3RowShare', { pct: `${amount(k.tg3Pct)} %` });
-            return '–';
+            return '';
           },
           better: 'low',
           group: 'home',
@@ -121,7 +121,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
         value: (c) => minFor(c, i) ?? undefined,
         show: (c) => {
           const m = minFor(c, i);
-          return typeof m === 'number' ? minutesLabel(m) : m === undefined ? '…' : '–';
+          return typeof m === 'number' ? minutesLabel(m) : m === undefined ? '…' : '';
         },
         better: 'low',
         group: 'home',
@@ -139,7 +139,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
   const cmpRow = (r: RowDef) => {
     const shown = cols.map((c) => (r.show ? r.show(c) : n(r.value(c))));
     const plain = shown.map((x) => (typeof x === 'string' || typeof x === 'number' ? String(x) : null));
-    if (plain.every((x) => x === '–')) return null;
+    if (plain.every((x) => x === '')) return null;
     const same = plain.every((x) => x !== null && x === plain[0]);
     const b = best(r);
     return (
@@ -244,7 +244,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
                         ))}
                       </div>
                     ) : (
-                      <span class="bb-muted">–</span>
+                      null
                     )}
                   </td>
                 ))}
@@ -266,7 +266,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
                           <ExternalLink aria-hidden="true" class="bb-ext" />
                         </a>
                       ) : (
-                        <span class="bb-muted">–</span>
+                        null
                       )}
                     </td>
                   );
@@ -294,9 +294,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
                             <CalendarAction icon ctx={ctxOf(c.l)} viewing={v} link={settings.calendarLink} note={c.l.note} inCalendar={isInCalendar(c.l, v)} />
                           )}
                         </span>
-                      ) : (
-                        '–'
-                      )}
+                      ) : null}
                     </td>
                   );
                 })}
@@ -308,7 +306,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
               </th>
               {cols.map((c) => (
                 <td key={c.l.id} class="bb-cmp-tags">
-                  {c.l.tags.length ? <TagMarks ids={c.l.tags} tags={settings.tags} /> : <span class="bb-muted">–</span>}
+                  {c.l.tags.length ? <TagMarks ids={c.l.tags} tags={settings.tags} /> : null}
                 </td>
               ))}
             </tr>
@@ -319,7 +317,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
               </th>
               {cols.map((c) => (
                 <td key={c.l.id} class="bb-cmp-note">
-                  {c.l.note || <span class="bb-muted">–</span>}
+                  {c.l.note || null}
                 </td>
               ))}
             </tr>

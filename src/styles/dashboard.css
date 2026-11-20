@@ -359,10 +359,16 @@ a.bb-btn {
   padding-right: 0 !important;
 }
 
+.bb-table tbody td.bb-sel-col,
+.bb-table tbody td.bb-pick-col {
+  vertical-align: middle;
+}
+
 .bb-sel-col input {
+  display: block;
   width: 16px;
   height: 16px;
-  margin: 3px 0 0;
+  margin: 0;
   accent-color: var(--accent);
 }
 
@@ -784,7 +790,7 @@ tr:hover .bb-row-acts,
 .bb-cmp-head {
   position: relative;
   text-align: left;
-  vertical-align: bottom;
+  vertical-align: top;
   padding: 0 12px 12px;
   border-bottom: 1px solid var(--ink-2);
   font-weight: 400;
@@ -1711,4 +1717,31 @@ tr:hover .bb-row-acts,
   text-decoration: underline dotted var(--rule-strong);
   text-underline-offset: 3px;
   cursor: help;
+}
+
+/* Loan offers: the chosen one is a filled mark in its own column, its row on
+   a light paper wash. Native radios, so arrow keys move between offers. */
+.bb-pick-col {
+  width: 1%;
+  padding-right: 0 !important;
+}
+.bb-pick {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  cursor: pointer;
+}
+.bb-pick input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.bb-offer-table tr.is-chosen {
+  background: var(--paper-2);
+}
+.bb-offer-table tr.is-chosen .bb-bank {
+  font-weight: 700;
 }

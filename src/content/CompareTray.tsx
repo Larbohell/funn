@@ -135,7 +135,7 @@ export function CompareTray(props: {
                 <th scope="row">{r.label}</th>
                 {r.values.map((v, i) => (
                   <td key={i} class="bb-num">
-                    {v == null ? <span class="bb-muted">–</span> : r.best[i] ? <span class="bb-best" data-bb-tip={t('tipBest')}>{v}</span> : v}
+                    {v == null ? null : r.best[i] ? <span class="bb-best" data-bb-tip={t('tipBest')}>{v}</span> : v}
                   </td>
                 ))}
               </tr>
