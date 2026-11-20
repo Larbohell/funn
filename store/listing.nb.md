@@ -11,7 +11,7 @@ PÅ HVER ANNONSE
 Et panel til høyre viser først hva boligen faktisk koster deg i måneden, og under «Slik er det regnet» ser du hvert tall og kan rette det. Der er også et bokmerke som lagrer boligen (en merkelapp eller et notat lagrer den også), neste visning, et notat som lagres mens du skriver, merkelapper som «Sterk kandidat» og «Kanskje» (eller dine egne), og en «Velg bort»-knapp med plass til hvorfor.
 
 BILDER OG PAPIRER
-Gå gjennom bildene i ro og fest dem du vil huske. De dukker opp i panelet og i boken. Søk i bildetekstene («bad», «kjøkken»), skjul dem du ikke trenger, og se plantegningene for seg. Funn lenker til meglerens salgsoppgave og tilstandsrapport, og der megleren oppgir det, ser du hvor mange avvik (TG2 og TG3) rapporten fant, med meglerens egne ord.
+Gå gjennom bildene i ro og fest dem du vil huske. De dukker opp i panelet og i oversikten. Søk i bildetekstene («bad», «kjøkken»), skjul dem du ikke trenger, og se plantegningene for seg. Funn lenker til meglerens salgsoppgave og tilstandsrapport, og der megleren oppgir det, ser du hvor mange avvik (TG2 og TG3) rapporten fant, med meglerens egne ord.
 
 ADVARSLER DU ELLERS KAN GÅ GLIPP AV
 Står det i annonsen at fellesgjelden er avdragsfri bare noen år til, at felleskostnadene skal opp, eller at sameiet har vedtatt store arbeider, sier Funn fra og siterer setningen. Blir en bolig lagt ut på nytt med ny finnkode, kjenner Funn den igjen og tar med notatene dine og prisendringen.
@@ -28,9 +28,9 @@ LÅNETILBUD
 Legg inn tilbudene fra bankene og se effektiv rente og hva hvert lån koster over hele lånetiden. Lenken til Finansportalen, som drives av Forbrukerrådet, hjelper deg å finne flere.
 
 VISNINGER
-Legg en visning i kalenderen med ett klikk, fra annonsen, kortene eller boken (kalenderfil, Google Kalender eller Outlook). Visningsplanen viser alle de kommende visningene dag for dag og sier fra når to kolliderer.
+Legg en visning i kalenderen med ett klikk, fra annonsen, kortene eller oversikten (kalenderfil, Google Kalender eller Outlook). Visningsplanen viser alle de kommende visningene dag for dag og sier fra når to kolliderer.
 
-BOKEN
+OVERSIKTEN
 Klikk på ikonet i verktøylinjen for å se alle boligene du følger i én tabell du kan sortere, søke i og redigere. Sett 2 til 5 boliger side om side, med beste verdi i hver rad markert og plantegningene ved siden av hverandre.
 
 KART OG REISETID

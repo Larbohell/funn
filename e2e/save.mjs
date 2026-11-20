@@ -77,7 +77,7 @@ await shot('card-saved', { x: art1.x - 8, y: art1.y - 8, width: art1.width + 16,
 // Untagged, no note: unsaving goes straight away, with undo.
 await card(1).loc(SAVE).click();
 check('card: unsave without tags/note needs no confirm', await until(async () => !(await listing(c1))));
-check('card: unsave shows undo', await until(async () => (await ui.loc('.bb-toast').innerText()).includes('Fjernet fra boken')));
+check('card: unsave shows undo', await until(async () => (await ui.loc('.bb-toast').innerText()).includes('Fjernet')));
 await ui.loc('.bb-toast button').click();
 check('card: undo puts it back', await until(async () => !!(await listing(c1))));
 

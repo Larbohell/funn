@@ -57,4 +57,6 @@ const email = process.env.SUPPORT_EMAIL || 'funn@larshellesy.lt';
 const support = readFileSync(join(root, 'site', 'support.md'), 'utf8').replaceAll('{{SUPPORT_EMAIL}}', email);
 writeFileSync(join(out, 'index.html'), page('Funn', 'nb', md(support)));
 writeFileSync(join(root, 'site', 'out', '.nojekyll'), '');
+// A root page too, so uploaders that strip a single top folder keep /funn/.
+writeFileSync(join(root, 'site', 'out', 'index.html'), page('Lars Hellesylt', 'nb', '<h1>Lars Hellesylt</h1>\n<p><a href="/funn">Funn</a>: en privat notatbok for boligjakten på finn.no.</p>'));
 console.log('site/out/funn/index.html, site/out/funn/privacy/index.html');

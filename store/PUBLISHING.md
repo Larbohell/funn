@@ -100,7 +100,7 @@ The listing will say Funn "handles" these data types. That's accurate, and the p
 
 No login needed. Paste this:
 
-> No account needed. Open https://www.finn.no/realestate/homes/search.html, then open any listing: Funn's notebook panel appears on the right. Search result cards get small controls (save, tag, note, rule out). Click the Funn toolbar icon to open the book (all saved homes, comparison, finances, map). Travel time on the map is off until you press "Turn on travel time".
+> No account needed. Open https://www.finn.no/realestate/homes/search.html, then open any listing: Funn's notebook panel appears on the right. Search result cards get small controls (save, tag, note, rule out). Click the Funn toolbar icon to open the overview (all saved homes, comparison, finances, map). Travel time on the map is off until you press "Turn on travel time".
 
 ### 1.7 Submit
 
