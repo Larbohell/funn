@@ -276,8 +276,8 @@ const STRINGS = {
   emptyTitle: ['Boken er tom', 'Your book is empty'],
   welcomeTitle: ['Velkommen til {app}', 'Welcome to {app}'],
   pinTip: [
-    'Tips: fest {app} til verktøylinjen via utvidelsesknappen (puslespillbiten) øverst i nettleseren, så er boken ett klikk unna.',
-    'Tip: pin {app} to the toolbar from the extensions button (the puzzle piece) at the top of the browser, so the book is one click away.',
+    'Tips: fest {app} til verktøylinjen via utvidelsesknappen (puslespillbiten) øverst i nettleseren, så er funnene dine ett klikk unna.',
+    'Tip: pin {app} to the toolbar from the extensions button (the puzzle piece) at the top of the browser, so your finds are one click away.',
   ],
   emptyBody: [
     'Lagre en bolig på finn.no, merk den eller skriv et notat. Den havner her, med pris, månedskostnad og notatene dine.',
