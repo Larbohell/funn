@@ -5,7 +5,7 @@
  */
 import type { MonthlyCost } from './cost';
 import { affordability } from './lending';
-import type { ListingFacts, Settings } from './types';
+import type { ListingFacts, Settings, TrackedListing } from './types';
 
 export type FitMark =
   /** Totalpris above what five times the income (minus other debt) plus equity reaches. */
@@ -13,12 +13,50 @@ export type FitMark =
   /** The income would do, but there isn't 10 % plus purchase costs in equity. `over` is the equity missing. */
   | { kind: 'equity'; over: number }
   /** The monthly cost is above the monthly budget. */
-  | { kind: 'budget'; over: number };
+  | { kind: 'budget'; over: number }
+  /** A followed home now costs less than when you followed it. */
+  | { kind: 'drop'; by: number }
+  /** You opened this listing before. */
+  | { kind: 'seen'; at: number };
 
-type FitSettings = Pick<Settings, 'equity' | 'grossIncomeYearly' | 'otherDebt' | 'budgetMonthly' | 'markOverLimit' | 'markOverBudget' | 'household' | 'loan'>;
+export interface FitContext {
+  /** The home in your book, if you follow it. */
+  listing?: TrackedListing;
+  /** When you last opened the listing, if you did. */
+  openedAt?: number;
+}
 
-/** The one mark a card shows, if any. The borrowing limit wins over the budget. */
-export function fitMark(cost: MonthlyCost | undefined, facts: ListingFacts, s: FitSettings): FitMark | undefined {
+type FitSettings = Pick<Settings, 'equity' | 'grossIncomeYearly' | 'otherDebt' | 'budgetMonthly' | 'markOverLimit' | 'markOverBudget' | 'markPriceDrop' | 'markSeen' | 'household' | 'loan'>;
+
+/**
+ * How much the price fell since you followed the home: the first recorded
+ * price change starts from the price you followed it at.
+ */
+export function priceDrop(listing: TrackedListing | undefined, facts: ListingFacts): number {
+  if (!listing) return 0;
+  const field = listing.kind === 'rent' ? 'rentMonthly' : 'askingPrice';
+  const now = facts[field];
+  const first = listing.changes.find((c) => c.field === field && typeof c.from === 'number');
+  const then = first ? (first.from as number) : listing.facts[field];
+  return typeof now === 'number' && typeof then === 'number' && now > 0 && then > now ? then - now : 0;
+}
+
+/**
+ * The one mark a card shows, if any, most important first: over the
+ * borrowing limit, not enough equity, over budget, price dropped, seen.
+ */
+export function fitMark(cost: MonthlyCost | undefined, facts: ListingFacts, s: FitSettings, c: FitContext = {}): FitMark | undefined {
+  return limitMark(cost, facts, s) ?? otherMark(c, facts, s);
+}
+
+function otherMark(c: FitContext, facts: ListingFacts, s: FitSettings): FitMark | undefined {
+  const drop = s.markPriceDrop ? priceDrop(c.listing, facts) : 0;
+  if (drop > 0) return { kind: 'drop', by: drop };
+  if (s.markSeen && c.openedAt) return { kind: 'seen', at: c.openedAt };
+  return undefined;
+}
+
+function limitMark(cost: MonthlyCost | undefined, facts: ListingFacts, s: FitSettings): FitMark | undefined {
   if (!cost) return undefined;
   const hh = s.household ?? s;
   if (s.markOverLimit && cost.kind === 'buy' && cost.price > 0) {

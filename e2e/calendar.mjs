@@ -114,7 +114,8 @@ if (multi !== undefined) {
 if (sid) {
   await go(page, `https://www.finn.no/realestate/homes/ad.html?finnkode=${sid}`);
   const btn = ui.loc('.bb-panel .bb-viewing [data-bb-cal]');
-  check('panel: calendar button', (await btn.count()) === 1);
+  // The panel renders once the listing's facts are read, which can take a few seconds on a slow page.
+  check('panel: calendar button', await until(async () => (await btn.count()) === 1, 10000), `${await btn.count()} buttons`);
   if (await btn.count()) {
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), btn.click()]);
     const ics = await icsOf(dl);

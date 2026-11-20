@@ -1,4 +1,4 @@
-import { CalendarCheck, CalendarPlus, Eye, EyeOff, NotebookPen, Tag, Undo2, X } from 'lucide-preact';
+import { CalendarCheck, CalendarPlus, Check, Eye, EyeOff, NotebookPen, Tag, TrendingDown, Undo2, X } from 'lucide-preact';
 import { createPortal } from 'preact/compat';
 import { finnTopInset } from './finnChrome';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -17,7 +17,7 @@ let fetchQueue: Promise<void> = Promise.resolve();
 import type { Settings, TrackedListing } from '../lib/types';
 import * as act from '../ui/actions';
 import { NoteField, TagMarks, TagPicker, Toast, type ToastState } from '../ui/components';
-import { useListingsFor } from '../ui/state';
+import { useListingsFor, useOpened } from '../ui/state';
 import { CardRelisted, useRelistedFor } from './Relisted';
 
 const roundUp = (n: number, step = 10) => Math.ceil(n / step) * step;
@@ -45,6 +45,7 @@ interface Pop {
  */
 export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: HTMLElement }) {
   const book = useListingsFor(props.slots.map((s) => s.id));
+  const opened = useOpened();
   const [pop, setPop] = useState<Pop>();
   const [toast, setToast] = useState<ToastState>();
   const [reveal, setReveal] = useState(false);
@@ -99,6 +100,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
             slot={slot}
             listing={book.get(slot.id)}
             relisted={relisted.get(slot.id)}
+            openedAt={opened[slot.id]}
             settings={props.settings}
             active={pop?.slot.id === slot.id ? pop.kind : undefined}
             onOpen={(kind, el) => open(kind, slot, el)}
@@ -169,6 +171,8 @@ function CardBar(props: {
   listing: TrackedListing | undefined;
   /** The home in the book this card is a relisting of. */
   relisted?: TrackedListing;
+  /** When you last opened this listing, if you did. */
+  openedAt?: number;
   settings: Settings;
   active?: PopKind;
   onOpen: (kind: PopKind, el: Element) => void;
@@ -207,7 +211,8 @@ function CardBar(props: {
   const facts = listing ? { ...listing.facts, ...slot.ctx.facts } : slot.ctx.facts;
   const wantsMark = settings.markOverLimit || (settings.markOverBudget && settings.budgetMonthly > 0);
   const cost = settings.showCardCost || wantsMark ? monthlyCost(slot.ctx.kind, facts, listing?.overrides ?? {}, settings) : undefined;
-  const mark = fitMark(cost, facts, settings);
+  // A relisting already has its own line about the earlier price, so no drop or seen mark.
+  const mark = fitMark(cost, facts, settings, props.relisted ? {} : { listing, openedAt: props.openedAt });
   const overBudget = mark?.kind === 'budget';
   const firstLine = listing?.note.trim().split('\n')[0];
   const viewings = upcoming(facts.viewings);
@@ -228,7 +233,19 @@ function CardBar(props: {
             {overBudget && <span class="bb-card-over bb-num">{pick([`+${amount(roundUp(mark.over))} over`, `+${amount(roundUp(mark.over))} over`])}</span>}
           </span>
         )}
-        {mark && mark.kind !== 'budget' && (
+        {mark?.kind === 'drop' && (
+          <span class="bb-card-drop" title={pick([`Prisen har gått ned ${kr(mark.by)} siden du begynte å følge boligen`, `The price has dropped ${kr(mark.by)} since you started following this home`])}>
+            <TrendingDown aria-hidden="true" />
+            {pick([`${kr(mark.by)} lavere enn da du fulgte den`, `${kr(mark.by)} lower than when you followed it`])}
+          </span>
+        )}
+        {mark?.kind === 'seen' && (
+          <span class="bb-card-seen" title={pick([`Du åpnet annonsen ${date(mark.at)}`, `You opened this listing on ${date(mark.at)}`])}>
+            <Check aria-hidden="true" />
+            {pick([`Du så på den ${date(mark.at)}`, `You looked at it ${date(mark.at)}`])}
+          </span>
+        )}
+        {(mark?.kind === 'limit' || mark?.kind === 'equity') && (
           <span
             class="bb-card-limit"
             title={

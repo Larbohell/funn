@@ -397,6 +397,8 @@ export function sanitizeSettings(raw: unknown): Settings {
     budgetMonthly: num(s.budgetMonthly, 0, 10_000_000) ?? d.budgetMonthly,
     markOverBudget: bool(s.markOverBudget, d.markOverBudget),
     markOverLimit: bool(s.markOverLimit, d.markOverLimit),
+    markPriceDrop: bool(s.markPriceDrop, d.markPriceDrop),
+    markSeen: bool(s.markSeen, d.markSeen),
     autoCheck: bool(s.autoCheck, d.autoCheck),
     panelOpen: bool(s.panelOpen, d.panelOpen),
     ledgerOpen: bool(s.ledgerOpen, d.ledgerOpen),

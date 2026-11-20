@@ -3,7 +3,7 @@ import { useRef, useState } from 'preact/hooks';
 import { BRAND } from '../brand';
 import { pick } from '../lib/explain';
 import { t } from '../lib/i18n';
-import { clearAll, exportAll, importAll, putListing, saveSettings } from '../lib/store';
+import { clearAll, exportAll, forgetOpened, importAll, putListing, saveSettings } from '../lib/store';
 import type { Settings, TagColor, TrackedListing } from '../lib/types';
 import { TAG_COLORS, tagLabel } from '../ui/components';
 
@@ -75,10 +75,26 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
             <input type="checkbox" checked={settings.markOverBudget} onChange={(e) => set({ markOverBudget: (e.target as HTMLInputElement).checked })} />
             {pick(['som koster mer i måneden enn budsjettet ditt', 'that cost more a month than your budget'])}
           </label>
+          <label class="bb-check">
+            <input type="checkbox" checked={settings.markPriceDrop} onChange={(e) => set({ markPriceDrop: (e.target as HTMLInputElement).checked })} />
+            {pick(['som har gått ned i pris siden du fulgte dem', 'whose price dropped since you followed them'])}
+          </label>
+          <label class="bb-check">
+            <input
+              type="checkbox"
+              checked={settings.markSeen}
+              onChange={async (e) => {
+                const on = (e.target as HTMLInputElement).checked;
+                await set({ markSeen: on });
+                if (!on) await forgetOpened();
+              }}
+            />
+            {pick(['som du har åpnet før', 'that you have opened before'])}
+          </label>
           <p class="bb-small bb-muted">
             {pick([
-              'Inntekt, gjeld og budsjett fyller du inn under Økonomi. Boliger som passer, får ikke noe merke.',
-              'Fill in your income, debt and budget under Finances. Homes that fit get no mark.',
+              'Inntekt, gjeld og budsjett fyller du inn under Økonomi. Hvert kort får høyst ett merke, og boliger som passer, får ikke noe. Hvilke annonser du har åpnet, lagres bare i nettleseren, og glemmes når du slår av det merket.',
+              'Fill in your income, debt and budget under Finances. Each card gets at most one mark, and homes that fit get none. Which listings you opened is stored only in your browser, and forgotten when you turn that mark off.',
             ])}
           </p>
         </fieldset>

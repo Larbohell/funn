@@ -231,6 +231,10 @@ export interface Settings {
   markOverBudget: boolean;
   /** Mark search cards whose totalpris is above the lending ceiling. */
   markOverLimit: boolean;
+  /** Mark search cards of followed homes whose price dropped since you followed them. */
+  markPriceDrop: boolean;
+  /** Remember which listings you opened, and mark them as seen on search cards. */
+  markSeen: boolean;
   /** Re-check followed listings on Finn in the background. */
   autoCheck: boolean;
   /** Listing page panel open or tucked away. */

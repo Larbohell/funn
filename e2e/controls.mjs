@@ -309,6 +309,25 @@ check('card: homes that fit get no mark', await until(async () => (await ui.loc(
 await setS({ budgetMonthly: 1000, markOverBudget: false });
 check('card: budget mark can be turned off', await until(async () => (await ui.loc('.bb-card-cost--over', { host: CARD }).count()) === 0, 4000));
 
+// Seen and price-drop marks: open a listing, come back, and it says you looked
+// at it; a followed home that got cheaper says by how much.
+const seenId = await cardId(8);
+const dropId = await cardId(9);
+await sw.evaluate(async (id) => {
+  const now = Date.now();
+  await chrome.storage.local.set({ [`listing:${id}`]: { id, kind: 'buy', url: `https://www.finn.no/realestate/homes/ad.html?finnkode=${id}`, facts: { askingPrice: 99_000_000 }, note: '', tags: [], overrides: {}, addedAt: now, updatedAt: now, changes: [] } });
+}, dropId);
+await go(`https://www.finn.no/realestate/homes/ad.html?finnkode=${seenId}`);
+check('panel: opening a listing is remembered for the seen mark', await until(async () => !!(await store()).opened?.[seenId], 6000));
+await go('https://www.finn.no/realestate/homes/search.html');
+const indexOf = async (id) => { for (let i = 0; i < 20; i++) if ((await cardId(i).catch(() => '')) === id) return i; return -1; };
+const si = await indexOf(seenId);
+const di = await indexOf(dropId);
+check('card: a listing you opened says you looked at it', si >= 0 && (await until(async () => (await ui.loc('.bb-card-seen', { host: CARD, hostIndex: si }).innerText()).includes('Du så på den'), 4000)), `card ${si}`);
+check('card: a followed home that got cheaper says by how much', di >= 0 && (await until(async () => /lavere enn da du fulgte den/.test(await ui.loc('.bb-card-drop', { host: CARD, hostIndex: di }).innerText()), 4000)), `card ${di}`);
+await setS({ markSeen: false, markPriceDrop: false });
+check('card: seen and price-drop marks can be turned off', await until(async () => (await ui.loc('.bb-card-seen, .bb-card-drop', { host: CARD }).count()) === 0, 4000));
+
 check('no page errors', errors.length === 0, errors.join(' | '));
 console.log(failed ? `${failed} FAILED` : 'all controls work');
 await ctx.close();

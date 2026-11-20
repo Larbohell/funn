@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { withLoan } from '../lib/finance';
-import { getLastRecheck, getListing, getListings, getOffers, getSeenAt, getSettings, subscribe, type LastRecheck } from '../lib/store';
+import { getLastRecheck, getListing, getListings, getOffers, getOpened, getSeenAt, getSettings, subscribe, type LastRecheck } from '../lib/store';
 import { resolveLocale, setLocale } from '../lib/i18n';
 import type { OffersState, Settings, TrackedListing } from '../lib/types';
 
@@ -39,6 +39,16 @@ export function useSettings(): Settings | undefined {
     };
   }, []);
   return useMemo(() => (raw && offers ? withLoan(raw, offers) : undefined), [raw, offers]);
+}
+
+/** Listings the user opened (finnkode → time), kept live. */
+export function useOpened(): Record<string, number> {
+  const [opened, set] = useState<Record<string, number>>({});
+  useEffect(() => {
+    getOpened().then(set);
+    return subscribe((c) => c.opened && set(c.opened));
+  }, []);
+  return opened;
 }
 
 export function useOffers(): OffersState | undefined {

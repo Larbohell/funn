@@ -8,6 +8,7 @@
  *   schemaVersion       number
  *   seenAt              number  (when the user last looked at changes)
  *   lastRecheck         { at, checked, failed }
+ *   opened              { [finnkode]: time }  (listings you opened, for the "seen" mark; newest 3000)
  *   relistDismissed     { [finnkode]: finnkode[] }  ("not the same home", see relisting.ts)
  */
 import { browser } from 'wxt/browser';
@@ -75,6 +76,36 @@ export async function getSeenAt(): Promise<number> {
 
 export async function setSeenAt(at = Date.now()): Promise<void> {
   await area().set({ seenAt: at });
+}
+
+const OPENED_MAX = 3000;
+
+/** Listings the user opened, by finnkode, with when. */
+export async function getOpened(): Promise<Record<string, number>> {
+  const r = await area().get('opened');
+  return sanitizeOpened(r.opened);
+}
+
+export async function markOpened(id: string, at = Date.now()): Promise<void> {
+  const cur = await getOpened();
+  cur[id] = at;
+  const ids = Object.keys(cur);
+  if (ids.length > OPENED_MAX) {
+    for (const old of ids.sort((a, b) => cur[a] - cur[b]).slice(0, ids.length - OPENED_MAX)) delete cur[old];
+  }
+  await area().set({ opened: cur });
+}
+
+/** Forget every opened listing (when the "seen" mark is turned off). */
+export async function forgetOpened(): Promise<void> {
+  await area().remove('opened');
+}
+
+function sanitizeOpened(v: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!v || typeof v !== 'object') return out;
+  for (const [k, t] of Object.entries(v)) if (/^\d{4,12}$/.test(k) && typeof t === 'number' && Number.isFinite(t)) out[k] = t;
+  return out;
 }
 
 export interface LastRecheck {
@@ -171,6 +202,7 @@ export type StoreChange = {
   settings?: Settings;
   offers?: OffersState;
   seenAt?: number;
+  opened?: Record<string, number>;
   lastRecheck?: LastRecheck;
   listings: Map<string, TrackedListing | undefined>;
 };
@@ -183,6 +215,7 @@ export function subscribe(cb: (change: StoreChange) => void): () => void {
     for (const [k, c] of Object.entries(changes)) {
       if (k === 'settings') out.settings = withSettingsDefaults(c.newValue as Partial<Settings>);
       else if (k === 'seenAt') out.seenAt = c.newValue as number;
+      else if (k === 'opened') out.opened = sanitizeOpened(c.newValue);
       else if (k === 'lastRecheck') out.lastRecheck = c.newValue as LastRecheck;
       else if (k === 'offers') out.offers = { ...DEFAULT_OFFERS, ...((c.newValue as OffersState) ?? {}) };
       else if (k.startsWith(LISTING_PREFIX)) out.listings.set(k.slice(LISTING_PREFIX.length), c.newValue as TrackedListing | undefined);

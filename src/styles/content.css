@@ -401,6 +401,27 @@
   font-style: italic;
 }
 
+/* Good news and plain facts, in pencil: price dropped, seen before. */
+.bb-card-drop,
+.bb-card-seen {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--ink-3);
+  font-size: 12.5px;
+  font-style: italic;
+  white-space: nowrap;
+}
+.bb-card-drop {
+  color: var(--accent);
+}
+.bb-card-drop svg,
+.bb-card-seen svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.25;
+}
+
 /* Over the borrowing limit: a pencil cross and a note in the margin. */
 .bb-card-limit {
   display: inline-flex;

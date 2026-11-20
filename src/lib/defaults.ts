@@ -18,6 +18,8 @@ export const DEFAULT_SETTINGS: Settings = {
   budgetMonthly: 0,
   markOverBudget: true,
   markOverLimit: true,
+  markPriceDrop: true,
+  markSeen: true,
   autoCheck: true,
   panelOpen: true,
   ledgerOpen: false,

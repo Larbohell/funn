@@ -8,7 +8,7 @@ import { fetchListingPage } from '../lib/finn/fetch';
 import type { Gallery } from '../lib/finn/media';
 import { factsFromDom, hasEmbeddedData, parseCurrentPage, type ListingPage } from '../lib/finn/parse-listing';
 import { classifyUrl, kindFromUrl, listingUrl, type FinnPage } from '../lib/finn/url';
-import { recordFacts, type ListingContext } from '../lib/store';
+import { markOpened, recordFacts, type ListingContext } from '../lib/store';
 import type { ListingFacts, ListingKind } from '../lib/types';
 import { useSettings } from '../ui/state';
 import { Cards, type CardSlot } from './Cards';
@@ -110,6 +110,10 @@ function ListingApp({ page }: { page: Extract<FinnPage, { type: 'listing' }> }) 
       alive = false;
     };
   }, [page.id]);
+  const markSeen = settings?.markSeen;
+  useEffect(() => {
+    if (markSeen) markOpened(page.id);
+  }, [page.id, markSeen]);
   if (!settings || !ctx) return null;
   return <Panel ctx={ctx} settings={settings} gallery={gallery} />;
 }
