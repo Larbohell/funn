@@ -1,4 +1,4 @@
-// Search overlay: quick look ("Kikk inn"), keyboard browsing, fit line and the
+// Search overlay: quick look ("Forhåndsvis"), keyboard browsing, fit line and the
 // comparison tray, in the PRODUCTION build with real clicks and key presses.
 //
 //   npm run build && node e2e/overlay.mjs
@@ -88,8 +88,11 @@ check('opening the quick look moves nothing on Finn\'s page', during.left === be
 const pb = await panel.evaluate((el) => el.getBoundingClientRect().toJSON());
 check('quick look floats left of the results', pb.right <= during.left, `${pb.right} vs ${during.left}`);
 check('quick look and key card do not overlap', !keysBox || pb.right <= keysBox.left);
+check('quick look is wide enough to read', pb.width >= 440, `${pb.width}`);
 const photo = await until(() => ui.loc('.bb-peek-photo img', { host: OVER }).count(), 12000);
 check('quick look shows the listing photos', !!photo);
+const bodyW = await ui.loc('.bb-p-body', { host: OVER }).evaluate((el) => [el.scrollWidth, el.clientWidth]);
+check('quick look has no sideways scroll', bodyW[0] <= bodyW[1], String(bodyW));
 check('exactly one listing page read, on request', listingReads.length === 1, String(listingReads.length));
 const text = await panel.innerText();
 check('quick look shows a monthly cost', /kr/.test(text) && /i måneden|mnd/.test(text), text.slice(0, 80));

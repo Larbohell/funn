@@ -37,7 +37,7 @@ const FIELD_LABEL: Record<ChangeEvent['field'], StringKey> = {
   status: 'status',
 };
 
-/** The listing panel shown beside search results ("Kikk inn"), instead of docked on a listing page. */
+/** The listing panel shown beside search results ("Forhåndsvis"), instead of docked on a listing page. */
 export interface PeekMode {
   onClose: () => void;
   /** Where the panel sits: worked out from Finn's layout (see Peek.tsx). */

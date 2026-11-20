@@ -126,6 +126,7 @@
 
 .bb-p-body {
   overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
   flex: 1;
 }
@@ -877,7 +878,7 @@
 }
 .bb-peek-photo {
   position: relative;
-  margin: 0 -16px 4px;
+  margin: 0 0 4px;
   aspect-ratio: 16 / 10;
   background: var(--paper-2);
 }
@@ -932,6 +933,7 @@
 }
 .bb-peek-status {
   margin: 6px 0 0;
+  padding: 0 18px;
 }
 
 /* ---------- Keys card ---------- */

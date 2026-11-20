@@ -1,5 +1,5 @@
 /**
- * "Kikk inn": one home's panel beside Finn's search results, so you can judge
+ * "Forhåndsvis": one home's panel beside Finn's search results, so you can judge
  * it without leaving the list.
  *
  * Legal and courtesy line (see project notes): the listing's own page is read
@@ -15,7 +15,7 @@ import { markOpened, recordFacts } from '../lib/store';
 import type { Photo, Settings, TrackedListing } from '../lib/types';
 import { safeImageUrl } from '../lib/sanitize';
 import type { CardSlot } from './Cards';
-import { finnTopInset, resultsBox, watchTopInset } from './finnChrome';
+import { finnTopInset, watchTopInset } from './finnChrome';
 import { Panel } from './Panel';
 
 /** Pages read in this tab, so going back and forth with J and K does not read them again. */
@@ -25,7 +25,7 @@ let queue: Promise<unknown> = Promise.resolve();
 /** Wait this long after the user lands on a home, so holding J does not read every page it passes. */
 const SETTLE_MS = 350;
 
-export const PEEK_WIDTH = 400;
+export const PEEK_WIDTH = 480;
 /** Show "getting the rest" only when it takes a while, so moving between homes does not flicker. */
 const SLOW_MS = 700;
 
@@ -104,10 +104,11 @@ function usePlacement(): Record<string, string> {
       const list = document.querySelector('.sf-result-list') ?? document.querySelector('article.sf-search-ad');
       const r = list?.getBoundingClientRect();
       if (!r || window.innerWidth < 1024) return setBox(undefined);
-      // Stay inside Finn's own layout (over the filters), off the left ad column.
+      // Over the filters, and over the left ad column when it needs the room
+      // (overlap only: nothing of Finn's is hidden or moved).
       const right = r.left - 16;
-      const from = resultsBox()?.left ?? 8;
-      const width = Math.min(PEEK_WIDTH, Math.max(300, right - from));
+      const width = Math.min(PEEK_WIDTH, right - 8);
+      if (width < 360) return setBox(undefined);
       setBox(right - width >= 8 ? { left: right - width, width } : undefined);
     };
     update();

@@ -656,9 +656,9 @@ const STRINGS = {
   tipBest: ['Best av boligene du sammenligner', 'The best of the homes you compare'],
 
   // Search overlay: quick look, keyboard, fit notes, compare tray
-  quickLook: ['Kikk inn', 'Quick look'],
+  quickLook: ['Forhåndsvis', 'Quick look'],
   tipQuickLook: ['Se boligen ved siden av søket, uten å miste plassen din i listen. Mellomrom gjør det samme.', 'See this home next to the results without losing your place in the list. Space does the same.'],
-  quickLookOf: ['Kikk inn: {address}', 'Quick look: {address}'],
+  quickLookOf: ['Forhåndsvisning: {address}', 'Quick look: {address}'],
   openListing: ['Åpne annonsen', 'Open the listing'],
   tipOpenListing: ['Åpner annonsen på Finn.', 'Opens the listing on Finn.'],
   closeQuickLook: ['Lukk', 'Close'],
@@ -697,7 +697,7 @@ const STRINGS = {
   tipBudgetScale: ['Streken er budsjettet ditt på {amount} i måneden.', 'The line is your budget of {amount} a month.'],
   skimTitle: ['Bla med tastene', 'Browse with keys'],
   skimNext: ['Neste og forrige', 'Next and previous'],
-  skimLook: ['Kikk inn', 'Quick look'],
+  skimLook: ['Forhåndsvis', 'Quick look'],
   skimOpen: ['Åpne annonsen', 'Open the listing'],
   skimSave: ['Lagre', 'Save'],
   skimRuleOut: ['Velg bort', 'Rule out'],
