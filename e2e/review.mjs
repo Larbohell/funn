@@ -122,7 +122,7 @@ await page.waitForTimeout(400);
 await shotEl('17-panel-struck', panel);
 await shot('18-toast');
 await ui.loc('.bb-panel .bb-p-struck button').click();
-await ui.loc('.bb-panel .bb-p-tools button').nth(1).click();
+await ui.loc(`.bb-panel .bb-p-tools button[aria-label="${L('Skjul panelet', 'Hide the panel')}"]`).click();
 await page.waitForTimeout(500);
 await shot('19-ribbon');
 await ui.loc('.bb-ribbon').click();
@@ -134,12 +134,12 @@ const bars = ui.loc('.bb-card:not(.bb-card--struck)');
 await bars.nth(0).scrollIntoViewIfNeeded();
 await page.mouse.wheel(0, -200);
 await shot('20-search-plain');
-await bars.nth(1).loc('.bb-card-tools button').nth(0).click();
+await bars.nth(1).loc(`.bb-card-tools button[aria-label="${L('Merkelapper', 'Tags')}"]`).click();
 await page.waitForTimeout(300);
 await shot('21-search-tagpop');
 await ui.loc('.bb-pop .bb-mark').nth(1).click();
 await page.keyboard.press('Escape');
-await bars.nth(1).loc('.bb-card-tools button').nth(1).click();
+await bars.nth(1).loc(`.bb-card-tools button[aria-label="${L('Notat', 'Note')}"]`).click();
 await page.waitForTimeout(300);
 await page.keyboard.type(L('Bratt innkjørsel', 'Steep driveway'));
 await page.waitForTimeout(900);
@@ -156,7 +156,7 @@ await shot('24-search-reasonpop');
 await page.keyboard.press('Escape');
 for (const i of [3, 4, 5, 6]) {
   await bars.nth(i).scrollIntoViewIfNeeded();
-  await bars.nth(i).loc('.bb-card-tools button').nth(0).click();
+  await bars.nth(i).loc(`.bb-card-tools button[aria-label="${L('Merkelapper', 'Tags')}"]`).click();
   await ui.loc('.bb-pop .bb-mark').nth(i % 2).click();
   await page.keyboard.press('Escape');
 }
@@ -167,7 +167,7 @@ await shotEl('25-card-close', page.locator('article', { has: page.locator('[data
 await go('https://www.finn.no/realestate/lettings/search.html');
 for (const i of [0, 1, 2]) {
   await bars.nth(i).scrollIntoViewIfNeeded();
-  await bars.nth(i).loc('.bb-card-tools button').nth(0).click();
+  await bars.nth(i).loc(`.bb-card-tools button[aria-label="${L('Merkelapper', 'Tags')}"]`).click();
   await ui.loc('.bb-pop .bb-mark').first().click();
   await page.keyboard.press('Escape');
 }

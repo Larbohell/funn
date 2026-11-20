@@ -150,6 +150,20 @@ export async function createTag(tag: TagDef) {
 
 export const removeFromBook = (id: string) => deleteListing(id);
 
+/**
+ * Saves a home in the book as it is. Being in the book is what "saved"
+ * means: tagging, a note, a rule-out or any other edit saves it too.
+ */
+export const saveHome = (ctx: ListingContext) => editListing(ctx, (l) => l);
+
+/** What the user would lose by removing this home from the book, for the confirm. */
+export function unsaveLoss(l: TrackedListing | undefined): 'both' | 'tags' | 'note' | null {
+  if (!l) return null;
+  const tags = l.tags.length > 0;
+  const note = !!l.note.trim();
+  return tags && note ? 'both' : tags ? 'tags' : note ? 'note' : null;
+}
+
 /** Puts a listing back exactly as it was (undo for removal). */
 export const putBack = (listing: TrackedListing) => putListing(listing);
 

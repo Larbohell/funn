@@ -99,7 +99,7 @@ export function App() {
           </h1>
           <nav class="bb-nav" aria-label={BRAND.name}>
             {nav.map(([v, label]) => (
-              <a key={v} href={`#${v}`} aria-current={route.view === v ? 'page' : undefined} onClick={(e) => (e.preventDefault(), go(v, v === 'compare' ? selected : []))}>
+              <a key={v} href={`#${v}`} aria-current={route.view === v ? 'page' : undefined} onClick={(e) => (e.preventDefault(), go(v, v === 'compare' && selected.length <= 5 ? selected : []))}>
                 {label}
               </a>
             ))}
@@ -142,7 +142,7 @@ export function App() {
         {route.view === 'homes' && <Homes book={book} settings={settings} kind={kind} selected={selected} setSelected={setSelected} />}
         {route.view === 'map' && <MapView book={book} settings={settings} kind={kind} />}
         {route.view === 'compare' && (
-          <Compare book={book} settings={settings} ids={route.ids.length ? route.ids : selected} kind={kind} />
+          <Compare book={book} settings={settings} ids={route.ids.length ? route.ids : selected.length <= 5 ? selected : []} kind={kind} />
         )}
         {route.view === 'viewings' && <Viewings book={book} settings={settings} />}
         {route.view === 'money' && <Money book={book} settings={settings} />}

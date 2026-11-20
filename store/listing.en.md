@@ -8,7 +8,7 @@ A private notebook for finn.no house hunting: notes, monthly cost, viewings, map
 Hunting for a home on finn.no means dozens of open tabs, notes on your phone and a spreadsheet that's always out of date. Boligbok keeps it all on the listings themselves, for homes to buy and to rent.
 
 ON EVERY LISTING
-A panel on the right leads with what the home will actually cost you each month, and "How it adds up" shows every number and lets you change it. It also has the next viewing, a note that saves as you type, tags like "Strong candidate" and "Maybe" (or your own), and a "Rule out" button with room for the reason.
+A panel on the right leads with what the home will actually cost you each month, and "How it adds up" shows every number and lets you change it. It also has a Save button (a tag or a note saves the home too), the next viewing, a note that saves as you type, tags like "Strong candidate" and "Maybe" (or your own), and a "Rule out" button with room for the reason.
 
 PHOTOS AND PAPERS
 Go through the photos calmly and pin the ones you want to remember. They show up in the panel and in your book. Search the captions ("bathroom", "kitchen"), hide the ones you don't need, and see the floor plans on their own. Boligbok links to the agent's sales prospectus and condition report, and where the agent gives it, shows how many issues (TG2 and TG3) the report found, in the agent's own words.
@@ -17,7 +17,7 @@ WARNINGS YOU MIGHT OTHERWISE MISS
 If the listing says the shared debt is interest-only for just a few more years, that shared costs are going up, or that the housing company has decided on major work, Boligbok points it out and quotes the sentence. When a home is listed again under a new finnkode, Boligbok recognises it and carries over your notes and the price change.
 
 IN SEARCH RESULTS
-Tag homes, write notes, rule them out or add the viewing to your calendar straight from the cards. Cards show the monthly cost and add one small mark when a home costs more than you can buy for, is over your budget, has dropped in price since you followed it, or was opened before. Homes you ruled out fold into a thin line in later searches, or disappear if you prefer, with undo everywhere.
+Save homes for later, tag them, write notes, rule them out or add the viewing to your calendar straight from the cards. Cards show the monthly cost and add one small mark when a home costs more than you can buy for, is over your budget, has dropped in price since you followed it, or was opened before. Homes you ruled out fold into a thin line in later searches, or disappear if you prefer, with undo everywhere.
 
 FINANCES IN PLAIN LANGUAGE
 Answer a few simple questions about savings, income and loans, step by step. Every term, from equity to effective rate to shared debt, has a short explanation right next to it. Boligbok works out roughly what banks will lend you under the Norwegian lending rules, and what you can then buy for. Buying or renting together? Enter both people's numbers and choose how you split the monthly cost.

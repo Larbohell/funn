@@ -191,9 +191,9 @@ await ui.loc('.bb-panel .bb-p-foot .bb-btn--pen').click();
 await page.waitForTimeout(200);
 await shotEl('27-panel-strikeform', ui.loc('.bb-panel .bb-p-foot'));
 await page.keyboard.press('Escape');
-await ui.loc('.bb-panel .bb-p-tools button').nth(1).click();
+await ui.loc(`.bb-panel .bb-p-tools button[aria-label="${L('Skjul panelet', 'Hide the panel')}"]`).click();
 await page.waitForTimeout(700);
-if (!(await ui.loc('.bb-ribbon').count())) { console.log('NOTE: tuck-away needed a second click'); await ui.loc('.bb-panel .bb-p-tools button').nth(1).click(); await page.waitForTimeout(700); }
+if (!(await ui.loc('.bb-ribbon').count())) { console.log('NOTE: tuck-away needed a second click'); await ui.loc(`.bb-panel .bb-p-tools button[aria-label="${L('Skjul panelet', 'Hide the panel')}"]`).click(); await page.waitForTimeout(700); }
 await shot('28-ribbon');
 await ui.loc('.bb-ribbon').click().catch(() => console.log('NOTE: no ribbon'));
 await page.waitForTimeout(300);

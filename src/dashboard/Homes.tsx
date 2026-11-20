@@ -1,8 +1,8 @@
 import { listingUrl } from '../lib/finn/url';
 import { finnImage, safeLinkUrl } from '../lib/sanitize';
-import { ArrowDown, ArrowUp, ExternalLink, FileText, House, KeyRound, Search, Trash2, Undo2, X } from 'lucide-preact';
+import { ArrowDown, ArrowUp, ExternalLink, FileText, House, KeyRound, Plus, Search, Trash2, Undo2, X } from 'lucide-preact';
 import { Component } from 'preact';
-import { useCallback, useMemo, useRef, useState, useEffect } from 'preact/hooks';
+import { useCallback, useMemo, useRef, useState, useEffect, useLayoutEffect } from 'preact/hooks';
 import { monthlyCost, pricePerSqm, type MonthlyCost } from '../lib/cost';
 import { amount, date, kr, placeLine, sqm, weekdayTime } from '../lib/format';
 import { t, tn } from '../lib/i18n';
@@ -150,9 +150,45 @@ export function Homes(props: {
   const toggleSel = useCallback((id: string) => {
     const { selected, setSelected } = latest.current;
     if (selected.includes(id)) setSelected(selected.filter((x) => x !== id));
-    else if (selected.length >= 5) setNotice(t('maxCompare'));
     else setSelected([...selected, id]);
   }, []);
+
+  // The header box covers the rows the filter shows, all of them, not just
+  // the batch rendered so far.
+  const rowIds = rows.map((r) => r.l.id);
+  const selHere = rowIds.filter((id) => selected.includes(id)).length;
+  const allHere = rowIds.length > 0 && selHere === rowIds.length;
+  const selAll = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    if (selAll.current) selAll.current.indeterminate = selHere > 0 && !allHere;
+  });
+  const toggleAll = () => {
+    if (allHere) setSelected(selected.filter((id) => !rowIds.includes(id)));
+    else setSelected([...selected, ...rowIds.filter((id) => !selected.includes(id))]);
+  };
+
+  // What the selection bar can do to every picked home at once, with undo.
+  const picked = selected.map((id) => props.book.get(id)).filter(Boolean) as TrackedListing[];
+  const bulkStrike = async () => {
+    const before = picked.filter((l) => !l.rejected);
+    await Promise.all(before.map((l) => act.strike(act.ctxOf(l))));
+    setSelected([]);
+    setToast({ message: tn('bulkStruckOne', 'bulkStruck', before.length), action: { label: t('undo'), run: () => before.forEach((l) => act.putBack(l)) } });
+  };
+  const bulkRestore = async () => {
+    const before = picked.filter((l) => l.rejected);
+    await Promise.all(before.map((l) => act.restore(act.ctxOf(l))));
+    setSelected([]);
+    setToast({ message: tn('bulkRestoredOne', 'bulkRestored', before.length), action: { label: t('undo'), run: () => before.forEach((l) => act.putBack(l)) } });
+  };
+  const bulkRemove = async () => {
+    const before = picked;
+    await Promise.all(before.map((l) => act.removeFromBook(l.id)));
+    setSelected([]);
+    setToast({ message: tn('bulkRemovedOne', 'bulkRemoved', before.length), action: { label: t('undo'), run: () => before.forEach((l) => act.putBack(l)) } });
+  };
+  const anyStruck = picked.some((l) => l.rejected);
+  const anyLive = picked.some((l) => !l.rejected);
 
   useEffect(() => {
     if (!notice) return;
@@ -217,7 +253,7 @@ export function Homes(props: {
             <thead>
               <tr>
                 <th scope="col" class="bb-sel-col">
-                  <span class="bb-sr">{t('compare')}</span>
+                  <input ref={selAll} type="checkbox" checked={allHere} onChange={toggleAll} aria-label={allHere ? t('selectNone') : t('selectAll')} title={allHere ? t('selectNone') : t('selectAll')} />
                 </th>
                 {header('address', t('colHome'))}
                 {header('price', t(kind === 'rent' ? 'colRent' : 'colPrice'), true)}
@@ -250,8 +286,23 @@ export function Homes(props: {
           ) : (
             <>
               <span>{selected.length === 1 ? t('pickOneMore') : t('selectedN', { n: selected.length })}</span>
-              <button type="button" class="bb-btn bb-btn--primary" disabled={selected.length < 2} onClick={() => go('compare', selected)}>
-                {selected.length < 2 ? t('compareBtn') : selected.length === 2 ? t('compareBoth') : t('compareN', { n: selected.length })}
+              <button type="button" class="bb-btn bb-btn--primary" disabled={selected.length < 2 || selected.length > 5} title={selected.length > 5 ? t('maxCompare') : undefined} onClick={() => go('compare', selected)}>
+                {selected.length > 5 ? t('compareMax') : selected.length < 2 ? t('compareBtn') : selected.length === 2 ? t('compareBoth') : t('compareN', { n: selected.length })}
+              </button>
+              {anyLive && (
+                <button type="button" class="bb-btn bb-btn--quiet bb-on-ink" data-bb-bulk="strike" onClick={bulkStrike}>
+                  <X aria-hidden="true" />
+                  {t('notInterested')}
+                </button>
+              )}
+              {anyStruck && (
+                <button type="button" class="bb-btn bb-btn--quiet bb-on-ink" data-bb-bulk="restore" onClick={bulkRestore}>
+                  <Undo2 aria-hidden="true" />
+                  {t('restore')}
+                </button>
+              )}
+              <button type="button" class="bb-btn bb-btn--quiet bb-on-ink" data-bb-bulk="remove" onClick={bulkRemove} title={t('removeFromBook')} aria-label={t('removeFromBook')}>
+                <Trash2 aria-hidden="true" />
               </button>
               <button type="button" class="bb-btn bb-btn--quiet bb-on-ink" onClick={() => setSelected([])}>
                 {t('clearSelection')}
@@ -300,6 +351,31 @@ function HomeRowImpl(props: RowProps) {
   const place = placeLine(f.localArea, f.city);
   const viewing = nextViewing(f.viewings);
   const tagCell = useRef<HTMLTableCellElement>(null);
+  const tagPop = useRef<HTMLDivElement>(null);
+  const [popPos, setPopPos] = useState<{ top: number; left: number }>();
+
+  // The picker floats over the page (fixed), so the table's own scroll box
+  // can't cut it off, and opens upwards when there's no room below.
+  useLayoutEffect(() => {
+    if (editing !== 'tags') return setPopPos(undefined);
+    const place = () => {
+      const btn = tagCell.current?.querySelector('.bb-cell-btn')?.getBoundingClientRect();
+      const pop = tagPop.current;
+      if (!btn || !pop) return;
+      const h = pop.offsetHeight;
+      const w = pop.offsetWidth;
+      const below = btn.bottom + 4;
+      const top = below + h > window.innerHeight - 8 && btn.top - h - 4 > 8 ? btn.top - h - 4 : below;
+      setPopPos({ top, left: Math.max(8, Math.min(btn.left, window.innerWidth - w - 8)) });
+    };
+    place();
+    window.addEventListener('scroll', place, true);
+    window.addEventListener('resize', place);
+    return () => {
+      window.removeEventListener('scroll', place, true);
+      window.removeEventListener('resize', place);
+    };
+  }, [editing, l.tags.length, settings.tags.length]);
 
   useEffect(() => {
     if (editing !== 'tags') return;
@@ -387,11 +463,29 @@ function HomeRowImpl(props: RowProps) {
         </td>
       )}
       <td ref={tagCell} class="bb-tags-col">
-        <button type="button" class="bb-cell-btn" onClick={() => setEditing(editing === 'tags' ? null : 'tags')} aria-expanded={editing === 'tags'}>
-          {l.tags.length ? <TagMarks ids={l.tags} tags={settings.tags} /> : <span class="bb-placeholder">{t('addTag')}</span>}
+        <button
+          type="button"
+          class="bb-cell-btn bb-tags-btn"
+          onClick={() => setEditing(editing === 'tags' ? null : 'tags')}
+          aria-expanded={editing === 'tags'}
+          title={l.tags.length ? t('moreTags') : row.group === 'current' ? t('notJudgedHint') : undefined}
+        >
+          {l.tags.length ? (
+            <>
+              <TagMarks ids={l.tags} tags={settings.tags} />
+              <span class="bb-tag-more">
+                <Plus aria-hidden="true" />
+                <span class="bb-sr">{t('moreTags')}</span>
+              </span>
+            </>
+          ) : row.group === 'current' ? (
+            <span class="bb-not-judged">{t('untagged')}</span>
+          ) : (
+            <span class="bb-placeholder">{t('addTag')}</span>
+          )}
         </button>
         {editing === 'tags' && (
-          <div class="bb-cell-pop">
+          <div ref={tagPop} class="bb-cell-pop" style={popPos ? { top: `${popPos.top}px`, left: `${popPos.left}px` } : { visibility: 'hidden' }}>
             <TagPicker
               tags={settings.tags}
               selected={l.tags}

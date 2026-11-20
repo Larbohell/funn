@@ -16,7 +16,7 @@ import { recordFacts, type ListingContext } from '../lib/store';
 let fetchQueue: Promise<void> = Promise.resolve();
 import type { Settings, TrackedListing } from '../lib/types';
 import * as act from '../ui/actions';
-import { NoteField, TagMarks, TagPicker, Toast, type ToastState } from '../ui/components';
+import { NoteField, SaveToggle, TagMarks, TagPicker, Toast, UnsaveConfirm, type ToastState } from '../ui/components';
 import { useListingsFor, useOpened } from '../ui/state';
 import { CardRelisted, useRelistedFor } from './Relisted';
 
@@ -30,7 +30,7 @@ export interface CardSlot {
   mount: HTMLElement;
 }
 
-type PopKind = 'tags' | 'note' | 'reason' | 'viewings';
+type PopKind = 'tags' | 'note' | 'reason' | 'viewings' | 'unsave';
 
 interface Pop {
   kind: PopKind;
@@ -92,6 +92,23 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
     setPop((p) => (p && p.kind === kind && p.slot.id === slot.id ? undefined : { kind, slot, anchor: el }));
   };
 
+  const unsave = async (slot: CardSlot) => {
+    setPop(undefined);
+    const copy = book.get(slot.id);
+    if (!copy) return;
+    await act.removeFromBook(slot.id);
+    setToast({ message: t('removedFromBook'), action: { label: t('undo'), run: () => act.putBack(copy) } });
+  };
+  const toggleSave = (slot: CardSlot, el: Element) => {
+    const l = book.get(slot.id);
+    if (!l) {
+      setPop(undefined);
+      return act.saveHome(slot.ctx);
+    }
+    if (act.unsaveLoss(l)) open('unsave', slot, el);
+    else unsave(slot);
+  };
+
   return (
     <>
       {props.slots.map((slot) =>
@@ -104,6 +121,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
             settings={props.settings}
             active={pop?.slot.id === slot.id ? pop.kind : undefined}
             onOpen={(kind, el) => open(kind, slot, el)}
+            onSave={(el) => toggleSave(slot, el)}
             onCalendar={(how, n) => setToast({ message: addedMessage(how, n) })}
             onStrike={async () => {
               setPop(undefined);
@@ -149,6 +167,9 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
                   onAdded={(how) => setToast({ message: addedMessage(how) })}
                 />
               )}
+              {pop.kind === 'unsave' && act.unsaveLoss(book.get(pop.slot.id)) && (
+                <UnsaveConfirm autoFocus loss={act.unsaveLoss(book.get(pop.slot.id))!} onConfirm={() => unsave(pop.slot)} onCancel={() => setPop(undefined)} />
+              )}
               {pop.kind === 'reason' && <ReasonForm slot={pop.slot} listing={book.get(pop.slot.id)} onDone={() => setPop(undefined)} />}
             </Popover>
           )}
@@ -177,6 +198,7 @@ function CardBar(props: {
   settings: Settings;
   active?: PopKind;
   onOpen: (kind: PopKind, el: Element) => void;
+  onSave: (el: Element) => void;
   onStrike: () => void;
   onCalendar: (how: Settings['calendarLink'], n?: number) => void;
 }) {
@@ -292,6 +314,7 @@ function CardBar(props: {
             {anyInCalendar ? <CalendarCheck /> : <CalendarPlus />}
           </button>
         )}
+        <SaveToggle icon saved={!!listing} onToggle={props.onSave} />
         <button
           type="button"
           class="bb-icon-btn"

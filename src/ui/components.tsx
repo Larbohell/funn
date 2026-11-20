@@ -1,4 +1,4 @@
-import { Plus, Check } from 'lucide-preact';
+import { Plus, Check, Bookmark, BookmarkCheck } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../lib/i18n';
@@ -21,6 +21,54 @@ export function newTagId(label: string): string {
     .replace(/^-|-$/g, '')
     .slice(0, 24);
   return `${slug || 'tag'}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+/**
+ * The save toggle: a bookmark, with the word beside it in the panel and on
+ * its own on search cards. Saving is instant; unsaving is the caller's call,
+ * since a home with tags or a note asks first (see UnsaveConfirm).
+ */
+export function SaveToggle(props: { saved: boolean; onToggle: (el: HTMLElement) => void; icon?: boolean }) {
+  const label = t(props.saved ? 'savedHome' : 'saveHome');
+  const hint = t(props.saved ? 'savedHomeHint' : 'saveHomeHint');
+  return (
+    <button
+      type="button"
+      class={props.icon ? 'bb-icon-btn bb-save-icon' : 'bb-save'}
+      aria-pressed={props.saved}
+      title={hint}
+      aria-label={props.icon ? label : undefined}
+      data-bb-save={props.saved ? 'saved' : 'unsaved'}
+      onClick={(e) => props.onToggle(e.currentTarget as HTMLElement)}
+    >
+      {props.saved ? <BookmarkCheck aria-hidden="true" /> : <Bookmark aria-hidden="true" />}
+      {!props.icon && <span>{label}</span>}
+    </button>
+  );
+}
+
+/** "Remove this home from your book? Your tags and note go with it." */
+export function UnsaveConfirm(props: { loss: 'both' | 'tags' | 'note'; onConfirm: () => void; onCancel: () => void; autoFocus?: boolean }) {
+  const keep = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (props.autoFocus) keep.current?.focus({ preventScroll: true });
+  }, []);
+  const lose = props.loss === 'both' ? 'unsaveLoseBoth' : props.loss === 'tags' ? 'unsaveLoseTags' : 'unsaveLoseNote';
+  return (
+    <div class="bb-unsave" role="group" aria-label={t('unsaveAsk')}>
+      <p>
+        <strong>{t('unsaveAsk')}</strong> {t(lose)}
+      </p>
+      <div class="bb-row">
+        <button type="button" class="bb-btn bb-btn--pen bb-btn--small" data-bb-unsave="confirm" onClick={props.onConfirm}>
+          {t('removeFromBook')}
+        </button>
+        <button ref={keep} type="button" class="bb-btn bb-btn--quiet bb-btn--small" onClick={props.onCancel}>
+          {t('unsaveKeep')}
+        </button>
+      </div>
+    </div>
+  );
 }
 
 /** A word run over with a highlighter. */
