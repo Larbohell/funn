@@ -181,7 +181,14 @@ async function bookViewer(where) {
   check(`${where}: picture opens the viewer`, await until(async () => (await D('.bb-g .bb-g-viewer').count()) === 1));
   const all = await until(async () => /\/ (\d+)/.exec(await D('.bb-g .bb-g-viewer-foot .bb-num').innerText())?.[1] > 5 && (await D('.bb-g .bb-g-viewer-foot .bb-num').innerText()), 6000);
   check(`${where}: the full photo list is read from Finn`, !!all, await D('.bb-g .bb-g-viewer-foot .bb-num').innerText().catch(() => ''));
-  const before = await D('.bb-g .bb-g-viewer-foot .bb-num').innerText();
+  // The list can still grow as Finn's page is read; step only once it has settled.
+  let before = await D('.bb-g .bb-g-viewer-foot .bb-num').innerText();
+  for (let i = 0; i < 20; i++) {
+    await dash.waitForTimeout(250);
+    const now = await D('.bb-g .bb-g-viewer-foot .bb-num').innerText();
+    if (now === before) break;
+    before = now;
+  }
   await dash.keyboard.press('ArrowRight');
   check(`${where}: arrow key steps`, await until(async () => (await D('.bb-g .bb-g-viewer-foot .bb-num').innerText()) !== before));
   await dash.keyboard.press('Escape');
