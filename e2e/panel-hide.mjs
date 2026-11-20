@@ -48,14 +48,6 @@ const scenarios = [
 ];
 for (const [name, prep] of scenarios) {
   await prep();
-  if (process.env.DEBUG) {
-    const btn = P('.bb-p-tools button[aria-label="Skjul panelet"]');
-    const b = await btn.boundingBox();
-    console.log('gallery open:', await ui.loc('.bb-g').count(), 'form open:', await P('.bb-strike-form').count(), 'box', JSON.stringify(b));
-    console.log('active:', await ui.loc('.bb-panel').evaluate((el) => { const r = el.getRootNode(); const a = r.activeElement; return a ? a.outerHTML.slice(0, 80) : 'none'; }));
-    console.log('at point:', await ui.loc('.bb-panel').evaluate((el, b) => { const r = el.getRootNode(); const e = r.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return e ? e.outerHTML.slice(0, 100) : 'none'; }, b));
-    console.log('scrollY', await page.evaluate(() => scrollY), 'html overflow', await page.evaluate(() => document.documentElement.style.overflow));
-  }
   await P('.bb-p-tools button[aria-label="Skjul panelet"]').click();
   await page.waitForTimeout(600);
   const hidden = (await ui.loc('.bb-panel').count()) === 0 && (await settings()).panelOpen === false;

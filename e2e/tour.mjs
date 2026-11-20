@@ -35,6 +35,21 @@ const ctx = await chromium.launchPersistentContext('', {
   colorScheme: scheme,
 });
 
+// PLACEHOLDERS=1 (store screenshots): Finn's and the agents' photos and logos
+// are not ours to publish, so draw neutral placeholders instead.
+if (process.env.PLACEHOLDERS) {
+  const tones = [['#c9b9a0', '#8a9a8c'], ['#b7c3c9', '#7d8b78'], ['#d6c6b0', '#a08a70'], ['#aebbb0', '#6f7f86']];
+  let n = 0;
+  await ctx.route(/finncdn\.no/, (route) => {
+    if (route.request().resourceType() !== 'image') return route.continue();
+    const [a, b] = tones[n++ % tones.length];
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice"><rect width="300" height="200" fill="${a}"/><rect y="120" width="300" height="80" fill="${b}"/><path d="M90 120V80l50-34 50 34v40z" fill="#f4efe6" opacity=".8"/><rect x="128" y="92" width="22" height="28" fill="${b}"/></svg>`,
+    });
+  });
+}
+
 const page = await ctx.newPage();
 const ui = await closedUI(page);
 page.on('pageerror', (e) => !/#418/.test(e.message) && console.log('pageerror:', e.message));
@@ -133,8 +148,10 @@ const over = ui.loc('.bb-card-cost--over');
 if (await over.count()) { await over.first().scrollIntoViewIfNeeded(); await page.mouse.wheel(0, -250); await shot('14-search-overbudget'); }
 const pick = ui.loc('[data-bb-cal="pick"]');
 if (await pick.count()) { await pick.first().scrollIntoViewIfNeeded(); await pick.first().click(); await page.waitForTimeout(400); await shot('15-search-calpick'); await page.keyboard.press('Escape'); }
-await bars.nth(5).scrollIntoViewIfNeeded();
-await bars.nth(5).loc('.bb-icon-btn--pen').click();
+// Narrow windows (store screenshots at 1280) may have fewer cards loaded.
+const strikeAt = Math.min(5, (await bars.count()) - 1);
+await bars.nth(strikeAt).scrollIntoViewIfNeeded();
+await bars.nth(strikeAt).loc('.bb-icon-btn--pen').click();
 await page.waitForTimeout(500);
 await ui.loc('.bb-card--struck').first().scrollIntoViewIfNeeded();
 await page.mouse.wheel(0, -300);

@@ -8,7 +8,7 @@ Everything needed to publish Boligbok on the Chrome Web Store and Firefox Add-on
 | Name, short description | `src/brand.ts`, `public/_locales/{en,nb}/messages.json` |
 | Long description | `listing.en.md`, `listing.nb.md` |
 | Icon | `public/icon/128.png` (from `assets/icon.svg`, `node e2e/icons.mjs`) |
-| Screenshots, 1280×800 | `screenshots/{en,nb}/` (from `node e2e/review.mjs` with `W=1280 H=800 SCALE=1`) |
+| Screenshots, 1280×800 | `screenshots/{en,nb}/`, numbered in upload order. Chrome takes 5 (1 to 5), AMO takes all 7. Made from `PLACEHOLDERS=1 node e2e/tour.mjs <nb|en> light` at 1440×900, scaled to 1280×800 (search cropped to the cards, without Finn's ads); Finn's photos and logos are replaced by neutral shapes |
 | Promo tiles | `promo/small-tile-*.png` (440×280), `promo/marquee-*.png` (1400×560), from `node e2e/store-tiles.mjs` |
 | Privacy policy | `../PRIVACY.md`; the stores need it at a public URL |
 
@@ -29,4 +29,4 @@ Everything needed to publish Boligbok on the Chrome Web Store and Firefox Add-on
 
 **AMO data collection:** declared in the manifest as `data_collection_permissions: { required: ['none'], optional: ['locationInfo'] }`. Firefox asks for `locationInfo` when the user turns on travel time in the book, and it is released when they turn it off.
 
-**Test notes for reviewers:** No account needed. Open https://www.finn.no/realestate/homes/search.html, open any listing: the panel appears on the right. Click the toolbar icon to open the book. The Map tab shows followed homes on Kartverket's map; travel time (Entur) is off until you press "Turn on travel time" there.
+**Test notes for reviewers:** No account needed. `web-ext lint` reports two `innerHTML` warnings in the bundles: both are Preact's own support for `dangerouslySetInnerHTML`, which Boligbok never uses (the sources zip shows no `innerHTML` or `dangerouslySetInnerHTML` in our code). Open https://www.finn.no/realestate/homes/search.html, open any listing: the panel appears on the right. Click the toolbar icon to open the book. The Map tab shows followed homes on Kartverket's map; travel time (Entur) is off until you press "Turn on travel time" there.

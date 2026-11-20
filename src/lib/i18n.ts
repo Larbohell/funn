@@ -227,6 +227,7 @@ const STRINGS = {
   ],
   planClash: ['Samtidig med {home}', 'Same time as {home}'],
   planTight: ['Bare {n} min til visningen i {home}', 'Only {n} min until the viewing at {home}'],
+  planBackToBack: ['Visningen i {home} starter når denne slutter', 'The viewing at {home} starts as this one ends'],
   planEndGuessed: ['Finn oppgir ikke når visningen slutter, så {app} regner med én time.', 'Finn doesn’t say when the viewing ends, so {app} assumes one hour.'],
   planInCalendar: ['Du har lagt den i kalenderen', 'You added it to your calendar'],
   planNoViewingOne: ['1 bolig i boken har ingen visning satt opp ennå.', '1 home in your book has no viewing scheduled yet.'],

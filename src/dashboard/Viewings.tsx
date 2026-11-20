@@ -143,7 +143,9 @@ function PlanRow({ it, settings, onToast }: { it: PlanItem; settings: Settings; 
         {it.tightWith && (
           <span class="bb-plan-note">
             <Clock aria-hidden="true" />
-            {t('planTight', { n: it.tightGapMin ?? 0, home: homeName(it.tightWith) })}
+            {it.tightGapMin
+              ? t('planTight', { n: it.tightGapMin, home: homeName(it.tightWith) })
+              : t('planBackToBack', { home: homeName(it.tightWith) })}
           </span>
         )}
       </div>
