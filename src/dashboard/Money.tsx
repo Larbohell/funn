@@ -67,6 +67,14 @@ export function Money({ book, settings }: { book: Map<string, TrackedListing>; s
             <Row label={t('rentExtras')} hint={t('extrasHintRent')} k="rentExtras" x={x}>
               <Editable label={t('rentExtras')} value={settings.rentExtrasMonthly} format={(n) => kr(n)} onSave={(n) => n != null && set({ rentExtrasMonthly: n })} />
             </Row>
+            <Row label={pick(['Budsjett i måneden', 'Monthly budget'])} hint={pick(['det meste du vil bruke på boligen', 'the most you want to spend on the home'])} k="budget" x={x}>
+              <Editable
+                label={pick(['Budsjett i måneden', 'Monthly budget'])}
+                value={settings.budgetMonthly}
+                format={(n) => (n ? kr(n) : pick(['Ikke satt', 'Not set']))}
+                onSave={(n) => set({ budgetMonthly: n ?? 0 })}
+              />
+            </Row>
             {!settings.together && (
               <Row label={t('income')} hint={t('incomeHint')} k="income" x={x}>
                 <Editable label={t('income')} value={settings.incomeMonthly} format={(n) => (n ? kr(n) : t('none'))} onSave={(n) => set({ incomeMonthly: n ?? 0 })} />

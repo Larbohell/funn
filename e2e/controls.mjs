@@ -287,6 +287,28 @@ const migrated = after?.offers?.offers?.find((o) => o.ratePct === 4.4);
 check('upgrade: old rate settings become the offer in use', migrated?.years === 20 && migrated.feeMonthly === 75 && migrated.bank === 'Mitt anslag' && after.offers.selected === migrated.id, JSON.stringify(after?.offers));
 check('upgrade: old rate settings are not kept', !('ratePct' in (after?.settings ?? {})));
 
+// Fit marks on search cards: over the borrowing limit, over the monthly budget,
+// nothing on homes that fit, and each mark can be turned off.
+await dash.bringToFront();
+await dash.goto(dash.url().replace(/#.*$/, '#money'));
+await dash.waitForTimeout(500);
+check('book: monthly budget field in Finances', (await dash.locator('.bb-set-row', { hasText: 'Budsjett i måneden' }).count()) === 1);
+const setS = (p) => sw.evaluate(async (p) => { const { settings } = await chrome.storage.local.get('settings'); await chrome.storage.local.set({ settings: { ...settings, ...p } }); }, p);
+await setS({ together: false, equity: 400000, grossIncomeYearly: 300000, otherDebt: 0, budgetMonthly: 0, markOverLimit: true, markOverBudget: true });
+await page.bringToFront();
+await go('https://www.finn.no/realestate/homes/search.html');
+const limitMarks = await until(async () => (await ui.loc('.bb-card-limit', { host: CARD }).count()) || undefined, 4000);
+check('card: homes over the borrowing limit get a pencil mark', limitMarks > 3, `${limitMarks} marked`);
+check('card: the mark says why', ((await ui.loc('.bb-card-limit', { host: CARD }).first().innerText().catch(() => '')) || '').includes('Over lånegrensen'));
+await setS({ equity: 50000000, grossIncomeYearly: 100000000, budgetMonthly: 1000 });
+const overBudget = await until(async () => (await ui.loc('.bb-card-cost--over', { host: CARD }).count()) || undefined, 4000);
+check('card: over budget turns the cost red with how much over', overBudget > 3 && /\+[\d\s\u00a0]+ over/.test(await ui.loc('.bb-card-cost--over', { host: CARD }).first().innerText()), `${overBudget} marked`);
+check('card: limit mark gone when it fits', (await ui.loc('.bb-card-limit', { host: CARD }).count()) === 0);
+await setS({ budgetMonthly: 10000000 });
+check('card: homes that fit get no mark', await until(async () => (await ui.loc('.bb-card-cost--over', { host: CARD }).count()) === 0, 4000));
+await setS({ budgetMonthly: 1000, markOverBudget: false });
+check('card: budget mark can be turned off', await until(async () => (await ui.loc('.bb-card-cost--over', { host: CARD }).count()) === 0, 4000));
+
 check('no page errors', errors.length === 0, errors.join(' | '));
 console.log(failed ? `${failed} FAILED` : 'all controls work');
 await ctx.close();

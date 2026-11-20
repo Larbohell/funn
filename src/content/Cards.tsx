@@ -3,7 +3,9 @@ import { createPortal } from 'preact/compat';
 import { finnTopInset } from './finnChrome';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { monthlyCost } from '../lib/cost';
-import { date, kr, weekdayTime } from '../lib/format';
+import { amount, date, kr, weekdayTime } from '../lib/format';
+import { pick } from '../lib/explain';
+import { fitMark } from '../lib/fit';
 import { isInCalendar, upcoming } from '../lib/viewings';
 import { addedMessage, CalendarAction } from '../ui/CalendarAction';
 import { t, tn } from '../lib/i18n';
@@ -17,6 +19,8 @@ import * as act from '../ui/actions';
 import { NoteField, TagMarks, TagPicker, Toast, type ToastState } from '../ui/components';
 import { useListingsFor } from '../ui/state';
 import { CardRelisted, useRelistedFor } from './Relisted';
+
+const roundUp = (n: number, step = 10) => Math.ceil(n / step) * step;
 
 export interface CardSlot {
   /** finnkode */
@@ -201,7 +205,10 @@ function CardBar(props: {
   }
 
   const facts = listing ? { ...listing.facts, ...slot.ctx.facts } : slot.ctx.facts;
-  const cost = settings.showCardCost ? monthlyCost(slot.ctx.kind, facts, listing?.overrides ?? {}, settings) : undefined;
+  const wantsMark = settings.markOverLimit || (settings.markOverBudget && settings.budgetMonthly > 0);
+  const cost = settings.showCardCost || wantsMark ? monthlyCost(slot.ctx.kind, facts, listing?.overrides ?? {}, settings) : undefined;
+  const mark = fitMark(cost, facts, settings);
+  const overBudget = mark?.kind === 'budget';
   const firstLine = listing?.note.trim().split('\n')[0];
   const viewings = upcoming(facts.viewings);
   const anyInCalendar = !!listing && viewings.some((v) => isInCalendar(listing, v));
@@ -211,10 +218,27 @@ function CardBar(props: {
       <div class="bb-card-info">
         {listing && listing.tags.length > 0 && <TagMarks ids={listing.tags} tags={settings.tags} />}
         {props.relisted && <CardRelisted previous={props.relisted} kind={slot.ctx.kind} facts={slot.ctx.facts} />}
-        {cost && !cost.incomplete && (
-          <span class="bb-card-cost" title={t('monthlyCost')}>
+        {cost && !cost.incomplete && (settings.showCardCost || overBudget) && (
+          <span
+            class={`bb-card-cost${overBudget ? ' bb-card-cost--over' : ''}`}
+            title={overBudget ? pick([`Over budsjettet ditt på ${kr(settings.budgetMonthly)} i måneden`, `Over your budget of ${kr(settings.budgetMonthly)} a month`]) : t('monthlyCost')}
+          >
             ≈ <span class="bb-num">{kr(cost.monthly, { round: 100 })}</span>
             <span class="bb-muted">{t('perMonth')}</span>
+            {overBudget && <span class="bb-card-over bb-num">{pick([`+${amount(roundUp(mark.over))} over`, `+${amount(roundUp(mark.over))} over`])}</span>}
+          </span>
+        )}
+        {mark && mark.kind !== 'budget' && (
+          <span
+            class="bb-card-limit"
+            title={
+              mark.kind === 'limit'
+                ? pick([`Totalprisen er ${kr(roundUp(mark.over, 10_000))} over det inntekten og egenkapitalen din trolig holder til`, `The total price is ${kr(roundUp(mark.over, 10_000))} above what your income and equity likely stretch to`])
+                : pick([`Du trenger trolig ${kr(roundUp(mark.over, 10_000))} mer i egenkapital`, `You likely need ${kr(roundUp(mark.over, 10_000))} more in equity`])
+            }
+          >
+            <X aria-hidden="true" />
+            {mark.kind === 'limit' ? pick(['Over lånegrensen', 'Over your borrowing limit']) : pick(['For lite egenkapital', 'Not enough equity'])}
           </span>
         )}
         {firstLine && (

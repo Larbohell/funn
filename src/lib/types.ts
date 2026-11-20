@@ -225,6 +225,12 @@ export interface Settings {
   rejectedInResults: 'collapse' | 'hide';
   /** Show the estimated monthly cost on search result cards. */
   showCardCost: boolean;
+  /** Most you want to pay a month for a home, all in. 0 = not set. */
+  budgetMonthly: number;
+  /** Mark search cards whose monthly cost is above the budget. */
+  markOverBudget: boolean;
+  /** Mark search cards whose totalpris is above the lending ceiling. */
+  markOverLimit: boolean;
   /** Re-check followed listings on Finn in the background. */
   autoCheck: boolean;
   /** Listing page panel open or tucked away. */

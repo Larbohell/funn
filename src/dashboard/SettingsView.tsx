@@ -1,6 +1,7 @@
 import { Download, Trash2, Upload } from 'lucide-preact';
 import { useRef, useState } from 'preact/hooks';
 import { BRAND } from '../brand';
+import { pick } from '../lib/explain';
 import { t } from '../lib/i18n';
 import { clearAll, exportAll, importAll, putListing, saveSettings } from '../lib/store';
 import type { Settings, TagColor, TrackedListing } from '../lib/types';
@@ -64,6 +65,23 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
           <input type="checkbox" checked={settings.showCardCost} onChange={(e) => set({ showCardCost: (e.target as HTMLInputElement).checked })} />
           {t('showCardCost')}
         </label>
+        <fieldset class="bb-choice">
+          <legend>{pick(['Merk boliger i søket', 'Mark homes in the search'])}</legend>
+          <label class="bb-check">
+            <input type="checkbox" checked={settings.markOverLimit} onChange={(e) => set({ markOverLimit: (e.target as HTMLInputElement).checked })} />
+            {pick(['som ligger over lånegrensen din', 'that are over your borrowing limit'])}
+          </label>
+          <label class="bb-check">
+            <input type="checkbox" checked={settings.markOverBudget} onChange={(e) => set({ markOverBudget: (e.target as HTMLInputElement).checked })} />
+            {pick(['som koster mer i måneden enn budsjettet ditt', 'that cost more a month than your budget'])}
+          </label>
+          <p class="bb-small bb-muted">
+            {pick([
+              'Inntekt, gjeld og budsjett fyller du inn under Økonomi. Boliger som passer, får ikke noe merke.',
+              'Fill in your income, debt and budget under Finances. Homes that fit get no mark.',
+            ])}
+          </p>
+        </fieldset>
       </div>
 
       <div class="bb-set-group">

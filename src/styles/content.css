@@ -389,6 +389,36 @@
   white-space: nowrap;
 }
 
+/* Over budget: the cost itself goes red, like a sum corrected in pen. */
+.bb-card-cost--over,
+.bb-card-cost--over .bb-muted {
+  color: var(--pen);
+}
+.bb-card-over {
+  margin-left: 6px;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-style: italic;
+}
+
+/* Over the borrowing limit: a pencil cross and a note in the margin. */
+.bb-card-limit {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--ink-3);
+  font-size: 12.5px;
+  font-style: italic;
+  white-space: nowrap;
+}
+.bb-card-limit svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.5;
+  color: var(--pen);
+  transform: rotate(-4deg);
+}
+
 .bb-card-note {
   font-style: italic;
   color: var(--ink-2);
