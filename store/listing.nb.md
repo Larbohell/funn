@@ -20,7 +20,7 @@ I SØKERESULTATENE
 Lagre boliger til senere, merk dem, skriv notat, velg dem bort eller legg visningen i kalenderen rett fra kortene. Kortene viser månedskostnaden og sier fra med ett lite merke når en bolig koster mer enn du kan kjøpe for, er over budsjettet ditt, har gått ned i pris siden du fulgte den, eller allerede er åpnet. Boliger du har valgt bort, legger seg som en tynn linje i senere søk, eller forsvinner helt om du vil, og du kan alltid angre.
 
 ØKONOMI, FORKLART PÅ VANLIG NORSK
-Svar på noen enkle spørsmål om egenkapital, inntekt og lån, steg for steg. Hvert ord som egenkapital, effektiv rente og fellesgjeld har en kort forklaring rett ved siden av. Boligbok regner ut omtrent hva bankene vil låne deg etter utlånsreglene, og hva du da kan kjøpe for. Kjøper eller leier dere sammen, legger dere inn tallene for begge og velger hvordan dere deler månedskostnaden.
+Svar på noen enkle spørsmål om egenkapital, budsjett og lån, steg for steg. Hvert ord som egenkapital, effektiv rente og fellesgjeld har en kort forklaring rett ved siden av. Skriv inn hva banken låner deg, så vet Boligbok hva du kan kjøpe for, og sammenligner lånetilbudene dine. Kjøper eller leier dere sammen, legger dere inn tallene for begge og velger hvordan dere deler månedskostnaden.
 
 LÅNETILBUD
 Legg inn tilbudene fra bankene og se effektiv rente og hva hvert lån koster over hele lånetiden. Lenken til Finansportalen, som drives av Forbrukerrådet, hjelper deg å finne flere.
@@ -43,4 +43,4 @@ Ingen konto, ingen server, ingen sporing. Alt lagres i nettleseren din. Bare hvi
 Tilgjengelig på norsk (bokmål) og engelsk. Boligbok er ikke tilknyttet FINN.no.
 
 **Nytt i 1.1.0**
-Visningsplan og «legg i kalenderen» overalt. Økonomi steg for steg, med forklaringer og hva du kan kjøpe for. Kjøpe eller leie sammen. Merker på søkekortene. Dine egne bilder, plantegninger i sammenligningen og tilstandsrapporten. Lenke til Finansportalen. Varsler om avdragsfri fellesgjeld og økte felleskostnader. Boliger som legges ut på nytt, beholder notatene dine. Kart og reisetid.
+Visningsplan og «legg i kalenderen» overalt. Økonomi steg for steg, med forklaringer. Kjøpe eller leie sammen. Merker på søkekortene. Dine egne bilder, plantegninger i sammenligningen og tilstandsrapporten. Lenke til Finansportalen. Varsler om avdragsfri fellesgjeld og økte felleskostnader. Boliger som legges ut på nytt, beholder notatene dine. Kart og reisetid.

@@ -7,7 +7,7 @@ import type { ListingFacts, Settings, TrackedListing } from '../src/lib/types';
 const s = (p: Partial<Settings> = {}): Settings => ({
   ...DEFAULT_SETTINGS,
   equity: 600_000,
-  grossIncomeYearly: 800_000,
+  canBorrow: 4_000_000,
   loan: { offerId: 'o1', bank: 'Test', ratePct: 5, years: 30, feeMonthly: 50 },
   ...p,
 });
@@ -17,13 +17,13 @@ describe('fit marks', () => {
   it('leaves homes that fit unmarked', () => {
     expect(mark({ askingPrice: 3_000_000, ownershipType: 'Selveier' }, s())).toBeUndefined();
   });
-  it('marks a home above the income ceiling', () => {
-    // 5 × 800 000 + 600 000 = 4.6 mill.
+  it('marks a home above what the bank lends plus equity', () => {
+    // 4 000 000 + 600 000 = 4.6 mill., and 5 mill. plus costs is above it.
     const m = mark({ askingPrice: 5_000_000, ownershipType: 'Selveier' }, s());
     expect(m?.kind).toBe('limit');
   });
   it('marks a home the equity cannot carry, with the equity missing', () => {
-    const m = mark({ askingPrice: 4_000_000, ownershipType: 'Selveier' }, s({ equity: 300_000, grossIncomeYearly: 2_000_000 }));
+    const m = mark({ askingPrice: 4_000_000, ownershipType: 'Selveier' }, s({ equity: 300_000, canBorrow: 10_000_000 }));
     expect(m?.kind).toBe('equity');
     expect((m as { over: number }).over).toBeGreaterThan(100_000);
   });
@@ -37,14 +37,19 @@ describe('fit marks', () => {
   });
   it('marks rentals over budget, never over the borrowing limit', () => {
     expect(mark({ rentMonthly: 20_000 }, s({ budgetMonthly: 15_000 }), 'rent')?.kind).toBe('budget');
-    expect(mark({ rentMonthly: 20_000 }, s({ grossIncomeYearly: 1 }), 'rent')).toBeUndefined();
+    expect(mark({ rentMonthly: 20_000 }, s({ canBorrow: 1 }), 'rent')).toBeUndefined();
   });
   it('can be turned off one by one', () => {
     expect(mark({ askingPrice: 5_000_000 }, s({ markOverLimit: false }))).toBeUndefined();
     expect(mark({ askingPrice: 3_000_000 }, s({ budgetMonthly: 10_000, markOverBudget: false }))).toBeUndefined();
   });
-  it('says nothing without an income', () => {
-    expect(mark({ askingPrice: 50_000_000 }, s({ grossIncomeYearly: 0 }))).toBeUndefined();
+  it('uses the example loan until the user types one', () => {
+    // 3 mill. example + 600 000 equity.
+    expect(mark({ askingPrice: 3_800_000, ownershipType: 'Selveier' }, s({ canBorrow: undefined }))?.kind).toBe('limit');
+    expect(mark({ askingPrice: 3_400_000, ownershipType: 'Selveier' }, s({ canBorrow: undefined }))).toBeUndefined();
+  });
+  it('counts shared debt toward the limit', () => {
+    expect(mark({ askingPrice: 3_000_000, sharedDebt: 1_700_000, ownershipType: 'Andel' }, s())?.kind).toBe('limit');
   });
 
   const followed = (p: Partial<TrackedListing>): TrackedListing => ({

@@ -605,7 +605,12 @@ const CardBar = memo(function CardBar(props: {
   const limitWhy = mark?.kind !== 'limit' && mark?.kind !== 'equity'
     ? ''
     : mark.kind === 'limit'
-      ? pick([`Totalprisen er ${kr(roundUp(mark.over, 10_000))} over det inntekten og egenkapitalen din trolig holder til`, `The total price is ${kr(roundUp(mark.over, 10_000))} above what your income and equity likely stretch to`])
+      ? settings.canBorrowSet
+        ? pick([`Totalprisen er ${kr(roundUp(mark.over, 10_000))} over det banken låner deg pluss egenkapitalen din`, `The total price is ${kr(roundUp(mark.over, 10_000))} above what the bank lends you plus your equity`])
+        : pick([
+            `Totalprisen er ${kr(roundUp(mark.over, 10_000))} over ${kr(settings.canBorrow ?? 0)} i lån pluss egenkapitalen din. Lånet er bare et eksempel: skriv inn hva banken låner deg under Økonomi.`,
+            `The total price is ${kr(roundUp(mark.over, 10_000))} above a ${kr(settings.canBorrow ?? 0)} loan plus your equity. That loan is only an example: enter what the bank lends you under Finances.`,
+          ])
       : pick([`Du trenger trolig ${kr(roundUp(mark.over, 10_000))} mer i egenkapital`, `You likely need ${kr(roundUp(mark.over, 10_000))} more in equity`]);
 
   return (

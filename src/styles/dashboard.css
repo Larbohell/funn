@@ -1538,65 +1538,6 @@ tr:hover .bb-row-acts,
   margin-top: 16px;
 }
 
-/* ---------- What can you afford ---------- */
-
-.bb-afford {
-  margin-top: 48px;
-  padding-top: 28px;
-  border-top: 1px solid var(--rule-strong);
-  max-width: 1040px;
-}
-
-.bb-afford > h2 {
-  font-size: 19px;
-  margin: 0 0 4px;
-}
-
-.bb-afford > .bb-muted {
-  max-width: 62ch;
-  margin-top: 0;
-}
-
-.bb-afford-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-  gap: 24px 56px;
-  align-items: start;
-}
-
-.bb-afford-answer {
-  font-size: 20px;
-  line-height: 1.35;
-  margin: 6px 0 14px;
-}
-
-.bb-afford-result .bb-ledger {
-  max-width: 420px;
-  margin-bottom: 12px;
-}
-
-.bb-afford-result .bb-small {
-  max-width: 60ch;
-  color: var(--ink-2);
-}
-
-.bb-afford-src {
-  max-width: 80ch;
-  margin-top: 18px;
-}
-
-.bb-afford-src a svg {
-  width: 12px;
-  height: 12px;
-  margin-left: 2px;
-  vertical-align: -1px;
-}
-
-.bb-afford-src a {
-  color: var(--ink-2);
-  text-underline-offset: 3px;
-}
-
 /* ---------- Who is buying ---------- */
 
 .bb-buyers {

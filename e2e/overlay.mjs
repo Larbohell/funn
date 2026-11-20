@@ -50,7 +50,7 @@ async function until(fn, ms = 4000) {
 
 await sw.evaluate(() =>
   chrome.storage.local.set({
-    settings: { equity: 1200000, grossIncomeYearly: 1500000, budgetMonthly: 40000, guideDone: true },
+    settings: { equity: 1200000, budgetMonthly: 40000, guideDone: true },
     offers: { amount: 0, offers: [{ bank: 'DNB', feeMonthly: 50, id: 'x1', ratePct: 5.2, setupFee: 0, years: 25 }], selected: 'x1' },
   }),
 );

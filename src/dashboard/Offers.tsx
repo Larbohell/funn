@@ -1,47 +1,26 @@
 import { Plus, Trash2 } from 'lucide-preact';
 import { useState } from 'preact/hooks';
-import { monthlyCost } from '../lib/cost';
 import { amount, kr, pct } from '../lib/format';
 import { t } from '../lib/i18n';
 import { annuityPayment, effectiveRate, totalCostOfCredit } from '../lib/loan';
 import { DEFAULT_YEARS } from '../lib/defaults';
-import { activeOffer, newOfferId } from '../lib/finance';
+import { activeOffer, canBorrow, newOfferId } from '../lib/finance';
 import { saveOffers } from '../lib/store';
-import type { LoanOffer, Settings, TrackedListing } from '../lib/types';
+import type { LoanOffer, Settings } from '../lib/types';
 import { Editable } from '../ui/components';
 import { ExplainNote, useExplain, WhatIs } from '../ui/Explain';
 import { pick, why, type ExplainKey } from '../lib/explain';
 import { ExternalLink } from 'lucide-preact';
 import { useOffers } from '../ui/state';
-import { groupOf } from './Homes';
 
-/** A sensible loan amount to compare with: the median loan among current homes for sale. */
-/** Used until the book has a home for sale with a price. */
-export const DEFAULT_LOAN = 3_000_000;
-
-export function suggestedLoan(book: Map<string, TrackedListing>, settings: Settings): number {
-  const loans = [...book.values()]
-    .filter((l) => l.kind === 'buy' && groupOf(l) === 'current')
-    .map((l) => monthlyCost('buy', l.facts, l.overrides, settings))
-    .filter((c) => c.kind === 'buy' && c.price > 0)
-    .map((c) => (c.kind === 'buy' ? c.loan : 0))
-    .sort((a, b) => a - b);
-  if (!loans.length) return DEFAULT_LOAN;
-  return Math.round(loans[Math.floor(loans.length / 2)] / 10_000) * 10_000;
-}
-
-function hasPricedHome(book: Map<string, TrackedListing>): boolean {
-  return [...book.values()].some((l) => l.kind === 'buy' && groupOf(l) === 'current' && (l.facts.askingPrice || l.overrides.price));
-}
-
-export function Offers(props: { book: Map<string, TrackedListing>; settings: Settings }) {
+export function Offers(props: { settings: Settings }) {
   const state = useOffers();
   const [draft, setDraft] = useState({ bank: '', rate: '', fee: '', setup: '', years: '' });
   const x = useExplain();
   if (!state) return null;
 
-  const suggested = suggestedLoan(props.book, props.settings);
-  const loan = state.amount || suggested;
+  // What the bank lends you; the offers are compared on this amount too.
+  const loan = canBorrow(state);
   const offers = state.offers;
 
   const rows = offers.map((o) => {
@@ -108,7 +87,7 @@ export function Offers(props: { book: Map<string, TrackedListing>; settings: Set
         <span class="bb-serif bb-big">
           <Editable label={t('loanAmount')} value={loan} source={state.amount ? 'you' : undefined} onSave={(n) => saveOffers({ ...state, amount: n ?? 0 })} />
         </span>{' '}
-        <span class="bb-small bb-muted">{state.amount ? t('sourceYou') : !hasPricedHome(props.book) ? t('amountExample') : t('amountFromBook')}</span>
+        <span class="bb-small bb-muted">{state.amount ? t('sourceYou') : t('amountExample')}</span>
       </p>
       <ExplainNote k="loanAmount" x={x} />
 

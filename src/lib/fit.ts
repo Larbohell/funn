@@ -1,16 +1,16 @@
 /**
  * Fit marks on search cards: one quiet note in the margin when a home is
- * beyond what you can borrow for, or costs more each month than your budget.
+ * beyond what the bank lends you plus your equity, or costs more each month than your budget.
  * Homes that fit get no mark at all.
  */
 import type { MonthlyCost } from './cost';
-import { affordability } from './lending';
+import { DEFAULT_BORROW } from './defaults';
 import type { ListingFacts, Settings, TrackedListing } from './types';
 
 export type FitMark =
-  /** Totalpris above what five times the income (minus other debt) plus equity reaches. */
+  /** Totalpris above what the bank lends you plus your equity. */
   | { kind: 'limit'; over: number }
-  /** The income would do, but there isn't 10 % plus purchase costs in equity. `over` is the equity missing. */
+  /** The loan would do, but there isn't 10 % plus purchase costs in equity. `over` is the equity missing. */
   | { kind: 'equity'; over: number }
   /** The monthly cost is above the monthly budget. */
   | { kind: 'budget'; over: number }
@@ -26,7 +26,7 @@ export interface FitContext {
   openedAt?: number;
 }
 
-type FitSettings = Pick<Settings, 'equity' | 'grossIncomeYearly' | 'otherDebt' | 'budgetMonthly' | 'markOverLimit' | 'markOverBudget' | 'markPriceDrop' | 'markSeen' | 'household' | 'loan'>;
+type FitSettings = Pick<Settings, 'equity' | 'budgetMonthly' | 'markOverLimit' | 'markOverBudget' | 'markPriceDrop' | 'markSeen' | 'household' | 'loan' | 'canBorrow'>;
 
 /**
  * How much the price fell since you followed the home: the first recorded
@@ -60,12 +60,11 @@ export function limitMark(cost: MonthlyCost | undefined, facts: ListingFacts, s:
   if (!cost) return undefined;
   const hh = s.household ?? s;
   if (s.markOverLimit && cost.kind === 'buy' && cost.price > 0) {
-    const a = affordability({ equity: hh.equity, grossIncomeYearly: hh.grossIncomeYearly, otherDebt: hh.otherDebt });
-    if (a) {
-      const total = cost.price + cost.salesCosts + (facts.sharedDebt ?? 0);
-      if (total > a.byIncome) return { kind: 'limit', over: total - a.byIncome };
-      if (cost.equityShortfall > 0) return { kind: 'equity', over: cost.equityShortfall };
-    }
+    // Finn's totalpris (price, purchase costs and shared debt) against the loan plus equity.
+    const reach = (s.canBorrow ?? DEFAULT_BORROW) + hh.equity;
+    const total = cost.price + cost.salesCosts + (facts.sharedDebt ?? 0);
+    if (total > reach) return { kind: 'limit', over: total - reach };
+    if (cost.equityShortfall > 0) return { kind: 'equity', over: cost.equityShortfall };
   }
   if (s.markOverBudget && s.budgetMonthly > 0 && !cost.incomplete && cost.monthly > s.budgetMonthly) {
     return { kind: 'budget', over: cost.monthly - s.budgetMonthly };
