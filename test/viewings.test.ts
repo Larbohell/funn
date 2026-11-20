@@ -169,6 +169,7 @@ describe('relative days and countdowns', () => {
     const { relativeDay } = await import('../src/lib/viewings');
     // 23:30 UTC on the 20th is already the 21st in Oslo.
     expect(relativeDay('2026-11-21', at('2026-11-20T23:30:00Z'))).toEqual({ unit: 'today' });
+    expect(relativeDay('2026-11-20', at('2026-11-20T23:30:00Z'))).toEqual({ unit: 'yesterday' });
   });
   it('counts down to a viewing today only', async () => {
     const { countdown } = await import('../src/lib/viewings');
@@ -178,5 +179,8 @@ describe('relative days and countdowns', () => {
     expect(countdown(now - 10 * 60_000, now + 20 * 60_000, now)).toEqual({ unit: 'now' });
     expect(countdown(now + 24 * h, now + 25 * h, now)).toBeUndefined();
     expect(countdown(now - 2 * h, now - h, now)).toBeUndefined();
+    // Began 23:30 last night, still on at 00:10.
+    const late = at('2026-11-20T23:10:00Z');
+    expect(countdown(at('2026-11-20T22:30:00Z'), at('2026-11-20T23:30:00Z'), late)).toEqual({ unit: 'now' });
   });
 });

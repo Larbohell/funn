@@ -1368,6 +1368,10 @@ tr:hover .bb-row-acts,
 }
 
 .bb-plan-date {
+  /* Stays in view when a narrow window scrolls the table sideways. */
+  position: sticky;
+  left: 10px;
+  max-width: calc(100vw - 48px);
   display: flex;
   align-items: baseline;
   justify-content: space-between;
