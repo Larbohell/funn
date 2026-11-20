@@ -64,6 +64,9 @@ const collator = new Intl.Collator('nb');
 /** Rows rendered at first; more are added as the user scrolls near the end. */
 const ROW_BATCH = 60;
 
+/** The viewing view shows every viewing Finn lists, however far ahead. */
+const PLAN_DAYS = 400;
+
 const SORTERS: Record<SortKey, (a: Row, b: Row) => number> = {
   added: (a, b) => a.l.addedAt - b.l.addedAt,
   address: (a, b) => collator.compare(a.l.facts.address ?? a.l.facts.title ?? '', b.l.facts.address ?? b.l.facts.title ?? ''),
@@ -107,8 +110,7 @@ export function Homes(props: {
   // sold homes always show as a list.
   const byViewing = props.mode === 'viewings' && group === 'current';
   const now = useNow(byViewing);
-  const plan = useMemo(() => (byViewing ? viewingPlan(props.book.values(), now).flatMap((d) => d.items) : []), [byViewing, props.book, now]);
-  const viewingCount = useMemo(() => (props.mode === 'viewings' ? 0 : viewingPlan(props.book.values()).reduce((n, d) => n + d.items.filter((it) => it.listing.kind === kind).length, 0)), [props.book, kind, props.mode]);
+  const viewingCount = useMemo(() => (props.mode === 'viewings' ? 0 : viewingPlan(props.book.values(), Date.now(), PLAN_DAYS).reduce((n, d) => n + d.items.filter((it) => it.listing.kind === kind).length, 0)), [props.book, kind, props.mode]);
 
   const q = query.trim().toLowerCase();
   // Travel time (opt-in). Asked for the homes on screen; sorting uses what is known.
@@ -137,8 +139,10 @@ export function Homes(props: {
   );
   // Viewing view: one row per viewing (a home with two shows twice), for the
   // homes the tabs, tag filter and search let through, in time order.
+  // Built from those homes only, so a clash or tight gap never names a home
+  // that isn't on screen (a rental on the buying tab, a home the search hides).
   const rowById = useMemo(() => new Map(rows.map((r) => [r.l.id, r])), [rows]);
-  const planItems = useMemo(() => plan.filter((it) => rowById.has(it.listing.id)), [plan, rowById]);
+  const planItems = useMemo(() => (byViewing ? viewingPlan(rows.map((r) => r.l), now, PLAN_DAYS).flatMap((d) => d.items) : []), [byViewing, rows, now]);
   const withoutViewing = byViewing ? rows.filter((r) => !planItems.some((it) => it.listing.id === r.l.id)).length : 0;
 
 
@@ -299,7 +303,7 @@ export function Homes(props: {
       {rows.length === 0 ? (
         <p class="bb-none">{t('noMatches')}</p>
       ) : byViewing && planItems.length === 0 ? (
-        <PlanEmpty />
+        <PlanEmpty filtered={!!q || tagFilter !== null} />
       ) : (
         <div class="bb-table-wrap">
           <table class="bb-table">
@@ -718,5 +722,7 @@ function Empty({ kind }: { kind: ListingKind }) {
 }
 
 function travelSig(t: TravelCell | undefined): string {
-  return t ? t.map((x) => `${x.place.id}:${x.place.label}:${x.min}`).join('|') : '';
+  // Travel off and "no position, so no route" must differ, or a row that
+  // first rendered without the column never gets its cell.
+  return t ? `on|${t.map((x) => `${x.place.id}:${x.place.label}:${x.min}`).join('|')}` : 'off';
 }

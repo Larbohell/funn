@@ -29,6 +29,7 @@ export function absoluteDay(day: string): string {
 /** "I dag", "I morgen", "Om tre dager", "Om to uker". */
 export function relativeDayLabel(day: string, now: number): string {
   const r = relativeDay(day, now);
+  if (r.unit === 'yesterday') return t('relYesterday');
   if (r.unit === 'today') return t('relToday');
   if (r.unit === 'tomorrow') return t('relTomorrow');
   return r.unit === 'days' ? t('relDays', { n: r.n }) : t('relWeeks', { n: r.n });
@@ -183,7 +184,8 @@ export function PlanNotes({ it }: { it: PlanItem }) {
   );
 }
 
-export function PlanEmpty() {
+export function PlanEmpty({ filtered }: { filtered?: boolean }) {
+  if (filtered) return <p class="bb-none">{t('planNoneFiltered')}</p>;
   return (
     <div class="bb-empty bb-plan-empty">
       <h3 class="bb-serif">{t('planEmptyTitle')}</h3>
@@ -198,10 +200,10 @@ export const noViewingLine = (n: number) => tn('planNoViewingOne', 'planNoViewin
 export function ViewingWhen({ start, now = Date.now() }: { start: string; now?: number }) {
   const ms = new Date(start).getTime();
   const r = relativeDay(osloDay(ms), now);
-  if (r.unit === 'today' || r.unit === 'tomorrow')
+  if (r.unit === 'yesterday' || r.unit === 'today' || r.unit === 'tomorrow')
     return (
       <span>
-        <strong class="bb-when-rel">{t(r.unit === 'today' ? 'relToday' : 'relTomorrow')}</strong> {clock(ms)}
+        <strong class="bb-when-rel">{t(r.unit === 'yesterday' ? 'relYesterday' : r.unit === 'today' ? 'relToday' : 'relTomorrow')}</strong> {clock(ms)}
       </span>
     );
   return (
