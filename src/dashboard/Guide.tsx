@@ -4,6 +4,7 @@ import { DEFAULT_YEARS } from '../lib/defaults';
 import { explain, pick } from '../lib/explain';
 import { newOfferId } from '../lib/finance';
 import { amount, parseInput } from '../lib/format';
+import { NumberInput } from '../ui/NumberInput';
 import { getOffers, saveOffers, saveSettings } from '../lib/store';
 import { countWord } from '../lib/i18n';
 import type { OffersState, Settings } from '../lib/types';
@@ -101,7 +102,7 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
           >
             <div class="bb-guide-fields">
               <Input label={pick(['Bank', 'Bank'])} value={bank} set={setBank} placeholder={L.estimate} wide text />
-              <Input label={pick(['Rente, %', 'Rate, %'])} value={rate} set={setRate} placeholder="5,0" />
+              <Input label={pick(['Rente, %', 'Rate, %'])} value={rate} set={setRate} placeholder="5,0" decimals={2} />
               <Input label={pick(['År å betale ned', 'Years to repay'])} value={years} set={setYears} placeholder={String(DEFAULT_YEARS)} />
             </div>
           </Q>
@@ -144,17 +145,15 @@ function Q(props: { q: string; note: string; children: preact.ComponentChildren 
   );
 }
 
-function Input(props: { label: string; value: string; set: (v: string) => void; placeholder?: string; wide?: boolean; text?: boolean }) {
+function Input(props: { label: string; value: string; set: (v: string) => void; placeholder?: string; wide?: boolean; text?: boolean; decimals?: number }) {
   return (
     <label class={`bb-field${props.wide ? ' bb-field--wide' : ''}`}>
       <span>{props.label}</span>
-      <input
-        class="bb-line-input"
-        value={props.value}
-        placeholder={props.placeholder}
-        inputMode={props.text ? undefined : 'decimal'}
-        onInput={(e) => props.set((e.target as HTMLInputElement).value)}
-      />
+      {props.text ? (
+        <input class="bb-line-input" value={props.value} placeholder={props.placeholder} onInput={(e) => props.set((e.target as HTMLInputElement).value)} />
+      ) : (
+        <NumberInput class="bb-line-input" value={props.value} placeholder={props.placeholder} decimals={props.decimals} onText={props.set} />
+      )}
     </label>
   );
 }

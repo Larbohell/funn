@@ -1,4 +1,5 @@
 import { getLocale } from './i18n';
+import { numStyle, parseTyped } from './numberInput';
 
 export const tag = () => (getLocale() === 'nb' ? 'nb-NO' : 'en-GB');
 
@@ -66,10 +67,7 @@ export function weekdayTime(iso: string): string {
 
 /** Parses what a person types into a money/number field: "4 990 000", "4,5", "4.5". */
 export function parseInput(s: string): number | undefined {
-  const t = s.replace(/[\s  ]/g, '').replace(/kr|nok|%/gi, '').replace(',', '.');
-  if (!t) return undefined;
-  const n = Number(t);
-  return Number.isFinite(n) ? n : undefined;
+  return parseTyped(s, numStyle(6));
 }
 
 /** Finn sometimes ships neighbourhoods in capitals ("EVJE/SANDVIKA"). */
