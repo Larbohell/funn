@@ -12,7 +12,7 @@ function headline(n: CostNote): string {
     case 'interestOnly':
       if (n.endDate) return t('ioUntil', { when: date(n.endDate) });
       if (n.endYear) return t('ioUntil', { when: String(n.endYear) });
-      if (n.years) return t('ioYears', { n: n.years });
+      if (n.years) return n.years === 1 ? t('ioYearsOne') : t('ioYears', { n: n.years });
       return t('ioPlain');
     case 'costRise':
       if (n.debt) return t('debtRise');

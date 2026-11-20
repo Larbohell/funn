@@ -419,7 +419,7 @@
   outline: none;
 }
 
-/* Focus keeps the ruled lines muted (Lars liked them that way). The page
+/* Focus keeps the ruled lines muted (they read as paper). The page
    takes a faint wash instead, and the caret is in the accent ink, so
    keyboard users still see where they are. */
 .bb-note:focus {

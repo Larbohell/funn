@@ -28,7 +28,7 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
       // A real backup is a few hundred kB; refuse anything absurd before parsing it.
       if (f.size > 20 * 1024 * 1024) throw new Error('too large');
       const n = await importAll(JSON.parse(await f.text()));
-      setMsg(t('importDone', { n }));
+      setMsg(n === 0 ? t('importDoneNone') : n === 1 ? t('importDoneOne') : t('importDone', { n }));
     } catch {
       setMsg(t('importFailed'));
     }
@@ -133,7 +133,7 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
                 <span class="bb-mark" data-color={tag.color}>
                   {tagLabel(tag)}
                 </span>
-                <span class="bb-muted bb-small">{t('usedOn', { n: used })}</span>
+                <span class="bb-muted bb-small">{used === 0 ? t('usedOnNone') : used === 1 ? t('usedOnOne') : t('usedOn', { n: used })}</span>
                 <span class="bb-swatches">
                   {TAG_COLORS.map((c: TagColor) => (
                     <button
@@ -153,7 +153,7 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
                     class="bb-icon-btn"
                     aria-label={t('deleteTag')}
                     title={t('deleteTag')}
-                    onClick={() => (used === 0 || confirm(t('deleteTagConfirm', { tag: tagLabel(tag), n: used }))) && deleteTag(tag.id)}
+                    onClick={() => (used === 0 || confirm(used === 1 ? t('deleteTagConfirmOne', { tag: tagLabel(tag) }) : t('deleteTagConfirm', { tag: tagLabel(tag), n: used }))) && deleteTag(tag.id)}
                   >
                     <Trash2 />
                   </button>

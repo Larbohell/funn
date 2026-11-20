@@ -49,6 +49,7 @@ const STRINGS = {
   tagColor: ['Farge', 'Colour'],
   deleteTag: ['Slett merkelapp', 'Delete tag'],
   deleteTagConfirm: ['Slette «{tag}»? Den fjernes fra {nw} boliger.', 'Delete “{tag}”? It will be removed from {nw} homes.'],
+  deleteTagConfirmOne: ['Slette «{tag}»? Den fjernes fra én bolig.', 'Delete “{tag}”? It will be removed from one home.'],
 
   // Notes
   note: ['Notat', 'Note'],
@@ -77,8 +78,8 @@ const STRINGS = {
   reasonCondition: ['Standard', 'Condition'],
   strikeIt: ['Velg bort boligen', 'Rule it out'],
   restore: ['Ta tilbake', 'Bring back'],
-  hiddenCount: ['{nw} du har valgt bort, på denne siden', '{nw} you ruled out on this page'],
-  hiddenCountOne: ['Én du har valgt bort, på denne siden', 'One you ruled out on this page'],
+  hiddenCount: ['Du har valgt bort {nw} boliger på denne siden', 'You ruled out {nw} homes on this page'],
+  hiddenCountOne: ['Du har valgt bort én bolig på denne siden', 'You ruled out one home on this page'],
   showStruck: ['Vis', 'Show'],
   hideStruck: ['Skjul', 'Hide'],
 
@@ -321,6 +322,8 @@ const STRINGS = {
   colAdded: ['Lagt til', 'Added'],
   selectToCompare: ['Velg 2–5 boliger for å sammenligne', 'Pick 2–5 homes to compare'],
   compareN: ['Sammenlign {nw}', 'Compare {nw}'],
+  compareBoth: ['Sammenlign begge', 'Compare both'],
+  compareBtn: ['Sammenlign', 'Compare'],
   clearSelection: ['Fjern valg', 'Clear selection'],
   maxCompare: ['Du kan sammenligne opptil 5', 'You can compare up to 5'],
   compareEmpty: [
@@ -387,6 +390,8 @@ const STRINGS = {
   exportData: ['Last ned sikkerhetskopi', 'Download backup'],
   importData: ['Hent fra sikkerhetskopi', 'Restore from backup'],
   importDone: ['Hentet {nw} boliger.', 'Restored {nw} homes.'],
+  importDoneOne: ['Hentet én bolig.', 'Restored one home.'],
+  importDoneNone: ['Filen hadde ingen boliger å hente.', 'The file had no homes to restore.'],
   importFailed: ['Filen kunne ikke leses.', 'The file could not be read.'],
   clearData: ['Slett alt', 'Delete everything'],
   clearConfirm: ['Slette alle boliger, notater og innstillinger? Dette kan ikke angres.', 'Delete all homes, notes and settings? This cannot be undone.'],
@@ -444,6 +449,8 @@ const STRINGS = {
     'Cost over the loan is all interest and fees for a loan of {amount}. The effective rate includes the fees.',
   ],
   usedOn: ['på {nw} boliger', 'on {nw} homes'],
+  usedOnOne: ['på én bolig', 'on one home'],
+  usedOnNone: ['ikke brukt ennå', 'not used yet'],
   tagsHint: ['Nye merkelapper lager du der du merker en bolig.', 'Create new tags where you tag a home.'],
   needsAccess: [
     '{app} trenger lov til å lese finn.no for å vise notatene og månedskostnaden på boligsidene.',
@@ -558,6 +565,7 @@ const STRINGS = {
   costAhead: ['Felleskostnader fremover', 'Shared costs ahead'],
   ioUntil: ['Avdragsfri fellesgjeld til {when}', 'Interest-only shared debt until {when}'],
   ioYears: ['Avdragsfri fellesgjeld i {nw} år', 'Interest-only shared debt for {nw} years'],
+  ioYearsOne: ['Avdragsfri fellesgjeld i ett år', 'Interest-only shared debt for one year'],
   ioPlain: ['Avdragsfri fellesgjeld', 'Interest-only shared debt'],
   ioExplain: [
     'Boligselskapet betaler bare renter på fellesgjelden i denne perioden. Når avdragene starter, øker felleskostnadene dine.',

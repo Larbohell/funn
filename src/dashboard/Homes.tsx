@@ -251,7 +251,7 @@ export function Homes(props: {
             <>
               <span>{selected.length === 1 ? t('pickOneMore') : t('selectedN', { n: selected.length })}</span>
               <button type="button" class="bb-btn bb-btn--primary" disabled={selected.length < 2} onClick={() => go('compare', selected)}>
-                {t('compareN', { n: selected.length })}
+                {selected.length < 2 ? t('compareBtn') : selected.length === 2 ? t('compareBoth') : t('compareN', { n: selected.length })}
               </button>
               <button type="button" class="bb-btn bb-btn--quiet bb-on-ink" onClick={() => setSelected([])}>
                 {t('clearSelection')}
