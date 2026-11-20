@@ -4,16 +4,18 @@
  *
  * Legal and courtesy line (see project notes): the listing's own page is read
  * only when the user asks for this home (a click, or Space on the focused
- * card), one page at a time, the same request as opening the listing. Nothing
- * is fetched ahead on hover or in the background, and photos are shown from
- * Finn's own image server, never stored.
+ * card), one page at a time, the same request as opening the listing. While
+ * the panel stays open, the homes right before and after are read too (at most
+ * two, cancelled when the user moves on or closes), so J and K are instant.
+ * Nothing is fetched on hover, while the panel is closed or in the background,
+ * and photos are shown from Finn's own image server, never stored.
  */
 import { useEffect, useLayoutEffect, useMemo, useState } from 'preact/hooks';
 import { fetchListingPage } from '../lib/finn/fetch';
 import type { ListingPage } from '../lib/finn/parse-listing';
 import { markOpened, recordFacts } from '../lib/store';
 import type { Photo, Settings, TrackedListing } from '../lib/types';
-import { safeImageUrl } from '../lib/sanitize';
+import { finnImage, safeImageUrl } from '../lib/sanitize';
 import type { CardSlot } from './Cards';
 import { finnTopInset, watchTopInset } from './finnChrome';
 import { Panel } from './Panel';
@@ -29,7 +31,7 @@ export const PEEK_WIDTH = 480;
 /** Show "getting the rest" only when it takes a while, so moving between homes does not flicker. */
 const SLOW_MS = 700;
 
-export function Peek(props: { slot: CardSlot; settings: Settings; listing: TrackedListing | undefined | null; onClose: () => void }) {
+export function Peek(props: { slot: CardSlot; around: CardSlot[]; settings: Settings; listing: TrackedListing | undefined | null; onClose: () => void }) {
   const { slot } = props;
   const [page, setPage] = useState<ListingPage | null | undefined>(() => pages.get(slot.id));
   const [slow, setSlow] = useState(false);
@@ -41,7 +43,16 @@ export function Peek(props: { slot: CardSlot; settings: Settings; listing: Track
     setPage(known);
     setSlow(false);
     if (props.settings.markSeen) markOpened(slot.id);
-    if (known !== undefined) return;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    if (known) recordFacts(slot.id, known.facts, true);
+    const ahead = () => timers.push(setTimeout(() => alive && readAhead(props.around, () => alive), SETTLE_MS));
+    if (known !== undefined) {
+      ahead();
+      return () => {
+        alive = false;
+        timers.forEach(clearTimeout);
+      };
+    }
     const slowTimer = setTimeout(() => alive && setSlow(true), SLOW_MS);
     const timer = setTimeout(() => {
       queue = queue.then(async () => {
@@ -51,13 +62,25 @@ export function Peek(props: { slot: CardSlot; settings: Settings; listing: Track
         if (got) recordFacts(slot.id, got.facts, true);
         if (alive) setPage(got);
       });
+      queue.then(() => alive && ahead());
     }, SETTLE_MS);
     return () => {
       alive = false;
       clearTimeout(timer);
       clearTimeout(slowTimer);
+      timers.forEach(clearTimeout);
     };
   }, [slot.id]);
+
+  // The next and previous homes' first photo, from the cards Finn already
+  // shows, so the photo is there the moment you press J or K.
+  useEffect(() => {
+    for (const s of props.around) {
+      const first = cardImages(s.article)[0];
+      const src = first && finnImage(first.uri, 960);
+      if (src) new Image().src = src;
+    }
+  }, [props.around.map((s) => s.id).join()]);
 
   // Mark the card that is open, so it is easy to find in the list.
   useEffect(() => {
@@ -78,6 +101,23 @@ export function Peek(props: { slot: CardSlot; settings: Settings; listing: Track
       peek={{ onClose: props.onClose, style: place, loading: page === undefined && slow, failed: page === null, listing: props.listing }}
     />
   );
+}
+
+/**
+ * While the quick look is open, read the pages of the homes right before and
+ * after this one (at most two, one at a time), so J and K show them at once.
+ * Stops as soon as the user moves on or closes the quick look.
+ */
+function readAhead(around: CardSlot[], alive: () => boolean) {
+  for (const s of around) {
+    if (pages.has(s.id)) continue;
+    queue = queue.then(async () => {
+      if (!alive() || pages.has(s.id)) return;
+      const got = await fetchListingPage(s.ctx.url, s.id, s.ctx.kind);
+      // A miss is not remembered, so landing on the home tries again.
+      if (got) pages.set(s.id, got);
+    });
+  }
 }
 
 function cardImages(article: HTMLElement): Photo[] {

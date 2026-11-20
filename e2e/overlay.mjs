@@ -93,31 +93,47 @@ const photo = await until(() => ui.loc('.bb-peek-photo img', { host: OVER }).cou
 check('quick look shows the listing photos', !!photo);
 const bodyW = await ui.loc('.bb-p-body', { host: OVER }).evaluate((el) => [el.scrollWidth, el.clientWidth]);
 check('quick look has no sideways scroll', bodyW[0] <= bodyW[1], String(bodyW));
-check('exactly one listing page read, on request', listingReads.length === 1, String(listingReads.length));
+const code = (u) => (u.match(/finnkode=(\d+)/) || u.match(/\/(\d+)(?:[?#]|$)/) || [])[1];
+const readCodes = () => listingReads.map(code);
+check('the listing page is read on request', readCodes()[0] === ids[2], readCodes().join(' '));
+await page.waitForTimeout(1500);
+check('then only the home before and after are read ahead', listingReads.length <= 3 && readCodes().slice(1).every((c) => c === ids[1] || c === ids[3]), readCodes().join(' '));
 const text = await panel.innerText();
 check('quick look shows a monthly cost', /kr/.test(text) && /i måneden|mnd/.test(text), text.slice(0, 80));
 await page.screenshot({ path: `${out}/quick-look.png` });
 
 // J follows with the panel, without closing and reopening it
 await panel.evaluate((el) => (el.dataset.e2eMark = '1'));
+const readsBeforeJ = listingReads.length;
+const nextPhoto = await page.locator(`article:has(a[id="${ids[3]}"]) img`).first().getAttribute('src').catch(() => null);
+const photoKey = (u) => (u || '').replace(/^.*\/dynamic\/[a-z0-9]+\//i, '');
 await page.keyboard.press('j');
-await page.waitForTimeout(700);
+await page.waitForTimeout(150);
+const shownNow = await ui.loc('.bb-peek-photo img', { host: OVER }).evaluate((el) => [el.getAttribute('src'), el.complete && el.naturalWidth > 0]);
+check('J shows the next home\'s photo at once, already loaded', photoKey(shownNow[0]) === photoKey(nextPhoto) && shownNow[1], `${photoKey(shownNow[0])} vs ${photoKey(nextPhoto)}`);
+const nextText = await panel.innerText();
+check('J shows the next home\'s full details at once (read ahead)', /Slik er det regnet/.test(nextText) && !/Henter resten/.test(nextText));
+await page.waitForTimeout(550);
 const peekId = await page.locator('article[data-bb-peek] a.sf-search-ad-link').first().getAttribute('id').catch(() => null);
-check('J moves the quick look to the next home', !!peekId && peekId !== ids[2], `${peekId} vs ${ids[2]}`);
+check('J moves the quick look to the next home', peekId === ids[3], `${peekId} vs ${ids[3]}`);
 check('the panel stays open while moving (no close and reopen)', (await panel.evaluate((el) => el.dataset.e2eMark)) === '1');
-check('the panel shows photos at once while the next home loads', (await ui.loc('.bb-peek-photo img', { host: OVER }).count()) > 0);
-await until(() => listingReads.length >= 2, 5000);
-check('the next home is read only once you land on it', listingReads.length === 2, String(listingReads.length));
-// Holding J does not read every page it passes
-for (let i = 0; i < 4; i++) await page.keyboard.press('j');
 await page.waitForTimeout(1500);
-check('fast J presses read only where you stop', listingReads.length === 3, String(listingReads.length));
-
+const afterJ = readCodes().slice(readsBeforeJ);
+check('landing on a home read ahead does not read it again; only the new neighbour is read', afterJ.length <= 1 && afterJ.every((c) => c === ids[4]), afterJ.join(' '));
+// Holding J does not read every page it passes
+const readsBeforeRun = listingReads.length;
+for (let i = 0; i < 4; i++) await page.keyboard.press('j');
+await page.waitForTimeout(2500);
+const run = readCodes().slice(readsBeforeRun);
+check('fast J presses read only where you stop and its neighbours', run.length <= 3 && run.every((c) => [ids[6], ids[7], ids[8]].includes(c)), `${run.join(' ')} / ${ids.slice(5, 9).join(' ')}`);
 await page.keyboard.press('Escape');
 await page.waitForTimeout(400);
 check('Esc closes the quick look', (await panel.count()) === 0);
 const after = await listBox();
 check('closing moves nothing either', after.left === before.left && after.width === before.width);
+const readsAtClose = listingReads.length;
+await page.waitForTimeout(1500);
+check('nothing is read while the quick look is closed', listingReads.length === readsAtClose);
 
 // ---- Keyboard ----
 await page.keyboard.press('j');

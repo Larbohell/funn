@@ -17,7 +17,7 @@ import { CostLedger } from '../ui/CostLedger';
 import { FinnPhoto, GalleryDialog, type GalleryTab, type PhotoActions } from '../ui/Gallery';
 import type { Gallery } from '../lib/finn/media';
 import { finnPhotoClicks } from './photoClicks';
-import { safeLinkUrl } from '../lib/sanitize';
+import { finnImage, safeLinkUrl } from '../lib/sanitize';
 import type { ConditionFacts } from '../lib/types';
 import { splitMonthly } from '../lib/finance';
 import { meLabel, partnerLabel } from '../ui/names';
@@ -575,11 +575,25 @@ function PeekPhotos({ photos, onOpen }: { photos: Gallery['photos']; onOpen: (ur
   const [i, setI] = useState(0);
   useEffect(() => setI(0), [photos]);
   const p = photos[Math.min(i, photos.length - 1)];
+  // Keep the photo on screen until the next one is ready, so moving between
+  // homes or photos never flashes an empty frame.
+  const [shown, setShown] = useState(p);
+  useEffect(() => {
+    if (p.uri === shown.uri) return;
+    let alive = true;
+    const img = new Image();
+    img.src = finnImage(p.uri, 960) ?? '';
+    const swap = () => alive && setShown(p);
+    img.decode().then(swap, swap);
+    return () => {
+      alive = false;
+    };
+  }, [p.uri]);
   const step = (by: number) => setI((x) => (x + by + photos.length) % photos.length);
   return (
     <div class="bb-peek-photo">
       <button type="button" class="bb-peek-photo-open" aria-label={t('seeAllPhotos', { n: photos.length })} onClick={() => onOpen(p.uri)}>
-        <FinnPhoto photo={p} width={960} eager class="bb-peek-img" />
+        <FinnPhoto key={shown.uri} photo={shown} width={960} eager class="bb-peek-img" />
       </button>
       {photos.length > 1 && (
         <>

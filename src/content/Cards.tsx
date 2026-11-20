@@ -142,7 +142,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
   /** Moves the keys to the next (+1) or previous (-1) home that is not ruled out. */
   const move = (by: 1 | -1) => {
     const { props: p, book: b, peekId: pk, focusId: f } = keyState.current;
-    const list = p.slots.filter((s) => !b?.get(s.id)?.rejected && s.article.isConnected && s.article.offsetParent !== null);
+    const list = browsable(p.slots, b);
     if (!list.length) return;
     const from = f ?? pk;
     let i = from ? list.findIndex((s) => s.id === from) : -1;
@@ -207,6 +207,14 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
   if (!book) return null;
   const struckHere = props.slots.filter((s) => book.get(s.id)?.rejected).length;
   const peekSlot = peekId ? props.slots.find((s) => s.id === peekId) : undefined;
+  // The homes just before and after, so their first photo (and, while the
+  // quick look is open, their page) is ready when you press J or K.
+  const peekAround = (() => {
+    if (!peekSlot) return [];
+    const list = browsable(props.slots, book);
+    const i = list.findIndex((x) => x.id === peekSlot.id);
+    return i < 0 ? [] : [list[i + 1], list[i - 1]].filter((x): x is CardSlot => !!x);
+  })();
 
   const open = (kind: PopKind, slot: CardSlot, el: Element) => {
     setPop((p) => (p && p.kind === kind && p.slot.id === slot.id ? undefined : { kind, slot, anchor: el }));
@@ -304,7 +312,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
             </button>
           )}
           {peekSlot && (
-            <Peek key="peek" slot={peekSlot} settings={props.settings} listing={all ? all.get(peekSlot.id) : null} onClose={() => setPeekId(undefined)} />
+            <Peek key="peek" slot={peekSlot} around={peekAround} settings={props.settings} listing={all ? all.get(peekSlot.id) : null} onClose={() => setPeekId(undefined)} />
           )}
           {props.settings.keyboardSkim && (
             <SkimKeys
@@ -728,4 +736,9 @@ function Popover(props: { pop: Pop; onClose: () => void; children: preact.Compon
       {props.children}
     </div>
   );
+}
+
+/** Cards that J and K step through: on the page, shown, and not ruled out. */
+function browsable(slots: CardSlot[], book: Map<string, TrackedListing> | undefined): CardSlot[] {
+  return slots.filter((s) => !book?.get(s.id)?.rejected && s.article.isConnected && s.article.offsetParent !== null);
 }
