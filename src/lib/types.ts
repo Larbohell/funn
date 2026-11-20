@@ -244,10 +244,6 @@ export interface Settings {
   markPriceDrop: boolean;
   /** Remember which listings you opened, and mark them as seen on search cards. */
   markSeen: boolean;
-  /** Fewest bedrooms you want. 0 = not set. Checked on search cards. */
-  wantBedrooms: number;
-  /** Smallest home you want, m². 0 = not set. Checked on search cards. */
-  wantArea: number;
   /** Move through search results with J/K and act with single keys. */
   keyboardSkim: boolean;
   /** The key card on search pages is open (true) or folded to a small tab. */

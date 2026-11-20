@@ -43,13 +43,12 @@ try {
   await driver.switchTo().newWindow('tab'); book = await driver.getWindowHandle();
   await driver.get(D); await sleep(800);
   await exec(() => browser.storage.local.set({
-    settings: { equity: 1200000, grossIncomeYearly: 1500000, budgetMonthly: 40000, wantBedrooms: 2, wantArea: 50, guideDone: true },
+    settings: { equity: 1200000, grossIncomeYearly: 1500000, budgetMonthly: 40000, guideDone: true },
     offers: { amount: 0, offers: [{ bank: 'DNB', feeMonthly: 50, id: 'x1', ratePct: 5.2, setupFee: 0, years: 25 }], selected: 'x1' },
   }));
   await driver.switchTo().window(main);
   await driver.get('https://www.finn.no/realestate/homes/search.html?location=0.20061'); await sleep(4500); await dismiss(); await sleep(2500);
 
-  check('fit line on cards', (await ours('.bb-card-fit li', '[data-boligbok="card"]')).length > 3);
 
   // Quick look, opened with a real click, at the top of the page (Finn's banner ad is there).
   await driver.executeScript('scrollTo(0, 0)'); await sleep(600);

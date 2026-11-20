@@ -21,8 +21,6 @@ export const DEFAULT_SETTINGS: Settings = {
   markOverLimit: true,
   markPriceDrop: true,
   markSeen: true,
-  wantBedrooms: 0,
-  wantArea: 0,
   keyboardSkim: true,
   keysCardOpen: true,
   autoCheck: false,

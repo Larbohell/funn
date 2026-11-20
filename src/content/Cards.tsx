@@ -746,22 +746,6 @@ function BudgetScale({ monthly, budget }: { monthly: number; budget: number }) {
 
 function FitLine({ note: n }: { note: FitNote }) {
   switch (n.kind) {
-    case 'bedrooms':
-      return (
-        <li class={n.ok ? 'bb-fit-ok' : 'bb-fit-miss'}>
-          {n.ok ? <Check aria-hidden="true" /> : <ArrowUpToLine aria-hidden="true" class="bb-fit-down" />}
-          {n.ok
-            ? t('fitBedroomsOk', { n: n.want })
-            : t(n.have === 0 ? 'fitBedroomsMissNone' : n.have === 1 ? 'fitBedroomsMissOne' : 'fitBedroomsMiss', { n: n.have, want: countWord(n.want) })}
-        </li>
-      );
-    case 'area':
-      return (
-        <li class={n.ok ? 'bb-fit-ok' : 'bb-fit-miss'}>
-          {n.ok ? <Check aria-hidden="true" /> : <ArrowUpToLine aria-hidden="true" class="bb-fit-down" />}
-          {n.ok ? t('fitAreaOk', { want: sqm(n.want) }) : t('fitAreaMiss', { have: sqm(n.have), want: sqm(n.want) })}
-        </li>
-      );
     case 'clash': {
       const address = n.with.facts.address || n.with.facts.title || n.with.id;
       return (

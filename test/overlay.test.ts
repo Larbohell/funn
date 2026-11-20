@@ -11,18 +11,8 @@ const home = (id: string, p: Partial<TrackedListing> = {}): TrackedListing =>
   ({ id, kind: 'buy', url: `https://www.finn.no/${id}`, facts: { address: `Gate ${id}, Oslo` }, tags: [], note: '', changes: [], addedAt: now, ...p }) as TrackedListing;
 
 describe('fit notes', () => {
-  it('says nothing when no must-haves are set and nothing is known', () => {
+  it('says nothing about bedrooms or size (Finn\'s own filters cover those)', () => {
     expect(fitNotes({ bedrooms: 1, area: 30 }, s())).toEqual([]);
-  });
-  it('checks bedrooms and size against what you want, misses first', () => {
-    const n = fitNotes({ bedrooms: 3, area: 40 }, s({ wantBedrooms: 2, wantArea: 50 }));
-    expect(n.map((x) => [x.kind, (x as { ok?: boolean }).ok])).toEqual([
-      ['area', false],
-      ['bedrooms', true],
-    ]);
-  });
-  it('skips a must-have the card does not say', () => {
-    expect(fitNotes({ area: 60 }, s({ wantBedrooms: 2 }))).toEqual([]);
   });
   it('adds seen and clash notes', () => {
     const other = home('2');

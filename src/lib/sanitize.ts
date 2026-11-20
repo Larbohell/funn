@@ -413,8 +413,6 @@ export function sanitizeSettings(raw: unknown): Settings {
     markOverLimit: bool(s.markOverLimit, d.markOverLimit),
     markPriceDrop: bool(s.markPriceDrop, d.markPriceDrop),
     markSeen: bool(s.markSeen, d.markSeen),
-    wantBedrooms: num(s.wantBedrooms, 0, 20) ?? d.wantBedrooms,
-    wantArea: num(s.wantArea, 0, 2000) ?? d.wantArea,
     keyboardSkim: bool(s.keyboardSkim, d.keyboardSkim),
     keysCardOpen: bool(s.keysCardOpen, d.keysCardOpen),
     autoCheck: bool(s.autoCheck, d.autoCheck),

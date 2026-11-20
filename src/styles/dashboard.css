@@ -1713,32 +1713,6 @@ tr:hover .bb-row-acts,
   flex-basis: 100%;
 }
 
-/* Wishes: what the user is looking for in a home (checked on search cards). */
-.bb-wishes {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-  gap: 36px 56px;
-  max-width: 1040px;
-  margin-top: 8px;
-}
-.bb-wishes .bb-set-group > p.bb-small {
-  margin-top: 12px;
-}
-.bb-wish-links {
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-  color: var(--ink-2);
-}
-.bb-wish-links li {
-  padding: 8px 0;
-  border-bottom: 1px solid var(--rule);
-}
-.bb-wish-links a {
-  color: var(--ink);
-  font-weight: 550;
-}
-
 /* A figure with a note behind it: a faint dotted line under the number. */
 .bb-tip-dotted {
   text-decoration: underline dotted var(--rule-strong);
