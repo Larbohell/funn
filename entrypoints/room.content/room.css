@@ -17,6 +17,16 @@
     padding-right: 360px !important;
   }
 
+  /* Finn's cookie dialog (and other modals) pin <body> with position: fixed,
+     which sizes it to the whole window and ignores the room above: the page
+     jumped right, under the panel, and back again when the dialog closed.
+     Capped to the window less the panel, it keeps its place. In normal flow
+     the cap matches the room, so it changes nothing. */
+  html:not([data-bb-panel]) > body,
+  html[data-bb-panel='open'] > body {
+    max-width: calc(100vw - 360px) !important;
+  }
+
   html:not([data-bb-panel])::after,
   html[data-bb-panel='open']::after {
     content: '';

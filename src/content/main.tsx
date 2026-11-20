@@ -110,6 +110,7 @@ function pageStyle(): HTMLStyleElement {
        which does the same from the first paint of a full page load). */
     @media (min-width: 1100px) {
       html[data-bb-panel="open"] { padding-right: 360px !important; }
+      html[data-bb-panel="open"] > body { max-width: calc(100vw - 360px) !important; }
       html[data-bb-panel="open"]::after {
         content: ''; position: fixed; top: 50px; right: 0; bottom: 0; width: 360px;
         background: #fbf8f2; border-left: 1px solid #cbc1ad; box-shadow: -10px 0 30px rgba(40, 32, 20, 0.06); pointer-events: none;

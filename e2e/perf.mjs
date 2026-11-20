@@ -12,7 +12,7 @@ const ext = resolve(process.env.EXT ?? '.output/chrome-mv3');
 const ONLY = process.env.ONLY;
 const ALL_PAGES = {
   search: 'https://www.finn.no/realestate/homes/search.html',
-  listing: 'https://www.finn.no/realestate/homes/ad.html?finnkode=481331672',
+  listing: `https://www.finn.no/realestate/homes/ad.html?finnkode=${process.env.LISTING ?? '472791642'}`,
   front: 'https://www.finn.no/',
   realestate: 'https://www.finn.no/realestate/',
 };
