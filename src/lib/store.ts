@@ -38,7 +38,7 @@ export async function getSettings(): Promise<Settings> {
 
 export async function saveSettings(patch: Partial<Settings>): Promise<Settings> {
   // `loan` is derived from the offers on every read; never store it.
-  const { loan: _derived, ...next } = { ...(await getSettings()), ...patch };
+  const { loan: _derived, household: _totals, ...next } = { ...(await getSettings()), ...patch };
   await area().set({ settings: next });
   return next;
 }

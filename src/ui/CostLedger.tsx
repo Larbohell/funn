@@ -6,6 +6,8 @@ import { t, type StringKey } from '../lib/i18n';
 import type { CostOverrides, ListingFacts, ListingKind, Settings } from '../lib/types';
 import { openDashboard } from './actions';
 import { Editable } from './components';
+import { splitMonthly } from '../lib/finance';
+import { meLabel, partnerLabel } from './names';
 import { ExplainNote, useExplain, WhatIs, type Explainer } from './Explain';
 import { why, type ExplainKey } from '../lib/explain';
 
@@ -33,6 +35,17 @@ function Line(props: { label: string; hint?: ComponentChildren; k?: ExplainKey; 
 }
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+
+/** "Du 9 840 · Kari 7 210" under the total, when buying together. */
+function SplitLine({ settings, monthly }: { settings: Settings; monthly: number }) {
+  const parts = splitMonthly(settings, monthly, { me: meLabel(), partner: partnerLabel() });
+  if (!parts) return null;
+  return (
+    <div class="bb-l-after">
+      <span>{parts.map((p) => `${p.name} ${kr(p.amount, { round: 10 })}`).join(' · ')}</span>
+    </div>
+  );
+}
 
 function Sub({ children }: { children: ComponentChildren }) {
   return <span class="bb-l-sub">{children}</span>;
@@ -123,6 +136,7 @@ function BuyLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'bu
           <span class="bb-num">{c.incomplete ? '–' : kr(c.monthlyAfterTax, { round: 10 })}</span>
         </div>
         <ExplainNote k="afterTax" x={x} class="bb-l-explain" />
+        {!c.incomplete && <SplitLine settings={props.settings} monthly={c.monthly} />}
         {c.incomeShare != null && !c.incomplete && (
           <div class="bb-l-after">
             <span>{t('incomeShare', { pct: pct(c.incomeShare * 100, 0) })}</span>
@@ -169,6 +183,7 @@ function RentLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'r
           <span class="bb-l-total-label">{t('monthlyShort')}</span>
           <span class="bb-l-total-value">{c.incomplete ? '–' : kr(c.monthly, { round: 10 })}</span>
         </div>
+        {!c.incomplete && <SplitLine settings={props.settings} monthly={c.monthly} />}
         {c.incomeShare != null && !c.incomplete && (
           <div class="bb-l-after">
             <span>{t('incomeShare', { pct: pct(c.incomeShare * 100, 0) })}</span>

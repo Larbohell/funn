@@ -1382,3 +1382,75 @@ tr:hover .bb-row-acts,
   color: var(--ink-2);
   text-underline-offset: 3px;
 }
+
+/* ---------- Who is buying ---------- */
+
+.bb-buyers {
+  max-width: 1040px;
+  margin: 8px 0 36px;
+}
+
+.bb-buyers > h2 {
+  font-size: 19px;
+  margin: 0 0 6px;
+}
+
+.bb-choice--inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+}
+
+.bb-people {
+  max-width: 720px;
+  margin-top: 12px;
+}
+
+.bb-people tbody th {
+  border-bottom: 1px solid var(--rule);
+  font-weight: 400;
+  color: var(--ink-2);
+  text-align: left;
+}
+
+.bb-people tbody th small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+.bb-people-sum {
+  color: var(--ink-2);
+}
+
+.bb-name-input {
+  width: 130px;
+  text-align: right;
+  font-family: var(--serif);
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.bb-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 48px;
+  align-items: flex-start;
+  margin-top: 18px;
+}
+
+.bb-split-own {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.bb-split-own input[type='range'] {
+  width: 240px;
+  accent-color: var(--ink);
+}
+
+.bb-buyers > .bb-explain {
+  max-width: 70ch;
+}

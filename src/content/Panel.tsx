@@ -18,6 +18,8 @@ import { FinnPhoto, GalleryDialog, type GalleryTab, type PhotoActions } from '..
 import type { Gallery } from '../lib/finn/media';
 import { safeLinkUrl } from '../lib/sanitize';
 import type { ConditionFacts } from '../lib/types';
+import { splitMonthly } from '../lib/finance';
+import { meLabel, partnerLabel } from '../ui/names';
 import { useListing } from '../ui/state';
 import { useTravel } from '../ui/travel';
 import { TravelLines } from '../ui/TravelLines';
@@ -82,6 +84,7 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
   const trend = listing ? priceTrend(listing) : undefined;
   const place = placeLine(facts.localArea, facts.city);
   const needsOffer = cost.kind === 'buy' && cost.missing === 'offer';
+  const split = cost.incomplete ? undefined : splitMonthly(settings, cost.monthly, { me: meLabel(), partner: partnerLabel() });
   const ledgerOpen = settings.ledgerOpen || (cost.incomplete && !needsOffer);
 
   const photoActions: PhotoActions = {
@@ -179,6 +182,11 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
                   .filter(Boolean)
                   .join(' · ')}
               </p>
+              {split && (
+                <p class="bb-sum-split bb-num">
+                  {split.map((p) => `${p.name} ${kr(p.amount, { round: 10 })}`).join(' · ')}
+                </p>
+              )}
               {cost.kind === 'buy' && cost.equityShortfall > 0 && (
                 <p class="bb-callout bb-callout--warn">
                   <TriangleAlert aria-hidden="true" />

@@ -9,6 +9,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { pick } from '../lib/explain';
 import { useOffers } from '../ui/state';
 import { Afford } from './Afford';
+import { Buyers } from './Buyers';
 import { Guide } from './Guide';
 import { Offers } from './Offers';
 
@@ -40,13 +41,18 @@ export function Money({ book, settings }: { book: Map<string, TrackedListing>; s
           </button>
         </p>
       )}
+      <Buyers settings={settings} />
       <div class="bb-money-grid">
         <div class="bb-set-group">
           <h2 class="bb-serif">{t('financing')}</h2>
           <p class="bb-muted">{t('financingHint')}</p>
           <dl class="bb-set-list">
-            <Row label={t('equity')} k="equity" x={x} why={why.equity(settings.loan?.ratePct, settings.loan?.years)}>
-              <Editable label={t('equity')} value={settings.equity} format={(n) => kr(n)} onSave={(n) => n != null && set({ equity: n })} />
+            <Row label={settings.together ? pick(['Egenkapital, sammen', 'Equity, together']) : t('equity')} k="equity" x={x} why={why.equity(settings.loan?.ratePct, settings.loan?.years)}>
+              {settings.together ? (
+                kr(settings.household?.equity ?? settings.equity)
+              ) : (
+                <Editable label={t('equity')} value={settings.equity} format={(n) => kr(n)} onSave={(n) => n != null && set({ equity: n })} />
+              )}
             </Row>
           </dl>
         </div>
@@ -61,9 +67,11 @@ export function Money({ book, settings }: { book: Map<string, TrackedListing>; s
             <Row label={t('rentExtras')} hint={t('extrasHintRent')} k="rentExtras" x={x}>
               <Editable label={t('rentExtras')} value={settings.rentExtrasMonthly} format={(n) => kr(n)} onSave={(n) => n != null && set({ rentExtrasMonthly: n })} />
             </Row>
-            <Row label={t('income')} hint={t('incomeHint')} k="income" x={x}>
-              <Editable label={t('income')} value={settings.incomeMonthly} format={(n) => (n ? kr(n) : t('none'))} onSave={(n) => set({ incomeMonthly: n ?? 0 })} />
-            </Row>
+            {!settings.together && (
+              <Row label={t('income')} hint={t('incomeHint')} k="income" x={x}>
+                <Editable label={t('income')} value={settings.incomeMonthly} format={(n) => (n ? kr(n) : t('none'))} onSave={(n) => set({ incomeMonthly: n ?? 0 })} />
+              </Row>
+            )}
           </dl>
         </div>
       </div>

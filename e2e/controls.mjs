@@ -215,6 +215,17 @@ await dash.waitForTimeout(300);
 check('book: afford answer appears from income', (await dash.locator('.bb-afford-answer').innerText().catch(() => '')).includes('totalpris opptil'), await dash.locator('.bb-afford-answer').innerText().catch(() => 'none'));
 check('book: afford links to Finn with a total price limit', /price_collective_to=\d+/.test((await dash.locator('.bb-afford a[href*="finn.no"]').getAttribute('href').catch(() => '')) ?? ''));
 check('book: afford cites the rules', (await dash.locator('.bb-afford a[href*="lovdata.no"]').count()) === 1);
+// Buying together: switch it on and give the other buyer some equity.
+await dash.locator('input[name="together"]').nth(1).check();
+await dash.waitForTimeout(300);
+await dash.locator('.bb-people tbody tr').first().locator('button.bb-editable').nth(1).click();
+await dash.waitForTimeout(200);
+await dash.keyboard.press('Control+A');
+await dash.keyboard.type('300000');
+await dash.keyboard.press('Enter');
+await dash.waitForTimeout(300);
+check('book: buying together stores the other buyer', await until(async () => { const st = (await store()).settings; return st?.together === true && st.partner?.equity === 300000; }));
+check('book: together, equity shows the sum', (await dash.locator('.bb-people tbody tr').first().locator('.bb-people-sum').innerText()).replace(/\s/g, '') === String(500000 + 300000));
 check('book: no standalone rate field', (await dash.locator('.bb-set-list', { hasText: 'Nedbetaling' }).count()) === 0);
 const addOffer = async (bank, rate, years = '') => {
   const f = dash.locator('.bb-offer-form input');
@@ -231,6 +242,7 @@ check('book: lone offer shows as in use', (await dash.locator('.bb-offer-table .
 await page.bringToFront();
 check('panel: cost shows once there is an offer', await until(async () => (await P('.bb-sum-amount').count()) === 1, 3000));
 check('panel: ledger names the offer', await until(async () => (await P('.bb-ledger').innerText()).includes('Anslag · 4,90'), 3000));
+check('panel: together, the monthly cost is split per person', await until(async () => /Du .*· Den andre/.test(await P('.bb-sum-split').innerText().catch(() => '')), 3000));
 await P('.bb-ledger .bb-whatis').first().click();
 check('panel: "Hva er dette?" opens a note in the ledger', await until(async () => (await P('.bb-ledger .bb-explain').count()) === 1));
 await dash.bringToFront();

@@ -21,6 +21,11 @@ export const DEFAULT_SETTINGS: Settings = {
   calendarLink: 'ics',
   tags: DEFAULT_TAGS,
   guideDone: false,
+  together: false,
+  myName: '',
+  partner: { name: '', equity: 0, grossIncomeYearly: 0, otherDebt: 0, incomeMonthly: 0 },
+  ownershipPct: 50,
+  payBy: 'ownership',
 };
 
 /** Repayment period for a new offer when the user leaves it blank. */

@@ -236,11 +236,41 @@ export interface Settings {
   tags: TagDef[];
   /** The walk-through in Finances was finished or skipped. */
   guideDone: boolean;
+  /** Buying with someone else. The fields above are then the first person's. */
+  together: boolean;
+  /** The first person's name, when buying together. Empty = "Du". */
+  myName: string;
+  /** The other buyer. Only used when `together`. */
+  partner: Buyer;
+  /** The first person's ownership share, in percent. */
+  ownershipPct: number;
+  /** How the two split the monthly cost. */
+  payBy: 'ownership' | 'income' | 'equal';
+  /**
+   * Household totals (both buyers when together). Filled in when read, with
+   * `loan`; never stored. Costs and the lending ceiling use these.
+   */
+  household?: Household;
   /**
    * The loan the costs use: the selected offer's terms. Filled in when read
    * (see ui/state.ts useSettings and lib/finance.ts), never stored.
    */
   loan?: LoanTerms;
+}
+
+export interface Buyer {
+  name: string;
+  equity: number;
+  grossIncomeYearly: number;
+  otherDebt: number;
+  incomeMonthly: number;
+}
+
+export interface Household {
+  equity: number;
+  grossIncomeYearly: number;
+  otherDebt: number;
+  incomeMonthly: number;
 }
 
 /** Rate, term and fee of the offer the monthly costs use. */

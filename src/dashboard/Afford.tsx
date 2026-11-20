@@ -21,10 +21,11 @@ const end = (s: string) => (s.endsWith('.') ? s : `${s}.`);
  */
 export function Afford({ settings }: { settings: Settings }) {
   const x = useExplain();
+  const hh = settings.household ?? settings;
   const a = affordability({
-    equity: settings.equity,
-    grossIncomeYearly: settings.grossIncomeYearly,
-    otherDebt: settings.otherDebt,
+    equity: hh.equity,
+    grossIncomeYearly: hh.grossIncomeYearly,
+    otherDebt: hh.otherDebt,
     ratePct: settings.loan?.ratePct,
     years: settings.loan?.years,
   });
@@ -45,6 +46,14 @@ export function Afford({ settings }: { settings: Settings }) {
         ])}
       </p>
       <div class="bb-afford-grid">
+        {settings.together ? (
+          <p class="bb-explain">
+            {pick([
+              'Når dere kjøper sammen, teller begge inntektene og all gjelden dere har. Tallene fyller dere inn under «Hvem kjøper?» øverst.',
+              'When you buy together, both incomes and all your debt count. Fill them in under “Who is buying?” at the top.',
+            ])}
+          </p>
+        ) : (
         <dl class="bb-set-list">
           <div class="bb-set-row">
             <dt>
@@ -79,6 +88,7 @@ export function Afford({ settings }: { settings: Settings }) {
             <ExplainNote k="otherDebt" x={x} />
           </div>
         </dl>
+        )}
 
         {!a ? (
           <p class="bb-afford-empty bb-explain">
@@ -102,9 +112,9 @@ export function Afford({ settings }: { settings: Settings }) {
             </p>
             <div class="bb-ledger">
               <Row label={pick(['Fem ganger inntekten', 'Five times your income'])} value={amount(a.debtCap)} />
-              {settings.otherDebt > 0 && <Row label={pick(['Gjeld du har fra før', 'Debt you already have'])} value={`−${amount(settings.otherDebt)}`} />}
+              {hh.otherDebt > 0 && <Row label={pick(['Gjeld du har fra før', 'Debt you already have'])} value={`−${amount(hh.otherDebt)}`} />}
               <Row label={pick(['Du kan låne opptil', 'You can borrow up to'])} value={amount(a.loanCap)} strong />
-              <Row label={pick(['Egenkapital', 'Equity'])} value={`+${amount(settings.equity)}`} />
+              <Row label={pick(['Egenkapital', 'Equity'])} value={`+${amount(hh.equity)}`} />
               <Row label={pick(['Inntekten holder til', 'Your income stretches to'])} value={amount(Math.floor(a.byIncome / 10_000) * 10_000)} />
               <Row
                 label={pick(['Egenkapitalen holder til', 'Your equity stretches to'])}

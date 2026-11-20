@@ -11,6 +11,7 @@ import { listingUrl } from './finn/url';
 import { MAX_CHANGES } from './tracking';
 import {
   TRACKED_FIELDS,
+  type Buyer,
   type ChangeEvent,
   type ConditionFacts,
   type CostOverrides,
@@ -366,6 +367,18 @@ function tagDefs(v: unknown): TagDef[] | undefined {
   return out.length ? out : undefined;
 }
 
+function buyer(raw: unknown): Buyer {
+  const b = obj(raw);
+  const d = DEFAULT_SETTINGS.partner;
+  return {
+    name: text(b.name, 40) ?? d.name,
+    equity: num(b.equity, 0) ?? d.equity,
+    grossIncomeYearly: num(b.grossIncomeYearly, 0) ?? d.grossIncomeYearly,
+    otherDebt: num(b.otherDebt, 0) ?? d.otherDebt,
+    incomeMonthly: num(b.incomeMonthly, 0) ?? d.incomeMonthly,
+  };
+}
+
 /** Settings from a backup file, every field checked and defaulted. */
 export function sanitizeSettings(raw: unknown): Settings {
   const s = obj(raw);
@@ -387,6 +400,11 @@ export function sanitizeSettings(raw: unknown): Settings {
     calendarLink: oneOf(s.calendarLink, ['ics', 'google', 'outlook', 'office'] as const) ?? d.calendarLink,
     tags: tagDefs(s.tags) ?? d.tags,
     guideDone: bool(s.guideDone, d.guideDone),
+    together: bool(s.together, d.together),
+    myName: text(s.myName, 40) ?? d.myName,
+    partner: buyer(s.partner),
+    ownershipPct: num(s.ownershipPct, 0, 100) ?? d.ownershipPct,
+    payBy: oneOf(s.payBy, ['ownership', 'income', 'equal'] as const) ?? d.payBy,
   };
 }
 

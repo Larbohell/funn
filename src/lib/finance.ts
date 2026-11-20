@@ -5,7 +5,7 @@
  * fine) instead of inventing a rate.
  */
 import { DEFAULT_YEARS } from './defaults';
-import type { LoanOffer, LoanTerms, OffersState, Settings } from './types';
+import type { Household, LoanOffer, LoanTerms, OffersState, Settings } from './types';
 
 export function activeOffer(state: OffersState | undefined): LoanOffer | undefined {
   if (!state?.offers.length) return undefined;
@@ -17,9 +17,48 @@ export function loanTerms(state: OffersState | undefined): LoanTerms | undefined
   return o && { offerId: o.id, bank: o.bank, ratePct: o.ratePct, years: o.years || DEFAULT_YEARS, feeMonthly: o.feeMonthly };
 }
 
-/** Settings plus the loan they imply, for the cost model. */
+/** Both buyers together, or just the one. */
+export function household(s: Settings): Household {
+  const me = { equity: s.equity, grossIncomeYearly: s.grossIncomeYearly, otherDebt: s.otherDebt, incomeMonthly: s.incomeMonthly };
+  if (!s.together) return me;
+  const p = s.partner;
+  return {
+    equity: me.equity + p.equity,
+    grossIncomeYearly: me.grossIncomeYearly + p.grossIncomeYearly,
+    otherDebt: me.otherDebt + p.otherDebt,
+    incomeMonthly: me.incomeMonthly + p.incomeMonthly,
+  };
+}
+
+/** Settings plus what they imply (the loan in use, household totals), for the cost model. */
 export function withLoan<S extends Settings>(settings: S, offers: OffersState | undefined): S {
-  return { ...settings, loan: loanTerms(offers) };
+  return { ...settings, loan: loanTerms(offers), household: household(settings) };
+}
+
+/** First person's share of the monthly cost, 0–1, per the chosen split. */
+export function myShare(s: Settings): number {
+  if (s.payBy === 'equal') return 0.5;
+  if (s.payBy === 'income') {
+    const a = s.incomeMonthly || s.grossIncomeYearly / 12;
+    const b = s.partner.incomeMonthly || s.partner.grossIncomeYearly / 12;
+    return a + b > 0 ? a / (a + b) : 0.5;
+  }
+  return Math.min(100, Math.max(0, s.ownershipPct)) / 100;
+}
+
+export interface SplitPart {
+  name: string;
+  amount: number;
+}
+
+/** How a monthly amount splits between the two buyers, or undefined when buying alone. */
+export function splitMonthly(s: Settings, monthly: number, names: { me: string; partner: string }): [SplitPart, SplitPart] | undefined {
+  if (!s.together) return undefined;
+  const mine = Math.round(monthly * myShare(s));
+  return [
+    { name: s.myName || names.me, amount: mine },
+    { name: s.partner.name || names.partner, amount: Math.round(monthly) - mine },
+  ];
 }
 
 export const newOfferId = () => Math.random().toString(36).slice(2, 10);

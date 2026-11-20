@@ -65,8 +65,12 @@ export type MonthlyCost = BuyCost | RentCost;
 
 type CostSettings = Pick<
   Settings,
-  'equity' | 'loan' | 'buyExtrasMonthly' | 'rentExtrasMonthly' | 'incomeMonthly'
+  'equity' | 'loan' | 'household' | 'buyExtrasMonthly' | 'rentExtrasMonthly' | 'incomeMonthly'
 >;
+
+/** Household totals when buying together, else the single buyer's own. */
+const equityOf = (s: CostSettings) => s.household?.equity ?? s.equity;
+const incomeOf = (s: CostSettings) => s.household?.incomeMonthly ?? s.incomeMonthly;
 
 function pick(
   override: number | undefined,
@@ -111,7 +115,8 @@ export function buyCost(facts: ListingFacts, o: CostOverrides, s: CostSettings):
   const municipal = pick(o.municipalMonthly, yearly, { amount: 0, source: 'missing' });
   const extras = pick(o.extrasMonthly, undefined, { amount: s.buyExtrasMonthly, source: 'default' });
 
-  const loan = Math.max(0, price.amount + salesCosts.amount - s.equity);
+  const equity = equityOf(s);
+  const loan = Math.max(0, price.amount + salesCosts.amount - equity);
   // Without an offer there is no rate to use: leave the loan out and say so.
   const terms = s.loan;
   const split = terms ? firstMonthSplit(loan, terms.ratePct, terms.years) : { payment: 0, interest: 0, principal: 0 };
@@ -130,9 +135,9 @@ export function buyCost(facts: ListingFacts, o: CostOverrides, s: CostSettings):
     salesCosts: salesCosts.amount,
     salesCostsSource: salesCosts.source,
     loan,
-    equity: s.equity,
+    equity,
     equityNeeded,
-    equityShortfall: Math.max(0, equityNeeded - s.equity),
+    equityShortfall: Math.max(0, equityNeeded - equity),
     loanPayment: split.payment,
     interest: split.interest,
     principalPaid: split.principal,
@@ -142,7 +147,7 @@ export function buyCost(facts: ListingFacts, o: CostOverrides, s: CostSettings):
     extras: { key: 'extras', ...extras },
     monthly,
     monthlyAfterTax,
-    incomeShare: s.incomeMonthly > 0 ? monthly / s.incomeMonthly : undefined,
+    incomeShare: incomeOf(s) > 0 ? monthly / incomeOf(s) : undefined,
     incomplete: !!missing,
     missing,
     loanTerms: terms,
@@ -164,7 +169,7 @@ export function rentCost(facts: ListingFacts, o: CostOverrides, s: CostSettings)
     monthly,
     upfront: deposit.amount + rent.amount,
     depositMonths: rent.amount > 0 && deposit.amount > 0 ? deposit.amount / rent.amount : undefined,
-    incomeShare: s.incomeMonthly > 0 ? monthly / s.incomeMonthly : undefined,
+    incomeShare: incomeOf(s) > 0 ? monthly / incomeOf(s) : undefined,
     incomplete: rent.amount <= 0,
   };
 }

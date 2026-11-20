@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { buyCost } from '../src/lib/cost';
 import { DEFAULT_SETTINGS } from '../src/lib/defaults';
-import { activeOffer, loanTerms, migrateLegacyLoan, withLoan } from '../src/lib/finance';
+import { activeOffer, loanTerms, migrateLegacyLoan, myShare, splitMonthly, withLoan } from '../src/lib/finance';
+
+const names = { me: 'Du', partner: 'Den andre' };
 import { sanitizeOffers } from '../src/lib/sanitize';
 import type { LoanOffer, OffersState } from '../src/lib/types';
 
@@ -70,5 +72,27 @@ describe('moving old rate settings into an offer', () => {
   it('is idempotent', () => {
     const m = migrateLegacyLoan({ ratePct: 4.2 }, state([]), 'x')!;
     expect(migrateLegacyLoan(m.settings, m.offers, 'x')).toBeUndefined();
+  });
+});
+
+describe('buying together', () => {
+  const base = { ...DEFAULT_SETTINGS, equity: 300_000, incomeMonthly: 40_000, grossIncomeYearly: 700_000, otherDebt: 100_000 };
+  const partner = { name: 'Kari', equity: 700_000, incomeMonthly: 60_000, grossIncomeYearly: 900_000, otherDebt: 0 };
+  it('adds up both buyers for costs and the lending ceiling', () => {
+    const s = withLoan({ ...base, together: true, partner }, state([]));
+    expect(s.household).toEqual({ equity: 1_000_000, incomeMonthly: 100_000, grossIncomeYearly: 1_600_000, otherDebt: 100_000 });
+    const c = buyCost({ askingPrice: 4_000_000, salesCosts: 100_000 }, {}, withLoan({ ...base, together: true, partner }, state([offer('dnb', 5)])));
+    expect(c.loan).toBe(3_100_000);
+  });
+  it('is just the one buyer when alone, whatever the partner fields say', () => {
+    expect(withLoan({ ...base, together: false, partner }, state([])).household?.equity).toBe(300_000);
+  });
+  it('splits the monthly cost by ownership, income or equally', () => {
+    const s = { ...base, together: true, partner, myName: 'Lars' };
+    expect(splitMonthly({ ...s, payBy: 'ownership', ownershipPct: 40 }, 10_000, names)).toEqual([{ name: 'Lars', amount: 4_000 }, { name: 'Kari', amount: 6_000 }]);
+    expect(splitMonthly({ ...s, payBy: 'income' }, 10_000, names)?.map((p) => p.amount)).toEqual([4_000, 6_000]);
+    expect(splitMonthly({ ...s, payBy: 'equal' }, 10_001, names)?.map((p) => p.amount)).toEqual([5_001, 5_000]);
+    expect(splitMonthly({ ...s, together: false }, 10_000, names)).toBeUndefined();
+    expect(myShare({ ...s, payBy: 'income', incomeMonthly: 0, partner: { ...partner, incomeMonthly: 0, grossIncomeYearly: 0 }, grossIncomeYearly: 0 })).toBe(0.5);
   });
 });
