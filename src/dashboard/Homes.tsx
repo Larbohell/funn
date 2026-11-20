@@ -143,7 +143,11 @@ export function Homes(props: {
   // that isn't on screen (a rental on the buying tab, a home the search hides).
   const rowById = useMemo(() => new Map(rows.map((r) => [r.l.id, r])), [rows]);
   const planItems = useMemo(() => (byViewing ? viewingPlan(rows.map((r) => r.l), now, PLAN_DAYS).flatMap((d) => d.items) : []), [byViewing, rows, now]);
-  const withoutViewing = byViewing ? rows.filter((r) => !planItems.some((it) => it.listing.id === r.l.id)).length : 0;
+  const withoutViewing = useMemo(() => {
+    if (!byViewing) return 0;
+    const shown = new Set(planItems.map((it) => it.listing.id));
+    return rows.filter((r) => !shown.has(r.l.id)).length;
+  }, [byViewing, rows, planItems]);
 
 
   // A long book renders in batches: the first screenful at once, the rest as
@@ -158,7 +162,7 @@ export function Homes(props: {
   useEffect(() => setTravelHomes((byViewing ? visiblePlan.map((it) => it.listing) : visible.map((r) => r.l)).map((l) => l.facts)), [visibleKey]);
   useEffect(() => {
     if (!hasMore || !more.current) return;
-    const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && setLimit((n) => n + ROW_BATCH * 2), { rootMargin: '1200px 0px' });
+    const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && setLimit((n) => n + ROW_BATCH), { rootMargin: '1200px 0px' });
     io.observe(more.current);
     return () => io.disconnect();
   }, [hasMore, limit]);
@@ -175,14 +179,17 @@ export function Homes(props: {
   // The header box covers the rows the filter shows, all of them, not just
   // the batch rendered so far.
   const rowIds = byViewing ? [...new Set(planItems.map((it) => it.listing.id))] : rows.map((r) => r.l.id);
-  const selHere = rowIds.filter((id) => selected.includes(id)).length;
+  // Sets, since "select all" can put thousands of homes in both lists.
+  const selSet = new Set(selected);
+  const selHere = rowIds.filter((id) => selSet.has(id)).length;
   const allHere = rowIds.length > 0 && selHere === rowIds.length;
   // The selection only ever holds homes on screen: a new filter, search or
   // tab (or a home leaving the list) drops the rest, so the bar's actions
   // never reach homes the user can't see.
   const rowKey = rowIds.join(',');
   useEffect(() => {
-    const keep = selected.filter((id) => rowIds.includes(id));
+    const here = new Set(rowIds);
+    const keep = selected.filter((id) => here.has(id));
     if (keep.length !== selected.length) setSelected(keep);
   }, [rowKey, selected.length]);
   const selAll = useRef<HTMLInputElement>(null);
@@ -190,29 +197,31 @@ export function Homes(props: {
     if (selAll.current) selAll.current.indeterminate = selHere > 0 && !allHere;
   });
   const toggleAll = () => {
-    if (allHere) setSelected(selected.filter((id) => !rowIds.includes(id)));
-    else setSelected([...selected, ...rowIds.filter((id) => !selected.includes(id))]);
+    if (allHere) {
+      const here = new Set(rowIds);
+      setSelected(selected.filter((id) => !here.has(id)));
+    } else setSelected([...selected, ...rowIds.filter((id) => !selSet.has(id))]);
   };
 
   // What the selection bar can do to every picked home at once, with undo.
   const picked = selected.map((id) => props.book.get(id)).filter(Boolean) as TrackedListing[];
   const bulkStrike = async () => {
     const before = picked.filter((l) => !l.rejected);
-    await Promise.all(before.map((l) => act.strike(act.ctxOf(l))));
+    await act.strikeMany(before.map(act.ctxOf));
     setSelected([]);
-    setToast({ message: tn('bulkStruckOne', 'bulkStruck', before.length), action: { label: t('undo'), run: () => before.forEach((l) => act.putBack(l)) } });
+    setToast({ message: tn('bulkStruckOne', 'bulkStruck', before.length), action: { label: t('undo'), run: () => act.putBackMany(before) } });
   };
   const bulkRestore = async () => {
     const before = picked.filter((l) => l.rejected);
-    await Promise.all(before.map((l) => act.restore(act.ctxOf(l))));
+    await act.restoreMany(before.map(act.ctxOf));
     setSelected([]);
-    setToast({ message: tn('bulkRestoredOne', 'bulkRestored', before.length), action: { label: t('undo'), run: () => before.forEach((l) => act.putBack(l)) } });
+    setToast({ message: tn('bulkRestoredOne', 'bulkRestored', before.length), action: { label: t('undo'), run: () => act.putBackMany(before) } });
   };
   const bulkRemove = async () => {
     const before = picked;
-    await Promise.all(before.map((l) => act.removeFromBook(l.id)));
+    await act.removeManyFromBook(before.map((l) => l.id));
     setSelected([]);
-    setToast({ message: tn('bulkRemovedOne', 'bulkRemoved', before.length), action: { label: t('undo'), run: () => before.forEach((l) => act.putBack(l)) } });
+    setToast({ message: tn('bulkRemovedOne', 'bulkRemoved', before.length), action: { label: t('undo'), run: () => act.putBackMany(before) } });
   };
   const anyStruck = picked.some((l) => l.rejected);
   const anyLive = picked.some((l) => !l.rejected);
@@ -339,7 +348,7 @@ export function Homes(props: {
                       now={now}
                       travel={travelOf(it.listing)}
                       settings={settings}
-                      selected={selected.includes(it.listing.id)}
+                      selected={selSet.has(it.listing.id)}
                       onSelect={toggleSel}
                       onToast={setToast}
                     />
@@ -349,7 +358,7 @@ export function Homes(props: {
             ) : (
               <tbody>
                 {visible.map((r) => (
-                  <HomeRow key={r.l.id} row={r} travel={travelOf(r.l)} settings={settings} selected={selected.includes(r.l.id)} onSelect={toggleSel} onToast={setToast} />
+                  <HomeRow key={r.l.id} row={r} travel={travelOf(r.l)} settings={settings} selected={selSet.has(r.l.id)} onSelect={toggleSel} onToast={setToast} />
                 ))}
               </tbody>
             )}

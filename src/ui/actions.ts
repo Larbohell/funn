@@ -1,6 +1,6 @@
 /** User actions on a listing, shared by the panel, the cards and the dashboard. */
 import { browser } from 'wxt/browser';
-import { deleteListing, editListing, getListing, putListing, saveSettings, getSettings, type ListingContext } from '../lib/store';
+import { deleteListing, deleteListings, editListing, editListings, getListing, putListing, putListings, saveSettings, getSettings, type ListingContext } from '../lib/store';
 import type { CostOverrides, Photo, PhotoPicks, TagDef, TrackedListing } from '../lib/types';
 import { photoKey } from '../lib/finn/media';
 import { safeImageUrl } from '../lib/sanitize';
@@ -19,11 +19,21 @@ export const strike = (ctx: ListingContext, reason?: string) =>
 export const setStrikeReason = (ctx: ListingContext, reason: string) =>
   editListing(ctx, (l) => ({ ...l, rejected: { at: l.rejected?.at ?? Date.now(), reason: reason || undefined } }));
 
-export const restore = (ctx: ListingContext) =>
-  editListing(ctx, (l) => {
-    const { rejected: _, ...rest } = l;
-    return rest as TrackedListing;
-  });
+const unstruck = (l: TrackedListing) => {
+  const { rejected: _, ...rest } = l;
+  return rest as TrackedListing;
+};
+
+export const restore = (ctx: ListingContext) => editListing(ctx, unstruck);
+
+/** Bulk versions for the book's selection bar: one storage write each. */
+export const strikeMany = (ctxs: ListingContext[]) => {
+  const at = Date.now();
+  return editListings(ctxs, (l) => ({ ...l, rejected: { at } }));
+};
+export const restoreMany = (ctxs: ListingContext[]) => editListings(ctxs, unstruck);
+export const removeManyFromBook = (ids: string[]) => deleteListings(ids);
+export const putBackMany = (listings: TrackedListing[]) => putListings(listings);
 
 /**
  * Strikes a listing out and returns its undo. Undo puts things back as they

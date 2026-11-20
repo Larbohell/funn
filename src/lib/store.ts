@@ -194,6 +194,36 @@ export async function editListing(
 }
 
 /**
+ * The same edit on many homes in one write (the book's bulk actions), so
+ * striking a thousand homes is one storage change, not a thousand: every
+ * open tab then re-renders once.
+ */
+export async function editListings(
+  ctxs: ListingContext[],
+  edit: (l: TrackedListing) => TrackedListing,
+): Promise<TrackedListing[]> {
+  if (!ctxs.length) return [];
+  const r = await area().get(ctxs.map((c) => listingKey(c.id)));
+  const now = Date.now();
+  const batch: Record<string, TrackedListing> = {};
+  for (const c of ctxs) {
+    const current = (r[listingKey(c.id)] as TrackedListing | undefined) ?? newListing(c, now);
+    batch[listingKey(c.id)] = { ...edit(current), updatedAt: now };
+  }
+  await area().set(batch);
+  return Object.values(batch);
+}
+
+/** Puts many listings back as they were, in one write (undo for bulk actions). */
+export async function putListings(listings: TrackedListing[]): Promise<void> {
+  if (listings.length) await area().set(Object.fromEntries(listings.map((l) => [listingKey(l.id), l])));
+}
+
+export async function deleteListings(ids: string[]): Promise<void> {
+  if (ids.length) await area().remove(ids.map(listingKey));
+}
+
+/**
  * Records facts read from Finn for a listing the user already follows.
  * Untracked listings are ignored: we only remember what the user cares about.
  */
