@@ -605,7 +605,7 @@
 }
 
 .bb-edit-input {
-  width: 9ch;
+  width: 11ch;
   text-align: right;
   border: 0;
   border-bottom: 1.5px solid var(--accent);

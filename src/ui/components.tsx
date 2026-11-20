@@ -3,6 +3,8 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../lib/i18n';
 import { amount, parseInput } from '../lib/format';
+import { formatTyping, numStyle } from '../lib/numberInput';
+import { NumberInput } from './NumberInput';
 import type { TagColor, TagDef } from '../lib/types';
 
 export const TAG_COLORS: TagColor[] = ['green', 'yellow', 'blue', 'pink', 'orange', 'grey'];
@@ -221,13 +223,13 @@ export function Editable(props: {
       else if (n != null && n >= 0) props.onSave(n);
     };
     return (
-      <input
-        ref={input}
+      <NumberInput
+        inputRef={input}
         class="bb-edit-input"
-        inputMode="decimal"
+        decimals={props.digits ?? 0}
         aria-label={props.label}
         value={text}
-        onInput={(e) => setText((e.target as HTMLInputElement).value)}
+        onText={setText}
         onBlur={commit}
         onKeyDown={(e) => {
           if (e.key === 'Enter') commit();
@@ -244,7 +246,7 @@ export function Editable(props: {
       data-source={props.source}
       data-bb-label={props.label}
       onClick={() => {
-        const start = missing ? '' : amount(props.value, props.digits ?? 0);
+        const start = missing ? '' : formatTyping(amount(props.value, props.digits ?? 0), 0, numStyle(props.digits ?? 0)).text;
         initial.current = start;
         setText(start);
         setEditing(true);
