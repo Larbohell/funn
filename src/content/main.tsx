@@ -156,7 +156,13 @@ function SearchApp({ overlay, kind }: { overlay: HTMLElement; kind: ListingKind 
     const makeSlot = (article: HTMLElement, id: string, mount: HTMLElement): CardSlot => {
       const href = cardUrl(article);
       const k = (href && kindFromUrl(href)) || kind;
-      const facts = { ...embedded.get(id), ...stripEmpty(factsFromCard(article, k)) };
+      const fromCard = stripEmpty(factsFromCard(article, k));
+      const fromJson = embedded.get(id);
+      // The page's data lists every viewing with exact times; the card text
+      // shows only the first. The card wins only when the data has none
+      // (e.g. after Finn swapped results in place).
+      if (fromJson?.viewings?.length) delete fromCard.viewings;
+      const facts = { ...fromJson, ...fromCard };
       return { id, article, mount, ctx: { id, kind: k, url: listingUrl(id, href), facts } };
     };
 

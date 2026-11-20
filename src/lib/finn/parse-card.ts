@@ -6,6 +6,7 @@
 import type { ListingFacts, ListingKind } from '../types';
 import { finnkodeFromUrl } from './url';
 import { extractPageData, findKey, parseNumber } from './parse-listing';
+import { parseViewingText } from '../viewings';
 
 /** Selectors for result cards, newest Finn markup first. */
 export const CARD_SELECTOR = 'article.sf-search-ad, article[class*="search-ad"], [data-testid="search-ad"]';
@@ -29,7 +30,7 @@ export function cardUrl(card: Element): string | undefined {
   return a?.href;
 }
 
-export function factsFromCard(card: Element, kind: ListingKind): ListingFacts {
+export function factsFromCard(card: Element, kind: ListingKind, now = Date.now()): ListingFacts {
   const facts: ListingFacts = {};
   const title = card.querySelector('h2')?.textContent?.trim();
   if (title) facts.title = title;
@@ -67,7 +68,13 @@ export function factsFromCard(card: Element, kind: ListingKind): ListingFacts {
     }
     // Small print: "Totalpris: 3 988 340 kr ∙ Fellesutg.: 450 kr" and
     // "Selveier ∙ Rekkehus ∙ 2 soverom". Viewing pills start with "Visning".
-    if (/^visning/i.test(text) || !smallPrint.has(text)) continue;
+    if (/^visning/i.test(text)) {
+      // "Visning - 22. nov. kl. 13:30": no year, Norwegian time.
+      const v = parseViewingText(text, now);
+      if (v && !facts.viewings?.some((x) => x.start === v.start)) (facts.viewings ??= []).push(v);
+      continue;
+    }
+    if (!smallPrint.has(text)) continue;
     for (const part of text.split('∙').map((p) => p.trim()).filter(Boolean)) {
       const lower = part.toLowerCase();
       const value = () => parseNumber(part.split(':')[1]);
@@ -104,7 +111,7 @@ export function factsFromSearchJson(html: string, kind: ListingKind): Map<string
       lat: d.coordinates?.lat,
       lng: d.coordinates?.lon,
       imageUrl: d.image?.url,
-      viewings: Array.isArray(d.viewing_times) ? d.viewing_times.map((start: string) => ({ start })) : undefined,
+      viewings: Array.isArray(d.viewing_times) && d.viewing_times.length ? d.viewing_times.filter((x: unknown) => typeof x === 'string').map((start: string) => ({ start })) : undefined,
       broker: d.organisation_name,
     };
     if (kind === 'buy') {

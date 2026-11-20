@@ -62,3 +62,17 @@ export function ctxOf(l: TrackedListing): ListingContext {
 export function openDashboard(hash = '') {
   return browser.runtime.sendMessage({ type: 'open-dashboard', hash });
 }
+
+/**
+ * Remembers that the user put these viewings in their calendar (so the
+ * viewing plan can say so). Adds the home to the book if it isn't there:
+ * a home worth a viewing is worth keeping track of.
+ */
+export const markInCalendar = (ctx: ListingContext, starts: string[]) =>
+  editListing(ctx, (l) => {
+    const at = new Set((l.calendar ?? []).map((s) => new Date(s).getTime()));
+    const add = starts.filter((s) => !at.has(new Date(s).getTime()));
+    // Forget viewings long gone so the list stays short.
+    const recent = (l.calendar ?? []).filter((s) => new Date(s).getTime() > Date.now() - 30 * 24 * 60 * 60 * 1000);
+    return { ...l, calendar: [...recent, ...add].slice(-20) };
+  });

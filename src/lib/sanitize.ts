@@ -210,6 +210,9 @@ export function sanitizeListing(raw: unknown, now = Date.now()): TrackedListing 
     : undefined;
   const tags = Array.isArray(l.tags) ? [...new Set(l.tags.map(tagId).filter((x): x is string => !!x))].slice(0, MAX_TAGS) : [];
   const checkedAt = num(l.checkedAt, 0);
+  const calendar = Array.isArray(l.calendar)
+    ? [...new Set(l.calendar.slice(0, MAX_VIEWINGS).map(isoDate).filter((x): x is string => !!x))]
+    : [];
   return {
     id: l.id,
     kind,
@@ -224,6 +227,7 @@ export function sanitizeListing(raw: unknown, now = Date.now()): TrackedListing 
     updatedAt: num(l.updatedAt, 0) ?? now,
     ...(checkedAt !== undefined ? { checkedAt } : {}),
     changes: changes(l.changes),
+    ...(calendar.length ? { calendar } : {}),
   };
 }
 
@@ -262,6 +266,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     autoCheck: bool(s.autoCheck, d.autoCheck),
     panelOpen: bool(s.panelOpen, d.panelOpen),
     ledgerOpen: bool(s.ledgerOpen, d.ledgerOpen),
+    calendarLink: oneOf(s.calendarLink, ['ics', 'google', 'outlook', 'office'] as const) ?? d.calendarLink,
     tags: tagDefs(s.tags) ?? d.tags,
     guideDone: bool(s.guideDone, d.guideDone),
   };

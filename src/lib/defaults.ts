@@ -16,6 +16,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoCheck: true,
   panelOpen: true,
   ledgerOpen: false,
+  calendarLink: 'ics',
   tags: DEFAULT_TAGS,
   guideDone: false,
 };

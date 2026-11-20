@@ -129,6 +129,8 @@ export interface TrackedListing {
   /** Last time fresh facts were read from Finn. */
   checkedAt?: number;
   changes: ChangeEvent[];
+  /** Viewing starts (ISO) the user has added to their calendar from the app. */
+  calendar?: string[];
 }
 
 export type TagColor = 'green' | 'yellow' | 'blue' | 'pink' | 'orange' | 'grey';
@@ -142,6 +144,8 @@ export interface TagDef {
 }
 
 export type Locale = 'nb' | 'en';
+
+export type CalendarLink = 'ics' | 'google' | 'outlook' | 'office';
 
 export interface Settings {
   locale: 'auto' | Locale;
@@ -163,6 +167,8 @@ export interface Settings {
   panelOpen: boolean;
   /** Cost breakdown in the listing panel expanded. */
   ledgerOpen: boolean;
+  /** How "Add to calendar" works: download an .ics file, or open a web calendar. */
+  calendarLink: CalendarLink;
   tags: TagDef[];
   /** The walk-through in Finances was finished or skipped. */
   guideDone: boolean;

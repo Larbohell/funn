@@ -1,9 +1,11 @@
-import { Eye, EyeOff, NotebookPen, Tag, Undo2, X } from 'lucide-preact';
+import { CalendarCheck, CalendarPlus, Eye, EyeOff, NotebookPen, Tag, Undo2, X } from 'lucide-preact';
 import { createPortal } from 'preact/compat';
 import { finnTopInset } from './finnChrome';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { monthlyCost } from '../lib/cost';
-import { date, kr } from '../lib/format';
+import { date, kr, weekdayTime } from '../lib/format';
+import { isInCalendar, upcoming } from '../lib/viewings';
+import { addedMessage, CalendarAction } from '../ui/CalendarAction';
 import { t, tn } from '../lib/i18n';
 import { fetchListingFacts } from '../lib/finn/fetch';
 import { recordFacts, type ListingContext } from '../lib/store';
@@ -23,7 +25,7 @@ export interface CardSlot {
   mount: HTMLElement;
 }
 
-type PopKind = 'tags' | 'note' | 'reason';
+type PopKind = 'tags' | 'note' | 'reason' | 'viewings';
 
 interface Pop {
   kind: PopKind;
@@ -93,6 +95,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
             settings={props.settings}
             active={pop?.slot.id === slot.id ? pop.kind : undefined}
             onOpen={(kind, el) => open(kind, slot, el)}
+            onCalendar={(how, n) => setToast({ message: addedMessage(how, n) })}
             onStrike={async () => {
               setPop(undefined);
               const undo = await act.strikeUndoable(slot.ctx);
@@ -128,6 +131,14 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
                   onSave={(note) => (book.has(pop.slot.id) || note) && act.setNote(pop.slot.ctx, note)}
                 />
               )}
+              {pop.kind === 'viewings' && (
+                <ViewingPicker
+                  slot={pop.slot}
+                  listing={book.get(pop.slot.id)}
+                  settings={props.settings}
+                  onAdded={(how) => setToast({ message: addedMessage(how) })}
+                />
+              )}
               {pop.kind === 'reason' && <ReasonForm slot={pop.slot} listing={book.get(pop.slot.id)} onDone={() => setPop(undefined)} />}
             </Popover>
           )}
@@ -153,6 +164,7 @@ function CardBar(props: {
   active?: PopKind;
   onOpen: (kind: PopKind, el: Element) => void;
   onStrike: () => void;
+  onCalendar: (how: Settings['calendarLink'], n?: number) => void;
 }) {
   const { slot, listing, settings } = props;
   const stop = (e: Event) => e.stopPropagation();
@@ -186,6 +198,8 @@ function CardBar(props: {
   const facts = listing ? { ...listing.facts, ...slot.ctx.facts } : slot.ctx.facts;
   const cost = settings.showCardCost ? monthlyCost(slot.ctx.kind, facts, listing?.overrides ?? {}, settings) : undefined;
   const firstLine = listing?.note.trim().split('\n')[0];
+  const viewings = upcoming(facts.viewings);
+  const anyInCalendar = !!listing && viewings.some((v) => isInCalendar(listing, v));
 
   return (
     <div class="bb-card" onClick={stop}>
@@ -204,6 +218,30 @@ function CardBar(props: {
         )}
       </div>
       <div class="bb-card-tools">
+        {viewings.length === 1 && (
+          <CalendarAction
+            icon
+            ctx={{ ...slot.ctx, facts }}
+            viewing={viewings[0]}
+            link={settings.calendarLink}
+            note={listing?.note}
+            inCalendar={anyInCalendar}
+            onAdded={(how) => props.onCalendar(how)}
+          />
+        )}
+        {viewings.length > 1 && (
+          <button
+            type="button"
+            class="bb-icon-btn"
+            aria-pressed={props.active === 'viewings' || anyInCalendar}
+            aria-label={t('calPickViewing')}
+            title={t('calPickViewing')}
+            data-bb-cal="pick"
+            onClick={(e) => props.onOpen('viewings', e.currentTarget)}
+          >
+            {anyInCalendar ? <CalendarCheck /> : <CalendarPlus />}
+          </button>
+        )}
         <button
           type="button"
           class="bb-icon-btn"
@@ -228,6 +266,38 @@ function CardBar(props: {
           <X />
         </button>
       </div>
+    </div>
+  );
+}
+
+/** When a card's home has more than one viewing: pick which one goes in the calendar. */
+function ViewingPicker(props: { slot: CardSlot; listing?: TrackedListing; settings: Settings; onAdded: (how: Settings['calendarLink']) => void }) {
+  const { slot, listing, settings } = props;
+  const facts = listing ? { ...listing.facts, ...slot.ctx.facts } : slot.ctx.facts;
+  return (
+    <div class="bb-cal-pick">
+      <p class="bb-h">{t('calPickViewing')}</p>
+      <ul>
+        {upcoming(facts.viewings).map((v) => {
+          const added = !!listing && isInCalendar(listing, v);
+          return (
+            <li key={v.start}>
+              <CalendarAction
+                class="bb-btn bb-btn--quiet bb-cal-pick-btn"
+                ctx={{ ...slot.ctx, facts }}
+                viewing={v}
+                link={settings.calendarLink}
+                note={listing?.note}
+                inCalendar={added}
+                onAdded={props.onAdded}
+              >
+                <span class="bb-num">{weekdayTime(v.start)}</span>
+                {added && <span class="bb-small bb-muted">{t('planInCalendar')}</span>}
+              </CalendarAction>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

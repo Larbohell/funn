@@ -1,6 +1,25 @@
-/** Builds a one-event .ics file so a viewing can go into any calendar app. */
+/**
+ * Putting viewings in a calendar: an .ics file that any calendar app opens,
+ * or a link that opens the event in Google Calendar or Outlook on the web.
+ * Nothing is sent anywhere by us; a web calendar link only opens a new tab
+ * when the user clicks it.
+ */
+import { t } from '../lib/i18n';
+import type { CalendarLink, ListingFacts, Viewing } from '../lib/types';
+import { upcoming, viewingEnd } from '../lib/viewings';
 
-const stamp = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+export interface CalEvent {
+  /** finnkode, for a stable UID: adding the same viewing twice updates it. */
+  id: string;
+  start: string;
+  end?: string;
+  title: string;
+  location?: string;
+  url: string;
+  note?: string;
+}
+
+const stamp = (iso: string | number) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 
 /** RFC 5545 text escaping. Line breaks of any kind become an escaped newline, so a note can't start a new property. */
 const escape = (s: string) =>
@@ -9,26 +28,66 @@ const escape = (s: string) =>
     .replace(/[,;]/g, (m) => `\\${m}`)
     .replace(/\r\n|\r|\n|\u2028|\u2029/g, '\\n');
 
-export function viewingIcs(opts: { id: string; start: string; end?: string; title: string; location?: string; url: string; note?: string }): string {
-  const end = opts.end ?? new Date(new Date(opts.start).getTime() + 60 * 60 * 1000).toISOString();
-  const lines = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//Boligbok//Viewing//NB',
-    'CALSCALE:GREGORIAN',
+/** RFC 5545 line folding: no line longer than 75 octets. */
+function fold(line: string): string {
+  const bytes = new TextEncoder();
+  if (bytes.encode(line).length <= 75) return line;
+  const out: string[] = [];
+  let cur = '';
+  for (const ch of line) {
+    if (bytes.encode(cur + ch).length > (out.length ? 74 : 75)) {
+      out.push(cur);
+      cur = '';
+    }
+    cur += ch;
+  }
+  out.push(cur);
+  return out.join('\r\n ');
+}
+
+const endOf = (e: CalEvent) => viewingEnd({ start: e.start, end: e.end });
+
+function vevent(e: CalEvent, now: number): string[] {
+  return [
     'BEGIN:VEVENT',
-    `UID:viewing-${opts.id}-${stamp(opts.start)}@boligbok`,
-    `DTSTAMP:${stamp(new Date().toISOString())}`,
-    `DTSTART:${stamp(opts.start)}`,
-    `DTEND:${stamp(end)}`,
-    `SUMMARY:${escape(opts.title)}`,
-    opts.location ? `LOCATION:${escape(opts.location)}` : '',
-    `URL:${opts.url.replace(/[\r\n]/g, '')}`,
-    `DESCRIPTION:${escape([opts.url, opts.note].filter(Boolean).join('\n\n'))}`,
+    `UID:viewing-${e.id}-${stamp(e.start)}@boligbok`,
+    `DTSTAMP:${stamp(now)}`,
+    `DTSTART:${stamp(e.start)}`,
+    `DTEND:${stamp(endOf(e))}`,
+    `SUMMARY:${escape(e.title)}`,
+    e.location ? `LOCATION:${escape(e.location)}` : '',
+    `URL:${e.url.replace(/[\r\n]/g, '')}`,
+    `DESCRIPTION:${escape([e.url, e.note].filter(Boolean).join('\n\n'))}`,
     'END:VEVENT',
-    'END:VCALENDAR',
   ].filter(Boolean);
-  return lines.join('\r\n');
+}
+
+/** One calendar file holding every event given. */
+export function eventsIcs(events: CalEvent[], now = Date.now()): string {
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Boligbok//Viewing//NB', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', ...events.flatMap((e) => vevent(e, now)), 'END:VCALENDAR'];
+  return lines.map(fold).join('\r\n') + '\r\n';
+}
+
+/** Kept for callers that build one event at a time. */
+export const viewingIcs = (e: CalEvent) => eventsIcs([e]);
+
+function details(e: CalEvent): string {
+  return [e.url, e.note].filter(Boolean).join('\n\n');
+}
+
+/** A link that opens the event, filled in, in a web calendar. */
+export function webCalendarUrl(kind: Exclude<CalendarLink, 'ics'>, e: CalEvent): string {
+  const end = new Date(endOf(e)).toISOString();
+  const start = new Date(e.start).toISOString();
+  if (kind === 'google') {
+    const q = new URLSearchParams({ action: 'TEMPLATE', text: e.title, dates: `${stamp(start)}/${stamp(end)}`, details: details(e), ctz: 'Europe/Oslo' });
+    if (e.location) q.set('location', e.location);
+    return `https://calendar.google.com/calendar/render?${q}`;
+  }
+  const host = kind === 'office' ? 'outlook.office.com' : 'outlook.live.com';
+  const q = new URLSearchParams({ path: '/calendar/action/compose', rru: 'addevent', subject: e.title, startdt: start, enddt: end, body: details(e) });
+  if (e.location) q.set('location', e.location);
+  return `https://${host}/calendar/0/action/compose?${q}`;
 }
 
 export function downloadIcs(filename: string, ics: string) {
@@ -44,7 +103,22 @@ export function downloadIcs(filename: string, ics: string) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-/** The next viewing that hasn't started yet. */
-export function nextViewing<T extends { start: string }>(viewings: T[] | undefined, now = Date.now()): T | undefined {
-  return viewings?.filter((v) => new Date(v.start).getTime() > now).sort((a, b) => a.start.localeCompare(b.start))[0];
+/** The calendar event for one viewing of a home. */
+export function viewingEvent(l: { id: string; url: string; facts: ListingFacts; note?: string }, v: Viewing): CalEvent {
+  const f = l.facts;
+  const place = f.postalCode ? `${f.postalCode} ${f.city ?? ''}`.trim() : f.city;
+  return {
+    id: l.id,
+    start: v.start,
+    end: v.end,
+    title: `${t('viewing')}: ${f.address || f.title || l.id}`,
+    location: [f.address, place].filter(Boolean).join(', ') || undefined,
+    url: l.url,
+    note: l.note?.trim() || undefined,
+  };
+}
+
+/** The next viewing that hasn't ended yet. */
+export function nextViewing<T extends Viewing>(viewings: T[] | undefined, now = Date.now()): T | undefined {
+  return upcoming(viewings, now)[0] as T | undefined;
 }

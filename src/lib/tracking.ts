@@ -1,3 +1,4 @@
+import { mergeViewings } from './viewings';
 import { TRACKED_FIELDS, type ChangeEvent, type ListingFacts, type TrackedListing } from './types';
 
 /** Keep the change log bounded; old price moves matter less than new ones. */
@@ -33,6 +34,9 @@ export function mergeFacts(
       if (v != null) (merged as Record<string, unknown>)[k] = v;
     }
   }
+  // A card may show only the first viewing: only the full page can drop one.
+  const viewings = mergeViewings(facts.viewings, listing.facts.viewings, !complete);
+  if (viewings) merged.viewings = viewings;
   return {
     ...listing,
     facts: merged,

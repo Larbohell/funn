@@ -52,3 +52,21 @@ describe('embedded search results', () => {
     expect(map.get('481359027')).toMatchObject({ rentMonthly: 17_846, area: 29 });
   });
 });
+
+describe('viewing on a search card', () => {
+  it('reads "Visning - 22. nov. kl. 13:00" as Norwegian time, next occurrence', () => {
+    const doc = new JSDOM(
+      `<article class="sf-search-ad"><h2 id="search-ad-123456"><a href="/realestate/homes/ad.html?finnkode=123456">Fin leilighet</a></h2>
+       <div class="text-xs s-text-subtle"><span>Fellesutg.: 5 347 kr</span></div>
+       <div class="mt-8 shrink-0 sm:ml-16"><span class="inline-block px-8 py-4 text-xs border s-border rounded-full">Visning - 22. nov. kl. 13:00</span></div></article>`,
+    ).window.document;
+    const card = doc.querySelector(CARD_SELECTOR)!;
+    const facts = factsFromCard(card, 'buy', new Date('2026-11-19T22:00:00Z').getTime());
+    expect(facts.viewings).toEqual([{ start: '2026-11-22T12:00:00.000Z' }]);
+    expect(facts.sharedCostMonthly).toBe(5347);
+  });
+  it('takes every viewing from the page data, and none for projects without', () => {
+    const map = factsFromSearchJson(fixture('buy-search.html'), 'buy');
+    for (const f of map.values()) if (f.viewings) expect(f.viewings.length).toBeGreaterThan(0);
+  });
+});

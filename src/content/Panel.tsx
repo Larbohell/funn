@@ -1,4 +1,4 @@
-import { BookOpen, CalendarPlus, Landmark, ChevronRight, PanelRightClose, TriangleAlert, TrendingDown, TrendingUp, Undo2, X } from 'lucide-preact';
+import { BookOpen, Landmark, ChevronRight, PanelRightClose, TriangleAlert, TrendingDown, TrendingUp, Undo2, X } from 'lucide-preact';
 import { useEffect, useState } from 'preact/hooks';
 import { finnTopInset, watchTopInset } from './finnChrome';
 import { BRAND } from '../brand';
@@ -9,7 +9,9 @@ import { saveSettings, type ListingContext } from '../lib/store';
 import { priceTrend } from '../lib/tracking';
 import type { ChangeEvent, Settings, TrackedListing } from '../lib/types';
 import * as act from '../ui/actions';
-import { downloadIcs, nextViewing, viewingIcs } from '../ui/calendar';
+import { nextViewing } from '../ui/calendar';
+import { addedMessage, CalendarAction } from '../ui/CalendarAction';
+import { isInCalendar } from '../lib/viewings';
 import { NoteField, StrikeForm, TagPicker, Toast, type ToastState } from '../ui/components';
 import { CostLedger } from '../ui/CostLedger';
 import { useListing } from '../ui/state';
@@ -165,27 +167,14 @@ export function Panel({ ctx, settings }: { ctx: ListingContext; settings: Settin
                 <span class="bb-small bb-muted">{t('nextViewing')}</span>
                 <div class="bb-serif bb-viewing-time">{weekdayTime(viewing.start)}</div>
               </div>
-              <button
-                type="button"
-                class="bb-btn bb-btn--quiet"
-                onClick={() =>
-                  downloadIcs(
-                    `visning-${ctx.id}.ics`,
-                    viewingIcs({
-                      id: ctx.id,
-                      start: viewing.start,
-                      end: viewing.end,
-                      title: `${t('viewing')}: ${facts.address || facts.title || ctx.id}`,
-                      location: [facts.address, facts.postalCode && `${facts.postalCode} ${facts.city ?? ''}`].filter(Boolean).join(', '),
-                      url: ctx.url,
-                      note: listing?.note,
-                    }),
-                  )
-                }
-              >
-                <CalendarPlus aria-hidden="true" />
-                {t('addToCalendar')}
-              </button>
+              <CalendarAction
+                ctx={{ ...ctx, facts }}
+                viewing={viewing}
+                link={settings.calendarLink}
+                note={listing?.note}
+                inCalendar={!!listing && isInCalendar(listing, viewing)}
+                onAdded={(how) => setToast({ message: addedMessage(how) })}
+              />
             </div>
           )}
         </section>

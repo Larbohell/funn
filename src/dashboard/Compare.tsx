@@ -8,6 +8,9 @@ import { t } from '../lib/i18n';
 import type { ListingKind, Settings, TrackedListing } from '../lib/types';
 import { nextViewing } from '../ui/calendar';
 import { TagMarks } from '../ui/components';
+import { ctxOf } from '../ui/actions';
+import { CalendarAction } from '../ui/CalendarAction';
+import { isInCalendar } from '../lib/viewings';
 import { go } from './App';
 import { OfferNudge } from './OfferNudge';
 
@@ -179,7 +182,20 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
                 </th>
                 {cols.map((c) => {
                   const v = nextViewing(c.l.facts.viewings);
-                  return <td key={c.l.id}>{v ? weekdayTime(v.start) : '–'}</td>;
+                  return (
+                    <td key={c.l.id}>
+                      {v ? (
+                        <span class="bb-viewing-cell">
+                          <span>{weekdayTime(v.start)}</span>
+                          {!c.l.rejected && (
+                            <CalendarAction icon ctx={ctxOf(c.l)} viewing={v} link={settings.calendarLink} note={c.l.note} inCalendar={isInCalendar(c.l, v)} />
+                          )}
+                        </span>
+                      ) : (
+                        '–'
+                      )}
+                    </td>
+                  );
                 })}
               </tr>
             )}

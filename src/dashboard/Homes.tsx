@@ -11,6 +11,8 @@ import type { ListingKind, Settings, TrackedListing } from '../lib/types';
 import * as act from '../ui/actions';
 import { nextViewing } from '../ui/calendar';
 import { Editable, NoteField, TagMarks, TagPicker, Toast, tagLabel, type ToastState } from '../ui/components';
+import { addedMessage, CalendarAction } from '../ui/CalendarAction';
+import { isInCalendar } from '../lib/viewings';
 import { go } from './App';
 import { OfferNudge } from './OfferNudge';
 
@@ -271,6 +273,7 @@ function HomeRowImpl(props: RowProps) {
   const [editing, setEditing] = useState<'note' | 'tags' | null>(null);
   const trend = priceTrend(l);
   const place = placeLine(f.localArea, f.city);
+  const viewing = nextViewing(f.viewings);
   const tagCell = useRef<HTMLTableCellElement>(null);
 
   useEffect(() => {
@@ -369,7 +372,26 @@ function HomeRowImpl(props: RowProps) {
           </button>
         )}
       </td>
-      <td class="bb-viewing-col">{row.viewing ? weekdayTime(row.viewing) : <span class="bb-muted">–</span>}</td>
+      <td class="bb-viewing-col">
+        {viewing ? (
+          <span class="bb-viewing-cell">
+            <span>{weekdayTime(viewing.start)}</span>
+            {row.group === 'current' && (
+              <CalendarAction
+                icon
+                ctx={ctx}
+                viewing={viewing}
+                link={settings.calendarLink}
+                note={l.note}
+                inCalendar={isInCalendar(l, viewing)}
+                onAdded={(how) => props.onToast({ message: addedMessage(how) })}
+              />
+            )}
+          </span>
+        ) : (
+          <span class="bb-muted">–</span>
+        )}
+      </td>
       <td class="bb-act-col">
         <div class="bb-row-acts">
           <a class="bb-icon-btn" href={listingUrl(l.id, l.url)} target="_blank" rel="noopener" title={t('openOnFinn')} aria-label={t('openOnFinn')}>

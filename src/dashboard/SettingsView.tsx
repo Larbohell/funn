@@ -67,6 +67,20 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
       </div>
 
       <div class="bb-set-group">
+        <h2 class="bb-serif">{t('calendar')}</h2>
+        <fieldset class="bb-choice">
+          <legend>{t('calendarHow')}</legend>
+          {(['ics', 'google', 'outlook', 'office'] as const).map((v) => (
+            <label key={v}>
+              <input type="radio" name="calendar" checked={settings.calendarLink === v} onChange={() => set({ calendarLink: v })} />
+              {t(v === 'ics' ? 'calIcs' : v === 'google' ? 'calGoogle' : v === 'outlook' ? 'calOutlook' : 'calOffice')}
+            </label>
+          ))}
+        </fieldset>
+        {settings.calendarLink !== 'ics' && <p class="bb-small bb-muted">{t('calHint')}</p>}
+      </div>
+
+      <div class="bb-set-group">
         <h2 class="bb-serif">{t('tags')}</h2>
         <ul class="bb-tag-admin">
           {settings.tags.map((tag) => {

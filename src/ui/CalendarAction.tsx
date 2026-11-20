@@ -1,0 +1,94 @@
+import { CalendarCheck, CalendarPlus } from 'lucide-preact';
+import type { ComponentChildren } from 'preact';
+import { weekdayTime } from '../lib/format';
+import { t } from '../lib/i18n';
+import type { ListingContext } from '../lib/store';
+import type { CalendarLink, Viewing } from '../lib/types';
+import * as act from './actions';
+import { downloadIcs, eventsIcs, viewingEvent, webCalendarUrl } from './calendar';
+
+/** Says what the button will do with the user's calendar setting. */
+export function calendarTitle(link: CalendarLink, v: Viewing): string {
+  const when = weekdayTime(v.start);
+  if (link === 'google') return t('calTitleGoogle', { when });
+  if (link === 'outlook' || link === 'office') return t('calTitleOutlook', { when });
+  return t('calTitleIcs', { when });
+}
+
+/**
+ * "Add to calendar" for one viewing. With the .ics setting it downloads a
+ * file; with a web calendar it is a plain link that opens the calendar in a
+ * new tab, the event filled in. Either way the viewing is remembered as
+ * being in the user's calendar.
+ */
+export function CalendarAction(props: {
+  ctx: ListingContext;
+  viewing: Viewing;
+  link: CalendarLink;
+  note?: string;
+  inCalendar?: boolean;
+  /** Icon-only button (cards, table rows). */
+  icon?: boolean;
+  class?: string;
+  children?: ComponentChildren;
+  onAdded?: (how: CalendarLink) => void;
+}) {
+  const { ctx, viewing, link } = props;
+  const event = viewingEvent({ ...ctx, note: props.note }, viewing);
+  const title = calendarTitle(link, viewing);
+  const Icon = props.inCalendar ? CalendarCheck : CalendarPlus;
+  const body = props.icon ? <Icon aria-hidden="true" /> : (
+    <>
+      <Icon aria-hidden="true" />
+      {props.children ?? t('addToCalendar')}
+    </>
+  );
+  const cls = (props.class ?? (props.icon ? 'bb-icon-btn' : 'bb-btn bb-btn--quiet')) + (props.inCalendar ? ' is-added' : '');
+  const added = () => {
+    act.markInCalendar(ctx, [viewing.start]);
+    props.onAdded?.(link);
+  };
+
+  if (link === 'ics') {
+    return (
+      <button
+        type="button"
+        class={cls}
+        title={title}
+        aria-label={props.icon ? title : undefined}
+        aria-pressed={props.icon ? !!props.inCalendar : undefined}
+        data-bb-cal="ics"
+        onClick={(e) => {
+          e.stopPropagation();
+          downloadIcs(`visning-${ctx.id}.ics`, eventsIcs([event]));
+          added();
+        }}
+      >
+        {body}
+      </button>
+    );
+  }
+  return (
+    <a
+      class={cls}
+      href={webCalendarUrl(link, event)}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={title}
+      aria-label={props.icon ? title : undefined}
+      data-bb-cal={link}
+      onClick={(e) => {
+        e.stopPropagation();
+        added();
+      }}
+    >
+      {body}
+    </a>
+  );
+}
+
+/** The confirmation after a viewing went to the calendar. */
+export function addedMessage(how: CalendarLink, n = 1): string {
+  if (how === 'ics') return n > 1 ? t('calAddedIcsMany', { n }) : t('calAddedIcs');
+  return t('calAddedWeb');
+}
