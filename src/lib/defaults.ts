@@ -7,6 +7,7 @@ export const DEFAULT_TAGS: TagDef[] = [
 
 export const DEFAULT_SETTINGS: Settings = {
   locale: 'nb',
+  theme: 'system',
   equity: 500_000,
   buyExtrasMonthly: 2_000,
   rentExtrasMonthly: 1_200,

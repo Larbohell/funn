@@ -5,8 +5,7 @@ import { pick } from '../lib/explain';
 import { t } from '../lib/i18n';
 import { clearAll, exportAll, forgetOpened, importAll, putListing, saveSettings } from '../lib/store';
 import type { Settings, TagColor, TrackedListing } from '../lib/types';
-import { Editable, TAG_COLORS, colorName, tagLabel } from '../ui/components';
-import { sqm } from '../lib/format';
+import { TAG_COLORS, colorName, tagLabel } from '../ui/components';
 
 export function SettingsView({ book, settings }: { book: Map<string, TrackedListing>; settings: Settings }) {
   const [msg, setMsg] = useState('');
@@ -99,24 +98,6 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
             ])}
           </p>
         </fieldset>
-        <fieldset class="bb-choice">
-          <legend>{t('wantLegend')}</legend>
-          <dl class="bb-want">
-            <div>
-              <dt>{t('wantBedrooms')}</dt>
-              <dd>
-                <Editable label={t('wantBedrooms')} value={settings.wantBedrooms} format={(n) => (n ? String(n) : pick(['Ikke satt', 'Not set']))} onSave={(n) => set({ wantBedrooms: Math.max(0, Math.min(20, Math.round(n ?? 0))) })} />
-              </dd>
-            </div>
-            <div>
-              <dt>{t('wantArea')}</dt>
-              <dd>
-                <Editable label={t('wantArea')} value={settings.wantArea} format={(n) => (n ? sqm(n) : pick(['Ikke satt', 'Not set']))} onSave={(n) => set({ wantArea: Math.max(0, Math.min(2000, Math.round(n ?? 0))) })} />
-              </dd>
-            </div>
-          </dl>
-          <p class="bb-small bb-muted">{t('wantHint')}</p>
-        </fieldset>
         <label class="bb-check">
           <input type="checkbox" checked={settings.keyboardSkim} onChange={(e) => set({ keyboardSkim: (e.target as HTMLInputElement).checked })} />
           {t('keyboardSkimSetting')}
@@ -188,6 +169,20 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
           })}
         </ul>
         <p class="bb-small bb-muted">{t('tagsHint')}</p>
+      </div>
+
+      <div class="bb-set-group">
+        <h2 class="bb-serif">{t('theme')}</h2>
+        <fieldset class="bb-choice">
+          <legend class="bb-sr">{t('theme')}</legend>
+          {(['system', 'light', 'dark'] as const).map((v) => (
+            <label key={v}>
+              <input type="radio" name="theme" checked={settings.theme === v} onChange={() => set({ theme: v })} />
+              {t(v === 'system' ? 'themeSystem' : v === 'light' ? 'themeLight' : 'themeDark')}
+            </label>
+          ))}
+        </fieldset>
+        <p class="bb-small bb-muted">{t('themeHint')}</p>
       </div>
 
       <div class="bb-set-group">

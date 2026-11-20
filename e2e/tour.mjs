@@ -103,12 +103,12 @@ async function axe(name) {
 
 // ---- Seed a household ----
 await page.goto(dash('#homes'));
-await page.evaluate(async (loc) => {
+await page.evaluate(async ([loc, theme]) => {
   await chrome.storage.local.set({
-    settings: { locale: loc, equity: 900000, grossIncomeYearly: 950000, incomeMonthly: 52000, budgetMonthly: 26000, guideDone: true },
+    settings: { locale: loc, theme, equity: 900000, grossIncomeYearly: 950000, incomeMonthly: 52000, budgetMonthly: 26000, wantBedrooms: 2, wantArea: 50, guideDone: true },
     offers: { amount: 0, offers: [{ id: 'o1', bank: 'DNB', ratePct: 5.24, feeMonthly: 50, setupFee: 0, years: 30 }], selected: 'o1' },
   });
-}, locale);
+}, [locale, process.env.THEME ?? 'system']);
 await page.reload();
 await page.waitForTimeout(600);
 await shot('01-book-empty', { fullPage: true });
@@ -265,6 +265,10 @@ await page.reload();
 await page.waitForTimeout(800);
 await shot('47-money-guide', { fullPage: true });
 await axe('47-money-guide');
+await page.goto(dash('#wishes'));
+await page.waitForTimeout(700);
+await shot('46w-wishes', { fullPage: true });
+await axe('46w-wishes');
 await page.goto(dash('#settings'));
 await page.waitForTimeout(700);
 await shot('48-settings', { fullPage: true });

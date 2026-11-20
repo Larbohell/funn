@@ -216,6 +216,8 @@ export type CalendarLink = 'ics' | 'google' | 'outlook' | 'office';
 
 export interface Settings {
   locale: Locale;
+  /** Light or dark paper; 'system' follows the computer in the book and Finn's page on finn.no. */
+  theme: 'system' | 'light' | 'dark';
   /** Egenkapital available, kr. */
   equity: number;
   /** Estimated other monthly costs when owning (power, insurance). */

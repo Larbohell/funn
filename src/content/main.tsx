@@ -9,7 +9,7 @@ import type { Gallery } from '../lib/finn/media';
 import { factsFromDom, hasEmbeddedData, parseCurrentPage, type ListingPage } from '../lib/finn/parse-listing';
 import { classifyUrl, kindFromUrl, listingUrl, type FinnPage } from '../lib/finn/url';
 import { getSettings, markOpened, recordFacts, subscribe, type ListingContext } from '../lib/store';
-import type { ListingFacts, ListingKind } from '../lib/types';
+import type { ListingFacts, ListingKind, Settings } from '../lib/types';
 import { useSettings } from '../ui/state';
 import { Cards, type CardSlot } from './Cards';
 import { Panel } from './Panel';
@@ -38,6 +38,19 @@ const ATTR = `data-${BRAND.slug}`;
  */
 const SHADOW_MODE: ShadowRootMode = import.meta.env.MODE === 'e2e' ? 'open' : 'closed';
 const mounts = new WeakMap<HTMLElement, HTMLElement>();
+/** Every mount, so a change of theme repaints them all at once. */
+const allMounts = new Set<HTMLElement>();
+/** The user's theme. 'system' follows Finn's page (see pageIsDark). */
+let theme: Settings['theme'] = 'system';
+const wantDark = () => theme === 'dark' || (theme === 'system' && pageIsDark());
+function applyTheme(next: Settings['theme']) {
+  theme = next;
+  const d = wantDark();
+  for (const m of allMounts) {
+    if (!m.isConnected) allMounts.delete(m);
+    else m.classList.toggle('bb-dark', d);
+  }
+}
 
 /** Finn is light today; if it ever goes dark, our UI follows the page rather
  *  than the system so it never sits as pale ink on a white card. */
@@ -70,7 +83,8 @@ function shadowHost(kind: string, style?: Partial<CSSStyleDeclaration>): { host:
   const css = document.createElement('style');
   css.textContent = SHEETS[kind] ?? CSS;
   const mount = document.createElement('div');
-  mount.className = pageIsDark() ? 'bb-root bb-dark' : 'bb-root';
+  mount.className = wantDark() ? 'bb-root bb-dark' : 'bb-root';
+  allMounts.add(mount);
   root.append(css, mount);
   // Keep Finn's keyboard shortcuts and click handlers out of our UI.
   for (const type of ['keydown', 'keyup', 'keypress'])
@@ -278,9 +292,14 @@ export function start(ctx: ContentScriptContext) {
   // Whether the panel was open last we knew, so a listing reached by Finn's
   // in-page navigation gets its room at once, before its data has loaded.
   let panelOpen = true;
-  getSettings().then((s) => (panelOpen = s.panelOpen));
+  getSettings().then((s) => {
+    panelOpen = s.panelOpen;
+    applyTheme(s.theme);
+  });
   const off = subscribe((c) => {
-    if (c.settings) panelOpen = c.settings.panelOpen;
+    if (!c.settings) return;
+    panelOpen = c.settings.panelOpen;
+    if (c.settings.theme !== theme) applyTheme(c.settings.theme);
   });
   ctx.onInvalidated(off);
   const html = document.documentElement;

@@ -399,6 +399,7 @@ export function sanitizeSettings(raw: unknown): Settings {
   const bool = (v: unknown, def: boolean) => (typeof v === 'boolean' ? v : def);
   return {
     locale: s.locale === 'en' ? 'en' : 'nb',
+    theme: oneOf(s.theme, ['system', 'light', 'dark'] as const) ?? d.theme,
     equity: num(s.equity, 0) ?? d.equity,
     buyExtrasMonthly: num(s.buyExtrasMonthly, 0) ?? d.buyExtrasMonthly,
     rentExtrasMonthly: num(s.rentExtrasMonthly, 0) ?? d.rentExtrasMonthly,

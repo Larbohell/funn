@@ -166,7 +166,9 @@ export function Offers(props: { book: Map<string, TrackedListing>; settings: Set
                     <td class="bb-num-col">
                       <Editable label={t('term')} value={o.years} format={(n) => `${n} ${t('years')}`} onSave={(n) => n && update(o.id, { years: n })} />
                     </td>
-                    <td class="bb-num-col">{amount(Math.round(monthly))}</td>
+                    <td class="bb-num-col">
+                      <span class="bb-tip-dotted" data-bb-tip={t('tipOfferMonthly')}>{amount(Math.round(monthly))}</span>
+                    </td>
                     <td class="bb-num-col">{pct(eff, 2)}</td>
                     <td class="bb-num-col">
                       <span class={isCheapest ? 'bb-best' : undefined} data-bb-tip={isCheapest ? t('cheapestOffer') : undefined}>

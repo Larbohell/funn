@@ -45,8 +45,8 @@
    follows the page it sits on (main.tsx adds .bb-dark only when Finn's own
    background is dark), so a card bar never ends up as pale ink on white. */
 @media (prefers-color-scheme: dark) {
-  :root.bb-page,
-  :root.bb-page .bb-root {
+  :root.bb-page:not(.bb-theme-light),
+  :root.bb-page:not(.bb-theme-light) .bb-root {
     --paper: #1c201f;
     --paper-2: #252a28;
     --paper-3: #2e3431;
@@ -73,6 +73,8 @@
   }
 }
 
+:root.bb-page.bb-theme-dark,
+:root.bb-page.bb-theme-dark .bb-root,
 .bb-root.bb-dark {
   --paper: #1c201f;
   --paper-2: #252a28;

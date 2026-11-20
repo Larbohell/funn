@@ -9,12 +9,14 @@ import { Compare } from './Compare';
 import { Homes } from './Homes';
 import { MapView } from './MapView';
 import { Money } from './Money';
+import { Wishes } from './Wishes';
 import { SettingsView } from './SettingsView';
 import { BookPhotosHost } from './BookPhotos';
+import { applyBookTheme } from './theme';
 
 const FINN_ORIGIN = 'https://www.finn.no/*';
 
-export type View = 'homes' | 'map' | 'compare' | 'viewings' | 'money' | 'settings';
+export type View = 'homes' | 'map' | 'compare' | 'viewings' | 'wishes' | 'money' | 'settings';
 
 interface Route {
   view: View;
@@ -25,7 +27,7 @@ function parseHash(): Route {
   const h = location.hash.replace(/^#/, '');
   const [view, rest] = h.split('=');
   if (view === 'compare') return { view, ids: (rest ?? '').split(',').filter((x) => /^\d+$/.test(x)) };
-  if (view === 'money' || view === 'settings' || view === 'map') return { view, ids: [] };
+  if (view === 'money' || view === 'settings' || view === 'map' || view === 'wishes') return { view, ids: [] };
   // Viewings used to be a tab of its own; it is now a view inside Homes, and
   // older links and bookmarks open that view.
   if (view === 'viewings') return { view, ids: [] };
@@ -67,6 +69,10 @@ export function App() {
   }, [book === undefined]);
 
   useEffect(() => {
+    if (settings) applyBookTheme(settings.theme);
+  }, [settings?.theme]);
+
+  useEffect(() => {
     document.documentElement.lang = getLocale() === 'nb' ? 'nb' : 'en';
     document.title = `${BRAND.name} · ${t(route.view === 'homes' ? 'homes' : route.view)}`;
   }, [route.view, settings?.locale]);
@@ -85,6 +91,7 @@ export function App() {
     ['homes', t('homes')],
     ['map', t('map')],
     ['compare', t('compare')],
+    ['wishes', t('wishes')],
     ['money', t('money')],
     ['settings', t('settings')],
   ];
@@ -146,6 +153,7 @@ export function App() {
         {route.view === 'compare' && (
           <Compare book={book} settings={settings} ids={route.ids.length ? route.ids : selected.length <= 5 ? selected : []} tooMany={route.ids.length ? 0 : selected.length > 5 ? selected.length : 0} kind={kind} />
         )}
+        {route.view === 'wishes' && <Wishes settings={settings} />}
         {route.view === 'money' && <Money book={book} settings={settings} />}
         {route.view === 'settings' && <SettingsView book={book} settings={settings} />}
       </main>

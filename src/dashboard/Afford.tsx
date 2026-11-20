@@ -131,13 +131,13 @@ export function Afford({ settings }: { settings: Settings }) {
                   ])}
             </p>
             <div class="bb-ledger">
-              <Row label={pick(['Fem ganger inntekten', 'Five times your income'])} value={amount(a.debtCap)} />
+              <Row label={pick([nb('Fem ganger inntekten din', 'Fem ganger inntekten deres'), 'Five times your income'])} value={amount(a.debtCap)} />
               {hh.otherDebt > 0 && <Row label={pick([nb('Gjeld du har fra før', 'Gjeld dere har fra før'), 'Debt you already have'])} value={`−${amount(hh.otherDebt)}`} />}
               <Row label={pick([nb('Du kan låne opptil', 'Dere kan låne opptil'), 'You can borrow up to'])} value={amount(a.loanCap)} strong />
               <Row label={pick(['Egenkapital', 'Equity'])} value={`+${amount(hh.equity)}`} />
-              <Row label={pick(['Inntekten holder til', 'Your income stretches to'])} value={amount(Math.floor(a.byIncome / 10_000) * 10_000)} />
+              <Row label={pick([nb('Inntekten din holder til', 'Inntekten deres holder til'), 'Your income stretches to'])} value={amount(Math.floor(a.byIncome / 10_000) * 10_000)} />
               <Row
-                label={pick(['Egenkapitalen holder til', 'Your equity stretches to'])}
+                label={pick([nb('Egenkapitalen din holder til', 'Egenkapitalen deres holder til'), 'Your equity stretches to'])}
                 hint={pick(['10 % av prisen pluss omkostninger, selveier', '10 % of the price plus purchase costs, freehold'])}
                 value={amount(Math.floor(a.byEquityFreehold / 10_000) * 10_000)}
               />
@@ -145,14 +145,14 @@ export function Afford({ settings }: { settings: Settings }) {
             <p class="bb-small">
               {a.limitedBy === 'equity'
                 ? pick([
-                    'Det er egenkapitalen som setter grensen. Mer egenkapital, eller en bolig i borettslag uten dokumentavgift, gir mer å gå på.',
-                    'Your equity sets the limit. More equity, or a co-op home without stamp duty, gives you more room.',
+                    `Det er egenkapitalen ${nb('din', 'deres')} som setter grensen for ${nb('deg', 'dere')}. Mer egenkapital, eller en bolig i borettslag uten dokumentavgift, gir ${nb('deg', 'dere')} mer å gå på.`,
+                    'For you, it’s your equity that sets the limit. More equity, or a co-op home without stamp duty, gives you more room.',
                   ])
-                : pick(['Det er inntekten som setter grensen.', 'Your income sets the limit.'])}{' '}
+                : pick([`Det er inntekten ${nb('din', 'deres')} som setter grensen for ${nb('deg', 'dere')}.`, 'For you, it’s your income that sets the limit.'])}{' '}
               {a.loan > 0 &&
                 pick([
                   `Banken sjekker også at ${nb('du', 'dere')} tåler en rente på ${pct(a.stressRatePct, 1)}: da blir et lån på ${kr(Math.round(a.loan / 10_000) * 10_000)} om lag ${kr(Math.round(a.stressMonthly / 100) * 100)} i måneden, og ${nb('du', 'dere')} må ha nok igjen til å leve. Har ${nb('du', 'dere')} høye faste utgifter, kan grensen bli lavere.`,
-                  `The bank also checks you could pay at ${pct(a.stressRatePct, 1)}: a loan of ${kr(Math.round(a.loan / 10_000) * 10_000)} would then cost about ${kr(Math.round(a.stressMonthly / 100) * 100)} a month, with enough left to live on. High fixed costs can lower the limit.`,
+                  `The bank also checks you could pay at ${pct(a.stressRatePct, 1)}: a loan of ${kr(Math.round(a.loan / 10_000) * 10_000)} would then cost about ${kr(Math.round(a.stressMonthly / 100) * 100)} a month, with enough left to live on. If you have high fixed costs, your limit can be lower.`,
                 ])}
             </p>
             <p>

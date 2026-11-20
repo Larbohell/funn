@@ -55,13 +55,20 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root.bb-page .bb-map-tiles img {
+  :root.bb-page:not(.bb-theme-light) .bb-map-tiles img {
     mix-blend-mode: normal;
     filter: invert(1) brightness(0.7) contrast(0.7);
   }
-  :root.bb-page .bb-map-tiles img.is-loaded {
+  :root.bb-page:not(.bb-theme-light) .bb-map-tiles img.is-loaded {
     opacity: 0.85;
   }
+}
+:root.bb-page.bb-theme-dark .bb-map-tiles img {
+  mix-blend-mode: normal;
+  filter: invert(1) brightness(0.7) contrast(0.7);
+}
+:root.bb-page.bb-theme-dark .bb-map-tiles img.is-loaded {
+  opacity: 0.85;
 }
 
 .bb-map-pt,

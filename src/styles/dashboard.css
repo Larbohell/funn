@@ -315,7 +315,7 @@ a.bb-btn {
 
 .bb-table tr.is-selected {
   /* A plain paper wash: yellow highlighter is what tags look like. */
-  background: var(--paper-3) !important;
+  background: var(--paper-2) !important;
 }
 
 .bb-num-col {
@@ -946,10 +946,16 @@ tr:hover .bb-row-acts,
 /* ---------- Settings ---------- */
 
 .bb-settings {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-  gap: 36px 56px;
+  /* Columns, not a grid: each section packs under the one above it, so a
+     tall section never leaves a blank gap beside a short one. */
+  columns: 2 360px;
+  column-gap: 56px;
   max-width: 1040px;
+}
+
+.bb-settings > .bb-set-group {
+  break-inside: avoid;
+  margin: 0 0 36px;
 }
 
 .bb-set-group h2 {
@@ -1674,20 +1680,35 @@ tr:hover .bb-row-acts,
   flex-basis: 100%;
 }
 
-/* Settings: what you want in a home (checked on search cards). */
-.bb-want {
-  margin: 4px 0 6px;
+/* Wishes: what the user is looking for in a home (checked on search cards). */
+.bb-wishes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 36px 56px;
+  max-width: 1040px;
+  margin-top: 8px;
 }
-.bb-want div {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  padding: 3px 0;
+.bb-wishes .bb-set-group > p.bb-small {
+  margin-top: 12px;
 }
-.bb-want dt {
-  min-width: 180px;
+.bb-wish-links {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
   color: var(--ink-2);
 }
-.bb-want dd {
-  margin: 0;
+.bb-wish-links li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.bb-wish-links a {
+  color: var(--ink);
+  font-weight: 550;
+}
+
+/* A figure with a note behind it: a faint dotted line under the number. */
+.bb-tip-dotted {
+  text-decoration: underline dotted var(--rule-strong);
+  text-underline-offset: 3px;
+  cursor: help;
 }
