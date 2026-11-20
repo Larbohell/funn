@@ -45,6 +45,15 @@ function num(v: unknown, min = -1e12, max = 1e12): number | undefined {
   return typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : undefined;
 }
 
+/**
+ * A time in milliseconds since 1970. Not `num`: its default ceiling (1e12)
+ * is September 2001, so every real timestamp failed it and a restored
+ * backup lost when homes were added, checked, ruled out and every change.
+ */
+function time(v: unknown): number | undefined {
+  return num(v, 0, 8.64e15);
+}
+
 /** A trimmed, length-capped string without control characters, else undefined. */
 function text(v: unknown, max = MAX_TEXT): string | undefined {
   if (typeof v !== 'string') return undefined;
@@ -261,7 +270,7 @@ function changes(v: unknown): ChangeEvent[] {
   const out: ChangeEvent[] = [];
   for (const x of v.slice(-MAX_CHANGES)) {
     const c = obj(x);
-    const at = num(c.at, 0);
+    const at = time(c.at);
     const field = oneOf(c.field, TRACKED_FIELDS);
     const from = changeValue(c.from);
     const to = changeValue(c.to);
@@ -299,10 +308,10 @@ export function sanitizeListing(raw: unknown, now = Date.now()): TrackedListing 
   if (!isFinnkode(l.id)) return undefined;
   const kind = l.kind === 'rent' ? 'rent' : 'buy';
   const rejected = isObj(l.rejected)
-    ? { at: num(l.rejected.at, 0) ?? now, ...(text(l.rejected.reason) ? { reason: text(l.rejected.reason) } : {}) }
+    ? { at: time(l.rejected.at) ?? now, ...(text(l.rejected.reason) ? { reason: text(l.rejected.reason) } : {}) }
     : undefined;
   const tags = Array.isArray(l.tags) ? [...new Set(l.tags.map(tagId).filter((x): x is string => !!x))].slice(0, MAX_TAGS) : [];
-  const checkedAt = num(l.checkedAt, 0);
+  const checkedAt = time(l.checkedAt);
   const calendar = Array.isArray(l.calendar)
     ? [...new Set(l.calendar.slice(0, MAX_VIEWINGS).map(isoDate).filter((x): x is string => !!x))]
     : [];
@@ -319,8 +328,8 @@ export function sanitizeListing(raw: unknown, now = Date.now()): TrackedListing 
     ...(rejected ? { rejected } : {}),
     overrides: overrides(l.overrides),
     ...(photos ? { photos } : {}),
-    addedAt: num(l.addedAt, 0) ?? now,
-    updatedAt: num(l.updatedAt, 0) ?? now,
+    addedAt: time(l.addedAt) ?? now,
+    updatedAt: time(l.updatedAt) ?? now,
     ...(checkedAt !== undefined ? { checkedAt } : {}),
     changes: changes(l.changes),
     ...(calendar.length ? { calendar } : {}),
@@ -339,11 +348,11 @@ function previous(v: unknown, now: number): PreviousListing[] | undefined {
     const price = num(p.price, 0);
     const status = oneOf(p.status, STATUSES);
     const rejected = isObj(p.rejected)
-      ? { at: num(p.rejected.at, 0) ?? now, ...(text(p.rejected.reason) ? { reason: text(p.rejected.reason) } : {}) }
+      ? { at: time(p.rejected.at) ?? now, ...(text(p.rejected.reason) ? { reason: text(p.rejected.reason) } : {}) }
       : undefined;
     out.push({
       id: p.id,
-      addedAt: num(p.addedAt, 0) ?? now,
+      addedAt: time(p.addedAt) ?? now,
       ...(price !== undefined ? { price } : {}),
       ...(status ? { status } : {}),
       ...(rejected ? { rejected } : {}),
