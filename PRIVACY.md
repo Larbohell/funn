@@ -20,7 +20,7 @@ Funn is a browser extension that adds a private notebook to home listings on fin
 
 **Your control.** You can download a backup, restore it, or delete everything from the settings. Removing the extension deletes all its data.
 
-**Contact.** Questions: open an issue at https://github.com/Larbohell/finn-bedre/issues.
+**Contact.** Questions: see https://larshellesy.lt/funn.
 
 Funn is not affiliated with FINN.no AS.
 
@@ -48,6 +48,6 @@ Funn er en nettleserutvidelse som legger en privat notatbok til boligannonser p�
 
 **Du bestemmer.** Du kan laste ned en sikkerhetskopi, hente den inn igjen eller slette alt fra innstillingene. Når du fjerner utvidelsen, slettes alle dataene.
 
-**Kontakt.** Spørsmål: opprett en sak på https://github.com/Larbohell/finn-bedre/issues.
+**Kontakt.** Spørsmål: se https://larshellesy.lt/funn.
 
 Funn er ikke tilknyttet FINN.no AS.

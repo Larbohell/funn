@@ -1,0 +1,5 @@
+No account is needed. Build from the attached sources: see "Building the store package" in README.md (Node 22, npm ci, npm run build:firefox; output in .output/firefox-mv3, identical to the uploaded package).
+
+web-ext lint reports two innerHTML warnings inside the bundles. Both are Preact's own support for dangerouslySetInnerHTML, which Funn never uses: the sources contain no innerHTML or dangerouslySetInnerHTML in our code.
+
+To try it: open https://www.finn.no/realestate/homes/search.html and open any listing; the notebook panel appears on the right. Click the toolbar icon to open the book. The Map view in the book shows followed homes on Kartverket's map. Travel time (Entur) is off until you press "Turn on travel time" there; Firefox then asks for the optional locationInfo data consent.

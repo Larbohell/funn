@@ -34,6 +34,17 @@ npm run build:firefox    # Firefox 128+: .output/firefox-mv3
 
 The book opens by itself after install. Pin the toolbar icon to get back to it.
 
+## Building the store package (for Firefox Add-ons reviewers)
+
+The Firefox package is bundled and minified by WXT (Vite/Rollup), all open source and run locally. To rebuild it from these sources:
+
+- Tested on Ubuntu 24.04 (x86_64) and macOS, with **Node 22** (22.23.5) and npm 10.9. Use Node 22 rather than the reviewer default Node 24, so the output matches byte for byte.
+- `npm ci` (installs the exact versions in `package-lock.json`)
+- `npm run build:firefox`
+- The result is `.output/firefox-mv3/`, identical to the uploaded package (checked with `diff -r` against the unzipped store package).
+
+No other tools, downloads or private code are needed.
+
 ## Develop
 
 ```sh

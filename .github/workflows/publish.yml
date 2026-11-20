@@ -1,0 +1,44 @@
+name: Publish update
+
+# Builds the current version and sends it to the Chrome Web Store and/or
+# Firefox Add-ons for review. Manual only (Actions minutes are limited):
+# run it from the Actions tab. Only for updates; the first version of each
+# listing was submitted by hand. Secrets: see store/PUBLISHING.md.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Which store
+        type: choice
+        options: [both, chrome, firefox]
+        default: both
+      staged:
+        description: Chrome only: wait for me to press Publish after review
+        type: boolean
+        default: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run compile && npm test
+      - run: npm run zip && npm run zip:firefox
+      - name: Submit
+        env:
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+          CWS_SERVICE_ACCOUNT_JSON: ${{ secrets.CWS_SERVICE_ACCOUNT_JSON }}
+          WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_SECRET }}
+        run: node scripts/publish.mjs ${{ inputs.target }} ${{ inputs.staged && '--staged' || '' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: .output/*.zip

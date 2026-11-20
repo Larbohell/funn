@@ -10,11 +10,12 @@ Everything needed to publish Funn on the Chrome Web Store and Firefox Add-ons (A
 | Icon | `public/icon/128.png` (from `assets/icon.svg`, `node e2e/icons.mjs`) |
 | Screenshots, 1280×800 | `screenshots/{en,nb}/`, numbered in upload order. Chrome takes 5 (1 to 5), AMO takes all 7. Made from `PLACEHOLDERS=1 SCALE=2 node e2e/tour.mjs <nb|en> light` at 1440×900, top frame scaled to 1280×800 (search = `16-search-struck`). With PLACEHOLDERS the harness draws neutral shapes for Finn's and agents' photos and logos, and leaves Finn's ad slots blank in the picture (the extension itself never hides ads) |
 | Promo tiles | `promo/small-tile-*.png` (440×280), `promo/marquee-*.png` (1400×560), from `node e2e/store-tiles.mjs` |
-| Privacy policy | `../PRIVACY.md`; the stores need it at a public URL |
+| Privacy policy | `../PRIVACY.md`; public at https://larshellesy.lt/funn/privacy (pages built by `node site/build.mjs`) |
+| Step-by-step publishing guide | `PUBLISHING.md` |
 
 ## Answers for the forms
 
-**Category:** Chrome: Productivity (or Tools). AMO: Shopping (or Other).
+**Category:** Chrome: Lifestyle › Household (or Productivity › Workflow & Planning). AMO: Shopping and Search Tools.
 
 **Single purpose (Chrome):** Help people house hunting on finn.no keep track of and weigh up the homes they look at: private notes, tags, monthly cost estimates, viewings, a map and travel time for those listings, and a side-by-side comparison. Every feature serves that one purpose.
 
@@ -25,7 +26,7 @@ Everything needed to publish Funn on the Chrome Web Store and Firefox Add-ons (A
 - Remote code: none. All code ships in the package.
 - No other permissions. The map loads image tiles from `cache.kartverket.no` and opt-in travel time calls `api.entur.io`; both are public, CORS-enabled services, so they need no host permission, only the CSP entries in `wxt.config.ts`.
 
-**Data usage (Chrome):** Tick **Location** only. Explain: "Only if the user turns on travel time: the coordinates of homes they follow and of up to two places they save (e.g. work), and the address text they search for, are sent to Entur's public journey planner (api.entur.io) to work out travel time by public transport. Nothing is sent to the developer." No other data types: Google Calendar / Outlook links (off by default; the .ics file is the default) are pages the user opens with their own click, carry only the viewing's address, time and Finn link, never the user's notes, and are not sent by the extension. Certify that data is not sold, not used for unrelated purposes and not used for creditworthiness.
+**Data usage (Chrome):** Chrome's User Data FAQ (question 3) says data that is only stored or processed on the device must be disclosed too, so tick what Funn handles, not only what it sends: **Personally identifiable information** (the name of a co-buyer, if the user enters one), **Financial and payment information** (income, savings, debts, budget and loan offers the user types in), **Location** (positions of followed homes and the user's saved places; sent to Entur only if travel time is on), **Web history** (which finn.no listings the user opened, to mark them as seen; last 3,000) and **Website content** (facts read from finn.no listings). Leave the rest unticked (health, authentication, personal communications, user activity). Certify all three statements: not sold or transferred to third parties outside the approved use cases, not used for purposes unrelated to the single purpose, not used for creditworthiness or lending. Explanation where asked: "Everything is stored only in the user's browser (storage.local). Nothing is sent to the developer. Only if the user turns on travel time are the coordinates of their homes and saved places, and address searches they type, sent to Entur's public journey planner (api.entur.io)." Calendar links (Google/Outlook, off by default) are pages the user opens with their own click and never carry notes.
 
 **AMO data collection:** declared in the manifest as `data_collection_permissions: { required: ['none'], optional: ['locationInfo'] }`. Firefox asks for `locationInfo` when the user turns on travel time in the book, and it is released when they turn it off.
 

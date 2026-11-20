@@ -5,3 +5,4 @@ web-ext.config.ts
 e2e/out
 *.log
 .DS_Store
+site/out/

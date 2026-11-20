@@ -8,7 +8,7 @@ export default defineConfig({
   publicDir: 'public',
   manifestVersion: 3,
   // AMO reviews the sources zip; leave out store art and test harnesses.
-  zip: { excludeSources: ['store/**', 'e2e/**', '.github/**'] },
+  zip: { excludeSources: ['store/**', 'e2e/**', '.github/**', 'scripts/**', 'site/**'] },
   vite: () => ({
     plugins: [preact()],
     ...(process.env.NOMINIFY ? { build: { minify: false } } : {}),
