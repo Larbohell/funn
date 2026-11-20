@@ -28,7 +28,7 @@
 export const CONDITION_VERSION = 2;
 
 /** The stored summary, if the current parser wrote it. */
-export function readCondition<T extends { v?: number }>(c: T | undefined): T | undefined {
+export function readCondition<T extends { v?: number; tg3?: number }>(c: T | undefined): T | undefined {
   return c?.v === CONDITION_VERSION ? c : undefined;
 }
 
