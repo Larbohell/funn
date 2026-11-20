@@ -18,6 +18,7 @@ import { FinnPhoto, GalleryDialog, type GalleryTab, type PhotoActions } from '..
 import type { Gallery } from '../lib/finn/media';
 import { finnPhotoClicks } from './photoClicks';
 import { finnImage, safeLinkUrl } from '../lib/sanitize';
+import { holdKeys } from './keys';
 import type { ConditionFacts } from '../lib/types';
 import { splitMonthly } from '../lib/finance';
 import { meLabel, partnerLabel } from '../ui/names';
@@ -56,6 +57,9 @@ export function Panel({ ctx, settings, gallery, peek }: { ctx: ListingContext; s
   const stored = peek ? (peek.listing === null ? undefined : peek.listing) : own;
   const [striking, setStriking] = useState(false);
   const [showGallery, setShowGallery] = useState<{ tab: GalleryTab; open?: string }>();
+  // While the photo viewer is open, J, K, Esc and the rest belong to it, not to browsing the list.
+  const galleryOpen = !!showGallery;
+  useEffect(() => (galleryOpen ? holdKeys() : undefined), [galleryOpen]);
   const [toast, setToast] = useState<ToastState>();
   const [confirmUnsave, setConfirmUnsave] = useState(false);
   const asideRef = useRef<HTMLElement>(null);

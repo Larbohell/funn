@@ -14,6 +14,15 @@ export function setKeyHandler(h: Handler | undefined) {
   handler = h;
 }
 
+/** Dialogs open over the search (the photo viewer): their keys are their own. */
+let held = 0;
+export function holdKeys(): () => void {
+  held++;
+  return () => {
+    held = Math.max(0, held - 1);
+  };
+}
+
 export function isTyping(el: EventTarget | null): boolean {
   const n = el as HTMLElement | null;
   if (!n || !n.tagName) return false;
@@ -22,7 +31,7 @@ export function isTyping(el: EventTarget | null): boolean {
 
 /** A key pressed inside one of our shadow roots. */
 export function fromShadow(e: KeyboardEvent) {
-  if (!handler || e.type !== 'keydown' || isTyping(e.target)) return;
+  if (!handler || held || e.type !== 'keydown' || isTyping(e.target)) return;
   // Space and Enter on one of our buttons press that button.
   const tag = (e.target as HTMLElement | null)?.tagName;
   if ((e.key === ' ' || e.key === 'Enter') && (tag === 'BUTTON' || tag === 'A')) return;
@@ -31,7 +40,7 @@ export function fromShadow(e: KeyboardEvent) {
 
 /** A key pressed on Finn's page. */
 export function fromPage(e: KeyboardEvent) {
-  if (!handler || isTyping(e.target)) return;
+  if (!handler || held || isTyping(e.target)) return;
   const tag = (e.target as HTMLElement | null)?.tagName;
   if ((e.key === ' ' || e.key === 'Enter') && (tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY')) return;
   handler(e);

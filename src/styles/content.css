@@ -947,7 +947,7 @@
   border: 1px solid var(--rule);
   border-radius: 10px;
   box-shadow: var(--shadow);
-  z-index: 2147482000;
+  z-index: 2147481500;
   font-size: 13px;
 }
 .bb-keys-tab {
@@ -963,7 +963,7 @@
   border: 1px solid var(--rule-strong);
   border-radius: 8px;
   box-shadow: var(--shadow);
-  z-index: 2147482000;
+  z-index: 2147481500;
   font-size: 13px;
 }
 .bb-keys-tab[style*='left'] {

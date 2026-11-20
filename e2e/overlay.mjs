@@ -101,6 +101,21 @@ check('then only the home before and after are read ahead', listingReads.length 
 const text = await panel.innerText();
 check('quick look shows a monthly cost', /kr/.test(text) && /i måneden|mnd/.test(text), text.slice(0, 80));
 await page.screenshot({ path: `${out}/quick-look.png` });
+// The note reads as paper while you write: no wash, no resize handle, it grows
+const note = ui.loc('.bb-note', { host: OVER });
+await note.click();
+await page.waitForTimeout(300);
+const noteBefore = await note.evaluate((el) => el.offsetHeight);
+await page.keyboard.type('Lyst\nStille gate\nSpør om fellesgjeld\nSjekk loftsbod\nBalkong mot sør');
+const noteLook = await note.evaluate((el) => { const cs = getComputedStyle(el); return { bg: cs.backgroundColor, resize: cs.resize, h: el.offsetHeight }; });
+check('the note has no wash or resize handle while writing', /rgba\(0, 0, 0, 0\)|transparent/.test(noteLook.bg) && noteLook.resize === 'none', JSON.stringify(noteLook));
+check('the note grows with what you write', noteLook.h > noteBefore, `${noteBefore} -> ${noteLook.h}`);
+await page.screenshot({ path: `${out}/note.png` });
+for (let i = 0; i < 5; i++) await page.keyboard.press('Control+Backspace');
+await page.keyboard.press('Control+a');
+await page.keyboard.press('Delete');
+await page.mouse.click(5, 300);
+await page.waitForTimeout(700);
 
 // J follows with the panel, without closing and reopening it
 await panel.evaluate((el) => (el.dataset.e2eMark = '1'));
@@ -126,6 +141,22 @@ for (let i = 0; i < 4; i++) await page.keyboard.press('j');
 await page.waitForTimeout(2500);
 const run = readCodes().slice(readsBeforeRun);
 check('fast J presses read only where you stop and its neighbours', run.length <= 3 && run.every((c) => [ids[6], ids[7], ids[8]].includes(c)), `${run.join(' ')} / ${ids.slice(5, 9).join(' ')}`);
+// The photo viewer opened from the quick look sits above the key card
+await ui.loc('.bb-peek-photo-open', { host: OVER }).click();
+await until(() => ui.loc('.bb-g', { host: OVER }).count(), 3000);
+const keysCovered = await ui.loc('.bb-keys', { host: OVER }).evaluate((el) => {
+  const r = el.getBoundingClientRect();
+  const top = el.getRootNode().elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  return !el.contains(top);
+}).catch(() => true);
+check('the photo viewer covers the key card', keysCovered);
+// Esc steps back from the big photo to the grid, then closes the viewer
+for (let i = 0; i < 2; i++) {
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(400);
+}
+const gv = await ui.loc('.bb-g', { host: OVER }).count(), pv = await panel.count();
+check('Esc closes the photo viewer first', gv === 0 && pv === 1, `viewer ${gv}, panel ${pv}`);
 await page.keyboard.press('Escape');
 await page.waitForTimeout(400);
 check('Esc closes the quick look', (await panel.count()) === 0);

@@ -445,7 +445,8 @@
   display: block;
   width: 100%;
   min-height: calc(var(--line) * 4 + 4px);
-  resize: vertical;
+  resize: none;
+  overflow: hidden;
   border: 0;
   outline: none;
   padding: 2px 2px 0 2px;
@@ -468,11 +469,10 @@
   outline: none;
 }
 
-/* Focus keeps the ruled lines muted (they read as paper). The page
-   takes a faint wash instead, and the caret is in the accent ink, so
-   keyboard users still see where they are. */
+/* Writing in it looks like writing on paper: no wash, no frame, the ruled
+   lines stay as they are. The caret is in the accent ink, so you still see
+   where you are. */
 .bb-note:focus {
-  background-color: var(--paper-2);
   caret-color: var(--accent);
 }
 

@@ -281,6 +281,14 @@ export function NoteField(props: { value: string; onSave: (s: string) => void; a
     };
   }, []);
 
+  // The page grows with what you write, like a notepad, with no resize handle.
+  useLayoutEffect(() => {
+    const el = area.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [text]);
+
   const flush = () => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = undefined;
