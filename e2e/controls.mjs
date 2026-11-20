@@ -281,7 +281,7 @@ check('panel: book button opens dashboard', await until(async () => ctx.pages().
 await dash.bringToFront();
 await dash.goto(dash.url().replace(/#.*$/, '#settings'));
 await dash.waitForTimeout(500);
-const backup = { app: 'Boligbok', schemaVersion: 1, exportedAt: new Date().toISOString(), settings: { locale: 'nb', equity: 600000, ratePct: 4.4, years: 20, loanFeeMonthly: 75 }, offers: { amount: 0, offers: [] }, listings: [] };
+const backup = { app: 'Funn', schemaVersion: 1, exportedAt: new Date().toISOString(), settings: { locale: 'nb', equity: 600000, ratePct: 4.4, years: 20, loanFeeMonthly: 75 }, offers: { amount: 0, offers: [] }, listings: [] };
 await dash.locator('input[type=file]').setInputFiles({ name: 'old-backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
 const after = await until(async () => { const st = await store(); return st.offers?.offers?.some((o) => o.ratePct === 4.4) && st; }, 4000);
 const migrated = after?.offers?.offers?.find((o) => o.ratePct === 4.4);

@@ -17,7 +17,7 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `${BRAND.slug}-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `${BRAND.name.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   };

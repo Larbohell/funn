@@ -1,4 +1,4 @@
-// Boligbok's own hover notes, in the PRODUCTION build with real mouse moves
+// Funn's own hover notes, in the PRODUCTION build with real mouse moves
 // and keys: on a search card, in the listing panel and in the book. Checks
 // that the note appears, says the right thing, stays in the viewport, is
 // read out (aria-describedby), goes away on Escape, and that none of our UI

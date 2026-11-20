@@ -1,4 +1,4 @@
-// Accessibility check of Boligbok's UI on finn.no: runs axe inside our
+// Accessibility check of Funn's UI on finn.no: runs axe inside our
 // (open, e2e-build) shadow roots on a search page and a listing, then walks
 // the keyboard through the panel and reports the focus order.
 // Usage: npx wxt build --mode e2e && node e2e/a11y-content.mjs [nb|en]

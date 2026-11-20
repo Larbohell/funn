@@ -1,6 +1,6 @@
 // Performance harness: loads live finn.no pages with and without the built
 // extension and reports CDP metrics, layout shift, long tasks and time until
-// Boligbok's UI is on screen. Optionally seeds the book with N listings.
+// Funn's UI is on screen. Optionally seeds the book with N listings.
 // Usage: node e2e/perf.mjs [runs=3] [seed=0]
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';

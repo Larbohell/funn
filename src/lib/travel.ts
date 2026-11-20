@@ -18,7 +18,7 @@ export const ENTUR_ORIGIN = 'https://api.entur.io';
 const JOURNEY_URL = `${ENTUR_ORIGIN}/journey-planner/v3/graphql`;
 const GEOCODER_URL = `${ENTUR_ORIGIN}/geocoder/v1/autocomplete`;
 /** Entur asks clients to identify the app (not the user) as "<org>-<app>". */
-const CLIENT_NAME = `${BRAND.slug}-browserextension`;
+const CLIENT_NAME = `${BRAND.name.toLowerCase()}-browserextension`;
 
 export const MAX_PLACES = 2;
 /** A computed time is reused for this long; timetables change slowly. */

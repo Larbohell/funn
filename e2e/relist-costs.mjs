@@ -5,7 +5,7 @@
 //
 // A relisting can't be waited for, so we make one: follow a live home, then
 // move it in storage to a lower, made-up finnkode marked as gone from Finn.
-// To Boligbok that is exactly a home followed earlier and listed again.
+// To Funn that is exactly a home followed earlier and listed again.
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';

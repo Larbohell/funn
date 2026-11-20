@@ -1,4 +1,4 @@
-// "Skal Boligbok følge med?" (ask on first save) and the X/Ctrl+Z keys in a
+// "Skal Funn følge med?" (ask on first save) and the X/Ctrl+Z keys in a
 // real Firefox, on the STORE build, against live finn.no, with real clicks.
 //   npx wxt build -b firefox && MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 node e2e/firefox-watch-ask.mjs
 import { createRequire } from 'node:module';

@@ -2,7 +2,7 @@ import { saveSettings } from '../lib/store';
 import { t } from '../lib/i18n';
 
 /**
- * Asked once, the first time a home goes into the book: should Boligbok
+ * Asked once, the first time a home goes into the book: should Funn
  * re-read saved homes on Finn now and then, to notice price changes and
  * sales? Nothing is checked in the background until the user says yes.
  * "band" sits inside the panel or the book; "toast" floats at the bottom of

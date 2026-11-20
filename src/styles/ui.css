@@ -1,5 +1,5 @@
 /*
- * Boligbok's look: a house hunter's notebook. Warm paper, ink, hairline
+ * Funn's look: a house hunter's notebook. Warm paper, ink, hairline
  * rules instead of boxes, highlighter strokes for tags and a red pen for
  * striking out. Shared by the listing panel, the search card controls and
  * the dashboard.
@@ -300,7 +300,7 @@
   font-weight: 600;
 }
 
-/* "Should Boligbok keep an eye on ...?" (WatchAsk), asked once. */
+/* "Should Funn keep an eye on ...?" (WatchAsk), asked once. */
 .bb-watch-ask p {
   margin: 0 0 8px;
   font-size: 13px;

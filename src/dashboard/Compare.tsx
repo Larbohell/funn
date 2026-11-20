@@ -268,7 +268,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
                   return (
                     <td key={c.l.id}>
                       {href ? (
-                        <a class="bb-prospectus-link" href={href} target="_blank" rel="noopener noreferrer" data-bb-tip={t('prospectusHint')}>
+                        <a class="bb-prospectus-link" href={href} target="_blank" rel="noopener noreferrer">
                           <FileText aria-hidden="true" />
                           {t('prospectusShort')}
                           <ExternalLink aria-hidden="true" class="bb-ext" />
