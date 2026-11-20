@@ -7,7 +7,7 @@ Everything needed to publish Funn on the Chrome Web Store and Firefox Add-ons (A
 | Packages | `npm run zip` → `.output/funn-<version>-chrome.zip`; `npm run zip:firefox` → `-firefox.zip` and `-sources.zip` (AMO asks for sources because the code is bundled) |
 | Name, short description | `src/brand.ts`, `public/_locales/{en,nb}/messages.json` |
 | Long description | `listing.en.md`, `listing.nb.md` |
-| Icon | `public/icon/128.png` (from `assets/icon.svg`, `node e2e/icons.mjs`) |
+| Icon | `public/icon/128.png` (brass key on green, from `assets/icon.svg`, `node e2e/icons.mjs`; promo tiles `node e2e/store-tiles.mjs`) |
 | Screenshots, 1280×800 | `screenshots/{en,nb}/`, numbered in upload order. Chrome takes 5 (1 to 5), AMO takes all 7. Made from `PLACEHOLDERS=1 SCALE=2 node e2e/tour.mjs <nb|en> light` at 1440×900, top frame scaled to 1280×800 (search = `16-search-struck`). With PLACEHOLDERS the harness draws neutral shapes for Finn's and agents' photos and logos, and leaves Finn's ad slots blank in the picture (the extension itself never hides ads) |
 | Promo tiles | `promo/small-tile-*.png` (440×280), `promo/marquee-*.png` (1400×560), from `node e2e/store-tiles.mjs` |
 | Privacy policy | `../PRIVACY.md`; public at https://larshellesy.lt/funn/privacy (pages built by `node site/build.mjs`) |
