@@ -1,4 +1,4 @@
-import { BookOpen, ChevronLeft, Landmark, ChevronRight, DraftingCompass, ExternalLink, FileText, Images, PanelRightClose, TriangleAlert, TrendingDown, TrendingUp, Undo2, X } from 'lucide-preact';
+import { BookOpen, Landmark, ChevronRight, DraftingCompass, ExternalLink, FileText, Images, PanelRightClose, TriangleAlert, TrendingDown, TrendingUp, Undo2, X } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { finnTopInset, watchTopInset } from './finnChrome';
 import { BRAND } from '../brand';
@@ -284,11 +284,6 @@ export function Panel({ ctx, settings, gallery, peek }: { ctx: ListingContext; s
       )}
 
       <div class="bb-p-body">
-        {peek && (photos.length > 0 ? (
-          <PeekPhotos photos={photos} onOpen={(uri) => setShowGallery({ tab: 'photos', open: uri })} />
-        ) : peek.loading ? (
-          <div class="bb-peek-photo bb-peek-photo--empty" aria-hidden="true" />
-        ) : null)}
         {peek?.loading && <p class="bb-peek-status bb-small bb-muted" role="status">{t('quickLoading')}</p>}
         {peek?.failed && <p class="bb-peek-status bb-small bb-muted" role="status">{t('quickFailed')}</p>}
         {struck ? (
@@ -622,42 +617,3 @@ function Fact({ label, value }: { label: string; value: string }) {
   );
 }
 
-/** One big photo with arrows, in the quick look. A click opens the full viewer. */
-function PeekPhotos({ photos, onOpen }: { photos: Gallery['photos']; onOpen: (uri: string) => void }) {
-  const [i, setI] = useState(0);
-  useEffect(() => setI(0), [photos]);
-  const p = photos[Math.min(i, photos.length - 1)];
-  // Keep the photo on screen until the next one is ready, so moving between
-  // homes or photos never flashes an empty frame.
-  const [shown, setShown] = useState(p);
-  useEffect(() => {
-    if (p.uri === shown.uri) return;
-    let alive = true;
-    const img = new Image();
-    img.src = finnImage(p.uri, 960) ?? '';
-    const swap = () => alive && setShown(p);
-    img.decode().then(swap, swap);
-    return () => {
-      alive = false;
-    };
-  }, [p.uri]);
-  const step = (by: number) => setI((x) => (x + by + photos.length) % photos.length);
-  return (
-    <div class="bb-peek-photo">
-      <button type="button" class="bb-peek-photo-open" aria-label={t('seeAllPhotos', { n: photos.length })} onClick={() => onOpen(p.uri)}>
-        <FinnPhoto key={shown.uri} photo={shown} width={960} eager class="bb-peek-img" />
-      </button>
-      {photos.length > 1 && (
-        <>
-          <button type="button" class="bb-peek-nav bb-peek-nav--prev" aria-label={t('prevPhoto')} onClick={() => step(-1)}>
-            <ChevronLeft aria-hidden="true" />
-          </button>
-          <button type="button" class="bb-peek-nav bb-peek-nav--next" aria-label={t('nextPhoto')} onClick={() => step(1)}>
-            <ChevronRight aria-hidden="true" />
-          </button>
-          <span class="bb-peek-count bb-num">{t('photoCount', { i: i + 1, n: photos.length })}</span>
-        </>
-      )}
-    </div>
-  );
-}

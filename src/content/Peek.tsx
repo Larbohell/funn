@@ -10,12 +10,11 @@
  * Nothing is fetched on hover, while the panel is closed or in the background,
  * and photos are shown from Finn's own image server, never stored.
  */
-import { useEffect, useLayoutEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { fetchListingPage } from '../lib/finn/fetch';
 import type { ListingPage } from '../lib/finn/parse-listing';
 import { markOpened, recordFacts } from '../lib/store';
-import type { Photo, Settings, TrackedListing } from '../lib/types';
-import { finnImage, safeImageUrl } from '../lib/sanitize';
+import type { Settings, TrackedListing } from '../lib/types';
 import type { CardSlot } from './Cards';
 import { freeBand, watchAds } from './ads';
 import { finnTopInset, watchTopInset } from './finnChrome';
@@ -24,6 +23,8 @@ import { enqueue, pages, remember } from './pages';
 
 /** Wait this long after the user lands on a home, so holding J does not read every page it passes. */
 const SETTLE_MS = 350;
+
+const NO_GALLERY = { photos: [], floorPlans: [] };
 
 export const PEEK_WIDTH = 480;
 /** Show "getting the rest" only when it takes a while, so moving between homes does not flicker. */
@@ -75,27 +76,16 @@ export function Peek(props: { slot: CardSlot; around: CardSlot[]; settings: Sett
     };
   }, [slot.id]);
 
-  // The next and previous homes' first photo, from the cards Finn already
-  // shows, so the photo is there the moment you press J or K.
-  useEffect(() => {
-    for (const s of props.around) {
-      const first = cardImages(s.article)[0];
-      const src = first && finnImage(first.uri, 960);
-      if (src) new Image().src = src;
-    }
-  }, [props.around.map((s) => s.id).join()]);
-
   // Mark the card that is open, so it is easy to find in the list.
   useEffect(() => {
     slot.article.setAttribute('data-bb-peek', '');
     return () => slot.article.removeAttribute('data-bb-peek');
   }, [slot.article]);
 
-  // Until the listing's own page is read, show the photos the card already has,
-  // so moving from home to home never blanks the panel.
-  const cardPhotos = useMemo(() => cardImages(slot.article), [slot.article]);
   const facts = page ? { ...slot.ctx.facts, ...page.facts } : slot.ctx.facts;
-  const gallery = page?.gallery.photos.length ? page.gallery : { photos: cardPhotos, floorPlans: page?.gallery.floorPlans ?? [] };
+  // Photos are browsed on the card itself now; the panel lists the pins and
+  // links to the viewer once the page is read.
+  const gallery = page?.gallery ?? NO_GALLERY;
   return (
     <Panel
       ctx={{ ...slot.ctx, facts }}
@@ -123,15 +113,6 @@ function readAhead(around: CardSlot[], stop: AbortSignal) {
   }
 }
 
-function cardImages(article: HTMLElement): Photo[] {
-  const out: Photo[] = [];
-  for (const img of article.querySelectorAll<HTMLImageElement>('img')) {
-    if (/logo/i.test(img.alt)) continue;
-    const uri = safeImageUrl(img.currentSrc || img.src)?.replace(/\/dynamic\/[a-z0-9]+\//i, '/dynamic/default/');
-    if (uri && !out.some((p) => p.uri === uri)) out.push({ uri });
-  }
-  return out;
-}
 
 /**
  * Where the panel goes: it floats over Finn's filter column, with its right

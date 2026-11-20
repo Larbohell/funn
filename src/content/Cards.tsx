@@ -31,6 +31,7 @@ import { WatchAsk } from '../ui/WatchAsk';
 import { SkimKeys } from './SkimKeys';
 import { CardRelisted, useRelistedFor } from './Relisted';
 import { CardPhotos, notePointer, stepCardPhoto } from './CardPhotos';
+import { CardViewer } from './CardViewer';
 
 /**
  * The cards whose photo arrows are set up: each card the first time the
@@ -124,6 +125,8 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
   const relisted = useRelistedFor(props.slots, book);
   const [peekId, setPeekId] = useState<string>();
   const [focusId, setFocusId] = useState<string>();
+  const [viewer, setViewer] = useState<{ slot: CardSlot; open: string | undefined }>();
+  const openViewer = useMemo(() => (slot: CardSlot, open: string | undefined) => setViewer({ slot, open }), []);
   const photos = usePhotoMounts(props.slots, focusId);
   const seenHere = useRef(new Set<string>());
   // The first home that goes into the book from this page asks whether to
@@ -419,7 +422,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
         ),
       )}
       {photos.map(([slot, mount]) =>
-        createPortal(<CardPhotos key={slot.id} slot={slot} picks={book.get(slot.id)?.photos} keys={focusId === slot.id} />, mount),
+        createPortal(<CardPhotos key={slot.id} slot={slot} picks={book.get(slot.id)?.photos} keys={focusId === slot.id} onOpen={props.settings.photoViewer ? openViewer : undefined} />, mount),
       )}
       {createPortal(
         <>
@@ -466,6 +469,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
               <span class="bb-link">{reveal ? t('hideStruck') : t('showStruck')}</span>
             </button>
           )}
+          {viewer && <CardViewer key={viewer.slot.id} slot={viewer.slot} open={viewer.open} listing={book.get(viewer.slot.id)} onClose={() => setViewer(undefined)} />}
           {peekSlot && (
             <Peek key="peek" slot={peekSlot} around={peekAround} settings={props.settings} listing={book.get(peekSlot.id)} onClose={() => setPeekId(undefined)} />
           )}

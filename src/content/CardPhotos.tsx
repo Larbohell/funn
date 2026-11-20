@@ -14,7 +14,7 @@
  * box (nothing of Finn's is moved or changed), and lets clicks through to
  * Finn's link, so a click on the photo still opens the listing.
  */
-import { ChevronLeft, ChevronRight, LoaderCircle } from 'lucide-preact';
+import { ChevronLeft, ChevronRight, Images, LoaderCircle } from 'lucide-preact';
 import { memo } from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { fetchListingPage } from '../lib/finn/fetch';
@@ -108,9 +108,34 @@ export function photoBox(article: HTMLElement): HTMLElement | undefined {
   return box;
 }
 
+/**
+ * Reads a card's listing page (for its photos), once, after any read queued
+ * before it. Remembered inside the queued job, so a quick look or viewer
+ * queued right behind this read finds the page instead of reading it again.
+ * A miss is not remembered, so the next press tries again.
+ */
+export async function readCardPage(slot: CardSlot) {
+  return (
+    pages.get(slot.id) ??
+    (await enqueue(async () => {
+      const known = pages.get(slot.id);
+      if (known) return known;
+      const got = await fetchListingPage(slot.ctx.url, slot.id, slot.ctx.kind);
+      if (got) remember(slot.id, got);
+      return got;
+    }))
+  );
+}
+
 type Note = 'one' | 'failed';
 
-export const CardPhotos = memo(function CardPhotos(props: { slot: CardSlot; picks: PhotoPicks | undefined; keys: boolean }) {
+export const CardPhotos = memo(function CardPhotos(props: {
+  slot: CardSlot;
+  picks: PhotoPicks | undefined;
+  keys: boolean;
+  /** Opens the photo viewer on this photo; undefined when the user keeps Finn's own click (setting photoViewer). */
+  onOpen?: (slot: CardSlot, uri: string | undefined) => void;
+}) {
   const { slot } = props;
   const [list, setList] = useState<string[]>();
   /** Index in `list` of the photo shown; -1 = Finn's own photo, not in the list. */
@@ -170,6 +195,42 @@ export const CardPhotos = memo(function CardPhotos(props: { slot: CardSlot; pick
     };
   }, [slot.article]);
 
+  // A plain click on the photo opens the viewer at the photo shown, instead
+  // of the listing. Cmd/Ctrl/Shift-click and the middle button still open
+  // the listing the way Finn's link does, and the text under the photo
+  // still opens it as before.
+  const openRef = useRef(props.onOpen);
+  openRef.current = props.onOpen;
+  const shownRef = useRef(shown);
+  shownRef.current = shown;
+  useEffect(() => {
+    const box = photoBox(slot.article);
+    if (!box) return;
+    const onClick = (e: MouseEvent) => {
+      const open = openRef.current;
+      if (!open || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.defaultPrevented) return;
+      const target = e.target as Element | null;
+      // Our own arrows, and Finn's buttons over the photo (the heart), keep their clicks.
+      if (!target?.closest || target.closest('[data-boligbok]')) return;
+      const control = target.closest('button, w-button, [role="button"], input, label');
+      if (control && slot.article.contains(control)) return;
+      const r = box.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      open(slot, shownRef.current ?? state.current.cover);
+    };
+    slot.article.addEventListener('click', onClick, true);
+    return () => slot.article.removeEventListener('click', onClick, true);
+  }, [slot.article]);
+  // The pointer shows a magnifier over the photo (page style in main.tsx).
+  const zoom = over && !!props.onOpen;
+  useEffect(() => {
+    if (!zoom) return;
+    slot.article.setAttribute('data-bb-photo-zoom', '');
+    return () => slot.article.removeAttribute('data-bb-photo-zoom');
+  }, [zoom, slot.article]);
+
   const show = async (target: number, by: 1 | -1, tries = 0): Promise<void> => {
     const s = state.current;
     const l = s.list;
@@ -208,21 +269,10 @@ export const CardPhotos = memo(function CardPhotos(props: { slot: CardSlot; pick
     const s = state.current;
     s.loading = true;
     const slow = setTimeout(() => setBusy(by), SLOW_MS);
-    // Remembered inside the queued job, so a quick look queued right behind
-    // this read finds the page instead of reading it again.
-    const page =
-      pages.get(slot.id) ??
-      (await enqueue(async () => {
-        const known = pages.get(slot.id);
-        if (known) return known;
-        const got = await fetchListingPage(slot.ctx.url, slot.id, slot.ctx.kind);
-        if (got) remember(slot.id, got);
-        return got;
-      }));
+    const page = await readCardPage(slot);
     clearTimeout(slow);
     setBusy(undefined);
     s.loading = false;
-    // A miss is not remembered, so the next press tries again.
     if (!page) {
       s.want = 0;
       return flash('failed');
@@ -310,6 +360,22 @@ export const CardPhotos = memo(function CardPhotos(props: { slot: CardSlot; pick
         <span class="bb-cp-count bb-cp-count--on" aria-hidden="true">
           {note === 'one' ? t('cardPhotoOnlyOne') : t('cardPhotoFailed')}
         </span>
+      ) : props.onOpen ? (
+        // Also the keyboard's way into the viewer.
+        <button
+          type="button"
+          class={`bb-cp-count bb-cp-all${over || focused || props.keys ? ' bb-cp-count--on' : ''}`}
+          aria-label={list && list.length > 1 ? t('seeAllPhotos', { n: list.length }) : t('seeThePhotos')}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            props.onOpen?.(slot, shown ?? state.current.cover);
+          }}
+          {...focusEvents}
+        >
+          <Images aria-hidden="true" />
+          {list && list.length > 1 && at >= 0 && <span aria-hidden="true">{t('cardPhotoCount', { n: at + 1, total: list.length })}</span>}
+        </button>
       ) : (
         list && list.length > 1 && at >= 0 && (
           <span class={`bb-cp-count${visible ? ' bb-cp-count--on' : ''}`} aria-hidden="true">

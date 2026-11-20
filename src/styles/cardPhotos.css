@@ -80,6 +80,33 @@
 .bb-cp-count--on {
   opacity: 1;
 }
+/* The count doubles as the button into the photo viewer. */
+.bb-cp-all {
+  border: 0;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: inherit;
+  cursor: zoom-in;
+  pointer-events: none;
+}
+.bb-cp-all svg {
+  width: 14px;
+  height: 14px;
+}
+.bb-cp-all.bb-cp-count--on,
+.bb-cp-all:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+.bb-cp-all:hover {
+  background: rgba(20, 24, 26, 0.82);
+}
+.bb-cp-all:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
 .bb-cp-spin {
   animation: bb-cp-spin 0.9s linear infinite;
 }

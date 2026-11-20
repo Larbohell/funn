@@ -104,14 +104,23 @@ export function GalleryDialog(props: {
     opener.current = (root.current?.getRootNode() as Document | ShadowRoot | undefined)?.activeElement ?? null;
     // Opened straight on a photo: focus the photo, so the arrow keys step
     // through photos at once (and the close button isn't the first thing lit).
-    root.current?.querySelector<HTMLElement>(props.open ? '.bb-g-stage' : '[data-autofocus]')?.focus();
+    root.current?.querySelector<HTMLElement>(props.open ? '.bb-g-stage' : '[data-autofocus]')?.focus({ preventScroll: true });
     firstMount.current = false;
     const html = document.documentElement;
     const before = html.style.overflow;
+    // Lock the page's scrolling behind the dialog. On Finn's search page in
+    // Firefox that drops the page back to the top (the body turns into its
+    // own scroller), so there the lock is undone and the backdrop eats the
+    // wheel instead (see onWheel below).
+    const at = { x: scrollX, y: scrollY };
     html.style.overflow = 'hidden';
+    if (scrollX !== at.x || scrollY !== at.y) {
+      html.style.overflow = before;
+      scrollTo(at.x, at.y);
+    }
     return () => {
       html.style.overflow = before;
-      (opener.current as HTMLElement | null)?.focus?.();
+      (opener.current as HTMLElement | null)?.focus?.({ preventScroll: true });
     };
   }, []);
 
@@ -180,7 +189,12 @@ export function GalleryDialog(props: {
   );
 
   return (
-    <div class="bb-g-backdrop" onMouseDown={(e) => e.target === e.currentTarget && props.onClose()}>
+    <div
+      class="bb-g-backdrop"
+      onMouseDown={(e) => e.target === e.currentTarget && props.onClose()}
+      // The page behind never scrolls while the dialog is open.
+      onWheel={(e) => e.target === e.currentTarget && e.preventDefault()}
+    >
       <div ref={root} class="bb-g" role="dialog" aria-modal="true" aria-label={props.title} tabIndex={-1} onKeyDown={onKey}>
         <header class="bb-g-head">
           <h2 class="bb-g-title bb-serif">{props.title}</h2>

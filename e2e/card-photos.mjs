@@ -214,15 +214,59 @@ check('right arrow key reads only the keyed card (or reuses a page already read)
 check('the keyed card shows another photo', !!kbdId && !!(await until(() => ui.loc('.bb-cp-img', { host: `${PHOTO}[data-id="${kbdId}"]` }).count(), 6000)));
 check('the key card lists the arrow keys', (await ui.loc('.bb-keys-list', { host: '[data-boligbok="overlay"]' }).innerText().catch(() => '')).includes('Bla i bildene'));
 
-// ---- A click on the photo itself still opens the listing ----
+// ---- A click on the photo opens the photo viewer; the text under it opens the listing ----
 await page.keyboard.press('Escape');
 const c0 = page.locator(CARD).nth(n);
-await c0.scrollIntoViewIfNeeded();
+await c0.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+await page.waitForTimeout(500);
 const pb2 = await page.locator(boxSel).first().boundingBox();
 await page.mouse.move(pb2.x + pb2.width / 2, pb2.y + pb2.height / 3, { steps: 3 });
+await page.waitForTimeout(200);
+const cursor = await page.evaluate(([x, y]) => getComputedStyle(document.elementFromPoint(x, y)).cursor, [pb2.x + pb2.width / 2, pb2.y + pb2.height / 3]);
+check('the pointer is a magnifier over the photo', cursor === 'zoom-in', cursor);
+// Step once so the viewer has to open on the photo the card shows, not the first.
+await next.click();
+await until(() => shown.count(), 6000);
+const cardNow = photoName(await shown.evaluate((el) => el.currentSrc).catch(() => ''));
+const urlBefore = page.url();
+const OVER = '[data-boligbok="overlay"]';
 await page.mouse.click(pb2.x + pb2.width / 2, pb2.y + pb2.height / 3);
+const big = ui.loc('.bb-g-big:not(.is-leaving)', { host: OVER });
+check('a click on the photo opens the photo viewer', !!(await until(() => big.count(), 6000)));
+check('…and does not open the listing', page.url() === urlBefore, page.url());
+const bigName = photoName(await big.evaluate((el) => el.currentSrc || el.src).catch(() => ''));
+check('the viewer opens on the photo the card shows', !!cardNow && bigName === cardNow, `${bigName} vs ${cardNow}`);
+check('the viewer has all the photos', !!(await until(async () => /\d+ \/ \d+/.test(await ui.loc('.bb-g-viewer-foot', { host: OVER }).innerText()), 4000)), await ui.loc('.bb-g-viewer-foot', { host: OVER }).innerText().catch(() => ''));
+await page.keyboard.press('Escape');
+await page.waitForTimeout(300);
+await page.keyboard.press('Escape');
+check('Esc closes the viewer', !!(await until(async () => (await ui.loc('.bb-g', { host: OVER }).count()) === 0, 2000)));
+// Keyboard: the photo count button opens the viewer too.
+await ui.loc('.bb-cp-all', host).focus();
+await page.keyboard.press('Enter');
+check('the photo count button opens the viewer from the keyboard', !!(await until(() => ui.loc('.bb-g', { host: OVER }).count(), 3000)));
+await page.keyboard.press('Escape');
+await page.waitForTimeout(300);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(300);
+check('Esc closes the viewer opened from the keyboard', (await ui.loc('.bb-g', { host: OVER }).count()) === 0);
+// Ctrl-click keeps Finn's link: the listing opens in a new tab and no viewer.
+await page.mouse.move(pb2.x + pb2.width / 2, pb2.y + pb2.height / 3);
+await page.keyboard.down('Control');
+const [tab] = await Promise.all([
+  ctx.waitForEvent('page', { timeout: 6000 }).catch(() => null),
+  page.mouse.click(pb2.x + pb2.width / 2, pb2.y + pb2.height / 3),
+]);
+await page.keyboard.up('Control');
+await tab?.waitForLoadState('domcontentloaded').catch(() => {});
+check('Ctrl-click on the photo opens the listing in a new tab', !!tab && tab.url().includes(id), tab?.url());
+check('…without opening the viewer', (await ui.loc('.bb-g', { host: OVER }).count()) === 0);
+await tab?.close();
+// The text under the photo opens the listing as before.
+const title = await c0.locator('h2').boundingBox();
+await page.mouse.click(title.x + 40, title.y + title.height / 2);
 await page.waitForURL(/finnkode=|\/realestate\/homes\/ad/, { timeout: 8000 }).catch(() => {});
-check('a click on the photo opens the listing', page.url().includes(id), page.url());
+check('a click on the title opens the listing', page.url().includes(id), page.url());
 
 // Finn's own scripts complain once its cookie dialog is taken away.
 const ours = errors.filter((e) => !/#418|Minified React error #4[12]|pageStateTracker/.test(e));

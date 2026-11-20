@@ -104,8 +104,10 @@ const pb = await panel.evaluate((el) => el.getBoundingClientRect().toJSON());
 check('quick look floats left of the results', pb.right <= during.left, `${pb.right} vs ${during.left}`);
 check('quick look and key card do not overlap', !keysBox || pb.right <= keysBox.left);
 check('quick look is wide enough to read', pb.width >= 440, `${pb.width}`);
-const photo = await until(() => ui.loc('.bb-peek-photo img', { host: OVER }).count(), 12000);
-check('quick look shows the listing photos', !!photo);
+// Photos are browsed inside the card now; the quick look links to the viewer instead.
+const allPhotos = ui.loc('button.bb-btn', { host: OVER, hasText: 'Se alle bilder' });
+check('quick look links to all the photos once the page is read', !!(await until(() => allPhotos.count(), 12000)));
+check('quick look has no big photo of its own', (await ui.loc('.bb-peek-photo', { host: OVER }).count()) === 0);
 const bodyW = await ui.loc('.bb-p-body', { host: OVER }).evaluate((el) => [el.scrollWidth, el.clientWidth]);
 check('quick look has no sideways scroll', bodyW[0] <= bodyW[1], String(bodyW));
 const code = (u) => (u.match(/finnkode=(\d+)/) || u.match(/\/(\d+)(?:[?#]|$)/) || [])[1];
@@ -135,12 +137,8 @@ await page.waitForTimeout(700);
 // J follows with the panel, without closing and reopening it
 await panel.evaluate((el) => (el.dataset.e2eMark = '1'));
 const readsBeforeJ = listingReads.length;
-const nextPhoto = await page.locator(`article:has(a[id="${ids[3]}"]) img`).first().getAttribute('src').catch(() => null);
-const photoKey = (u) => (u || '').replace(/^.*\/dynamic\/[a-z0-9]+\//i, '');
 await page.keyboard.press('j');
 await page.waitForTimeout(150);
-const shownNow = await ui.loc('.bb-peek-photo img', { host: OVER }).evaluate((el) => [el.getAttribute('src'), el.complete && el.naturalWidth > 0]);
-check('J shows the next home\'s photo at once, already loaded', photoKey(shownNow[0]) === photoKey(nextPhoto) && shownNow[1], `${photoKey(shownNow[0])} vs ${photoKey(nextPhoto)}`);
 const nextText = await panel.innerText();
 check('J shows the next home\'s full details at once (read ahead)', /Slik er det regnet/.test(nextText) && !/Henter resten/.test(nextText));
 await page.waitForTimeout(550);
@@ -159,7 +157,7 @@ check('fast J presses read only where you stop and its neighbours', run.length <
 const opened = Object.keys((await store()).opened ?? {});
 check('homes J flew past do not count as seen', ![ids[4], ids[5], ids[6]].some((c) => opened.includes(c)), opened.join(' '));
 // The photo viewer opened from the quick look sits above the key card
-await ui.loc('.bb-peek-photo-open', { host: OVER }).click();
+await allPhotos.click();
 await until(() => ui.loc('.bb-g', { host: OVER }).count(), 3000);
 const keysCovered = await ui.loc('.bb-keys', { host: OVER }).evaluate((el) => {
   const r = el.getBoundingClientRect();
@@ -167,11 +165,9 @@ const keysCovered = await ui.loc('.bb-keys', { host: OVER }).evaluate((el) => {
   return !el.contains(top);
 }).catch(() => true);
 check('the photo viewer covers the key card', keysCovered);
-// Esc steps back from the big photo to the grid, then closes the viewer
-for (let i = 0; i < 2; i++) {
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(400);
-}
+// Esc closes the viewer (opened on its grid of photos)
+await page.keyboard.press('Escape');
+await page.waitForTimeout(400);
 const gv = await ui.loc('.bb-g', { host: OVER }).count(), pv = await panel.count();
 check('Esc closes the photo viewer first', gv === 0 && pv === 1, `viewer ${gv}, panel ${pv}`);
 await page.keyboard.press('Escape');
@@ -204,7 +200,7 @@ await page.keyboard.press('Escape');
 await page.waitForTimeout(400);
 check('Esc closes only the tag menu', (await ui.loc('.bb-pop').count()) === 0 && (await panel.count()) === 1);
 // Regression: J and K kept moving the list behind the photo viewer.
-await ui.loc('.bb-peek-photo-open', { host: OVER }).click().catch(() => {});
+await allPhotos.click().catch(() => {});
 await page.waitForTimeout(800);
 const inViewer = await page.locator('article[data-bb-kbd] a.sf-search-ad-link').first().getAttribute('id');
 await page.keyboard.press('j');

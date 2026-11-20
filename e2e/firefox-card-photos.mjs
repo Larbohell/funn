@@ -140,13 +140,37 @@ try {
   check('the keyed card gets photo arrows', await page.evaluate((id) => !!document.querySelector(`[data-boligbok="photo"][data-id="${id}"]`), kbd));
   await page.keyboard.press('Escape');
 
-  // A click on the photo itself still opens the listing.
+  // A click on the photo opens the photo viewer; the text under it opens the listing.
   await page.evaluate((i) => document.querySelectorAll('article:has(> [data-boligbok="card"])')[i].scrollIntoView({ block: 'center' }), n);
   await sleep(800);
   const b2 = await box();
   await page.mouse.move(b2.x + b2.w / 2, b2.y + b2.h / 3, { steps: 3 });
-  await Promise.all([page.waitForNavigation({ timeout: 10000 }).catch(() => {}), page.mouse.click(b2.x + b2.w / 2, b2.y + b2.h / 3)]);
-  check('a click on the photo opens the listing', page.url().includes(b2.id), page.url());
+  await sleep(300);
+  const cursor = await page.evaluate(([x, y]) => getComputedStyle(document.elementFromPoint(x, y)).cursor, [b2.x + b2.w / 2, b2.y + b2.h / 3]);
+  check('the pointer is a magnifier over the photo', cursor === 'zoom-in', cursor);
+  const url1 = page.url();
+  const y0 = await page.evaluate(() => scrollY);
+  const pageShot = async () => Buffer.from(await page.screenshot()).toString('base64');
+  const beforeViewer = await pageShot();
+  await page.mouse.click(b2.x + b2.w / 2, b2.y + b2.h / 3);
+  await sleep(1500);
+  const y1 = await page.evaluate(() => scrollY);
+  // The viewer's root is closed to us: judge by what is on screen.
+  check('a click on the photo opens the photo viewer', (await pageShot()) !== beforeViewer);
+  check('…and does not open the listing', page.url() === url1, page.url());
+  await page.screenshot({ path: `${out}/5-viewer.png` });
+  await page.keyboard.press('Escape');
+  await sleep(300);
+  await page.keyboard.press('Escape');
+  await sleep(500);
+  const y2 = await page.evaluate(() => scrollY);
+  check('the list stays where it was under the viewer and after it', y1 === y0 && y2 === y0, `${y0} -> ${y1} -> ${y2}`);
+  const title = await page.evaluate((i) => {
+    const r = document.querySelectorAll('article:has(> [data-boligbok="card"])')[i].querySelector('h2').getBoundingClientRect();
+    return { x: r.left + 40, y: r.top + r.height / 2 };
+  }, n);
+  await Promise.all([page.waitForNavigation({ timeout: 10000 }).catch(() => {}), page.mouse.click(title.x, title.y)]);
+  check('a click on the title opens the listing', page.url().includes(b2.id), page.url());
 } catch (e) {
   failed++;
   console.log('FAIL crashed:', e.stack);

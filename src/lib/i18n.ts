@@ -143,6 +143,7 @@ const STRINGS = {
   photosYouPinned: ['Bildene du har festet', 'Photos you pinned'],
   pinHintPanel: ['Fest bildene du vil huske. De vises her og i boken din.', 'Pin the photos you want to remember. They show here and in your book.'],
   seeAllPhotos: ['Se alle bilder ({n})', 'See all photos ({n})'],
+  seeThePhotos: ['Se bildene', 'See the photos'],
   seeFloorPlans: ['Plantegninger ({n})', 'Floor plans ({n})'],
   photosTab: ['Bilder', 'Photos'],
   floorPlansTab: ['Plantegninger', 'Floor plans'],
