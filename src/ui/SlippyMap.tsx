@@ -201,7 +201,7 @@ export function SlippyMap<P extends MapPoint>(props: {
         tabIndex={0}
         role="application"
         aria-roledescription={t('map')}
-        aria-label={`${t('mapLabel')}. ${t('mapHelp')}`}
+        aria-label={t('mapLabel')}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}

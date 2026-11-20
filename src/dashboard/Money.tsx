@@ -35,9 +35,8 @@ export function Money({ book, settings }: { book: Map<string, TrackedListing>; s
         <Guide settings={settings} offers={offers} onClose={() => setGuide(false)} />
       ) : (
         <p class="bb-lede">
-          {t('moneyIntro')}{' '}
           <button type="button" class="bb-link" onClick={() => setGuide(true)}>
-            {pick(['Gå gjennom det steg for steg', 'Go through it step by step'])}
+            {pick(['Gå gjennom økonomien steg for steg', 'Go through your finances step by step'])}
           </button>
         </p>
       )}

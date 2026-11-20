@@ -93,8 +93,8 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
           </label>
           <p class="bb-small bb-muted">
             {pick([
-              'Inntekt, gjeld og budsjett fyller du inn under Økonomi. Hvert kort får høyst ett merke om pengene, og boliger som passer, får ikke noe. Hvilke annonser du har åpnet, lagres bare i nettleseren, og glemmes når du slår av det merket.',
-              'Fill in your income, debt and budget under Finances. Each card gets at most one mark about money, and homes that fit get none. Which listings you opened is stored only in your browser, and forgotten when you turn that mark off.',
+              'Inntekt, gjeld og budsjett fyller du inn under Økonomi.',
+              'Fill in your income, debt and budget under Finances.',
             ])}
           </p>
         </fieldset>
@@ -110,7 +110,6 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
           <input type="checkbox" checked={settings.photoViewer} onChange={(e) => set({ photoViewer: (e.target as HTMLInputElement).checked })} />
           {t('photoViewerSetting')}
         </label>
-        <p class="bb-small bb-muted">{t('photoViewerHint')}</p>
       </div>
 
       <div class="bb-set-group">
@@ -182,7 +181,6 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
             </label>
           ))}
         </fieldset>
-        <p class="bb-small bb-muted">{t('themeHint')}</p>
       </div>
 
       <div class="bb-set-group">

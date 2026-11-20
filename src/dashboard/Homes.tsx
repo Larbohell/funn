@@ -274,11 +274,11 @@ export function Homes(props: {
         </div>
         {group === 'current' && (
           <div class="bb-views" role="group" aria-label={t('viewSwitch')}>
-            <button type="button" aria-pressed={!byViewing} data-bb-tip={t('viewListHint')} onClick={() => go('homes')} data-bb-view="list">
+            <button type="button" aria-pressed={!byViewing} onClick={() => go('homes')} data-bb-view="list">
               <List aria-hidden="true" />
               {t('viewList')}
             </button>
-            <button type="button" aria-pressed={byViewing} data-bb-tip={t('viewByViewingHint')} onClick={() => go('viewings')} data-bb-view="viewings">
+            <button type="button" aria-pressed={byViewing} onClick={() => go('viewings')} data-bb-view="viewings">
               <CalendarDays aria-hidden="true" />
               {t('viewByViewing')}
               {!byViewing && viewingCount > 0 && <span class="bb-num">{viewingCount}</span>}
@@ -633,7 +633,7 @@ function HomeRowImpl(props: RowProps) {
       </td>}
       <td class="bb-act-col">
         <div class="bb-row-acts">
-          <a class="bb-icon-btn" href={listingUrl(l.id, l.url)} target="_blank" rel="noopener" data-bb-tip-title={t('openOnFinn')} data-bb-tip={t('tipOpenOnFinn')} aria-label={t('openOnFinn')}>
+          <a class="bb-icon-btn" href={listingUrl(l.id, l.url)} target="_blank" rel="noopener" data-bb-tip={t('openOnFinn')} aria-label={t('openOnFinn')}>
             <ExternalLink />
           </a>
           {safeLinkUrl(f.prospectusUrl) && (

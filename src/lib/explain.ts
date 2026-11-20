@@ -101,8 +101,8 @@ const NOTES = {
     'Debt you already have: student loan, car loan, consumer loans, and the full limit on credit cards, even unused. Banks take this off how much you can borrow.',
   ],
   budget: [
-    'Det høyeste du vil bruke på boligen hver måned, alt regnet med: lån, felleskostnader, kommunale avgifter og strøm. For leie: husleie og strøm. I søket på Finn får boliger som koster mer, månedskostnaden i rødt med hvor mye over de er.',
-    'The most you want to spend on the home each month, all in: loan, shared costs, municipal fees and power. For renting: rent and power. In Finn’s search, homes that cost more get their monthly cost in red, with how much over they are.',
+    'Det høyeste du vil bruke på boligen hver måned, alt regnet med: lån, felleskostnader, kommunale avgifter og strøm. For leie: husleie og strøm.',
+    'The most you want to spend on the home each month, all in: loan, shared costs, municipal fees and power. For renting: rent and power.',
   ],
 } satisfies Record<string, Pair>;
 

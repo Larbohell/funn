@@ -246,7 +246,6 @@ export function GalleryDialog(props: {
                     <button
                   type="button"
                   class="bb-btn bb-btn--quiet"
-                  data-bb-tip={t('hideAllTitle')}
                   data-bb-g="hide-all"
                   onClick={() => {
                     actions.hideMany(restShown.map((p) => p.uri));
@@ -341,8 +340,8 @@ function TileActions(props: { photo: Photo; pinned: boolean; index?: number; cou
         type="button"
         class="bb-icon-btn"
         aria-pressed={pinned}
-        data-bb-tip-title={pinned ? t('unpinPhoto') : t('pinPhoto')}
-        data-bb-tip={pinned ? t('tipUnpin') : t('tipPin')}
+        data-bb-tip-title={pinned ? undefined : t('pinPhoto')}
+        data-bb-tip={pinned ? t('unpinPhoto') : t('tipPin')}
         aria-label={pinned ? t('unpinPhoto') : t('pinPhoto')}
         onClick={() => (pinned ? actions.unpin(p.uri) : actions.pin(p))}
       >
@@ -350,10 +349,10 @@ function TileActions(props: { photo: Photo; pinned: boolean; index?: number; cou
       </button>
       {pinned && props.index != null && props.count != null && props.count > 1 && (
         <>
-          <button type="button" class="bb-icon-btn" disabled={props.index === 0} data-bb-tip-title={t('moveEarlier')} data-bb-tip={t('tipMoveEarlier')} aria-label={t('moveEarlier')} onClick={() => actions.move(p.uri, -1)}>
+          <button type="button" class="bb-icon-btn" disabled={props.index === 0} data-bb-tip={t('moveEarlier')} aria-label={t('moveEarlier')} onClick={() => actions.move(p.uri, -1)}>
             <ChevronLeft />
           </button>
-          <button type="button" class="bb-icon-btn" disabled={props.index === props.count - 1} data-bb-tip-title={t('moveLater')} data-bb-tip={t('tipMoveLater')} aria-label={t('moveLater')} onClick={() => actions.move(p.uri, 1)}>
+          <button type="button" class="bb-icon-btn" disabled={props.index === props.count - 1} data-bb-tip={t('moveLater')} aria-label={t('moveLater')} onClick={() => actions.move(p.uri, 1)}>
             <ChevronRight />
           </button>
         </>
@@ -490,7 +489,7 @@ function Viewer(props: {
         </span>
         {props.actions && (
           <span class="bb-g-row">
-            <button type="button" class="bb-btn bb-btn--quiet" aria-pressed={pinned} data-bb-tip={pinned ? t('tipUnpin') : t('tipPin')} onClick={() => (pinned ? props.actions!.unpin(photo.uri) : props.actions!.pin(photo))}>
+            <button type="button" class="bb-btn bb-btn--quiet" aria-pressed={pinned} data-bb-tip={pinned ? undefined : t('tipPin')} onClick={() => (pinned ? props.actions!.unpin(photo.uri) : props.actions!.pin(photo))}>
               {pinned ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />}
               {pinned ? t('unpinPhoto') : t('pinPhoto')}
             </button>
