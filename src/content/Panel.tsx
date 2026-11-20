@@ -43,11 +43,17 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
   const [showGallery, setShowGallery] = useState<{ tab: GalleryTab; open?: string }>();
   const [toast, setToast] = useState<ToastState>();
   const open = settings.panelOpen;
+  // The page's room for the panel (main.tsx and room.css read this).
   useEffect(() => {
-    if (open) document.documentElement.setAttribute('data-bb-panel', 'open');
-    else document.documentElement.removeAttribute('data-bb-panel');
-    return () => document.documentElement.removeAttribute('data-bb-panel');
+    document.documentElement.setAttribute('data-bb-panel', open ? 'open' : 'closed');
   }, [open]);
+  // While the panel is on screen, the placeholder paper is not needed.
+  const drawn = stored !== null;
+  useEffect(() => {
+    if (!drawn) return;
+    document.documentElement.setAttribute('data-bb-panel-live', '');
+    return () => document.documentElement.removeAttribute('data-bb-panel-live');
+  }, [drawn]);
 
   // A click on one of Finn's own photos opens it in our viewer instead.
   useEffect(() => {

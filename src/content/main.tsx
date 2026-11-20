@@ -8,7 +8,7 @@ import { fetchListingPage } from '../lib/finn/fetch';
 import type { Gallery } from '../lib/finn/media';
 import { factsFromDom, hasEmbeddedData, parseCurrentPage, type ListingPage } from '../lib/finn/parse-listing';
 import { classifyUrl, kindFromUrl, listingUrl, type FinnPage } from '../lib/finn/url';
-import { markOpened, recordFacts, type ListingContext } from '../lib/store';
+import { getSettings, markOpened, recordFacts, subscribe, type ListingContext } from '../lib/store';
 import type { ListingFacts, ListingKind } from '../lib/types';
 import { useSettings } from '../ui/state';
 import { Cards, type CardSlot } from './Cards';
@@ -79,9 +79,16 @@ function pageStyle(): HTMLStyleElement {
     article[data-bb-struck="collapse"] { min-height: 0 !important; box-shadow: none !important; background: transparent !important; }
     article[data-bb-struck="hide"] { display: none !important; }
     [${ATTR}="card"] { position: relative; z-index: 11; grid-column: 1 / -1; }
-    /* Make room for the docked panel on screens wide enough to share. */
+    /* Make room for the docked panel on screens wide enough to share, with
+       its empty paper drawn at once (see entrypoints/room.content/room.css,
+       which does the same from the first paint of a full page load). */
     @media (min-width: 1100px) {
       html[data-bb-panel="open"] { padding-right: 360px !important; }
+      html[data-bb-panel="open"]::after {
+        content: ''; position: fixed; top: 50px; right: 0; bottom: 0; width: 360px;
+        background: #fbf8f2; border-left: 1px solid #cbc1ad; box-shadow: -10px 0 30px rgba(40, 32, 20, 0.06); pointer-events: none;
+      }
+      html[data-bb-panel-live]::after { content: none; }
     }
   `;
   return el;
@@ -241,8 +248,20 @@ export function start(ctx: ContentScriptContext) {
   keeper.observe(document.documentElement, { childList: true, subtree: true });
   ctx.onInvalidated(() => keeper.disconnect());
 
+  // Whether the panel was open last we knew, so a listing reached by Finn's
+  // in-page navigation gets its room at once, before its data has loaded.
+  let panelOpen = true;
+  getSettings().then((s) => (panelOpen = s.panelOpen));
+  const off = subscribe((c) => {
+    if (c.settings) panelOpen = c.settings.panelOpen;
+  });
+  ctx.onInvalidated(off);
+  const html = document.documentElement;
+
   const route = () => {
     const page = classifyUrl(location.href);
+    if (page.type !== 'listing') html.setAttribute('data-bb-panel', 'none');
+    else if (html.getAttribute('data-bb-panel') === 'none') html.setAttribute('data-bb-panel', panelOpen ? 'open' : 'closed');
     const key = page.type === 'listing' ? `l:${page.id}` : page.type === 'search' ? `s:${page.kind}` : 'other';
     if (current?.key === key) return;
     current?.teardown();

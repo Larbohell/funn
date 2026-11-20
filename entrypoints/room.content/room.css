@@ -1,0 +1,40 @@
+/*
+ * Room for Boligbok's listing panel from the very first paint, so Finn's
+ * listing doesn't load full width and then jump left when the panel arrives
+ * (the panel itself waits until Finn's page has hydrated).
+ *
+ * Declared in the manifest, so it applies before any script runs. While
+ * <html> has no data-bb-panel yet (a fresh page load) we assume the panel
+ * is open, as it is by default; the tiny script next to this file marks
+ * the page "closed" straight away when the user tucked the panel away, and
+ * the main script takes over ("open", "closed", or "none" off listings).
+ * A pseudo-element draws the empty panel paper, so nothing is added to
+ * Finn's DOM before React hydrates.
+ */
+@media (min-width: 1100px) {
+  html:not([data-bb-panel]),
+  html[data-bb-panel='open'] {
+    padding-right: 360px !important;
+  }
+
+  html:not([data-bb-panel])::after,
+  html[data-bb-panel='open']::after {
+    content: '';
+    position: fixed;
+    /* Below Finn's top bar (about 50 px), where the real panel docks. */
+    top: 50px;
+    right: 0;
+    bottom: 0;
+    width: 360px;
+    background: #fbf8f2;
+    border-left: 1px solid #cbc1ad;
+    box-shadow: -10px 0 30px rgba(40, 32, 20, 0.06);
+    pointer-events: none;
+  }
+
+  /* The real panel is up: the placeholder paper goes, so it can never sit
+     over the panel whatever stacking Finn sets up (its cookie dialog does). */
+  html[data-bb-panel-live]::after {
+    content: none;
+  }
+}
