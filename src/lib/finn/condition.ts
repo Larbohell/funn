@@ -25,7 +25,7 @@
  * count we no longer stand behind doesn't linger in someone's book.
  * v2 (20 Nov 2026): repeated lists counted once, split parts not counted.
  */
-export const CONDITION_VERSION = 5;
+export const CONDITION_VERSION = 6;
 
 /** The stored summary, if the current parser wrote it. */
 export function readCondition<T extends { v?: number; tg3?: number }>(
@@ -178,7 +178,7 @@ const ITEM_PREFIX = /^(?:[-–•·*]\s+|vurdering av avvik\s*:\s*|avvik\s*:\s*)
 const CONTINUATION =
   /^(?:konsekvens\s*\/\s*tiltak|konsekvens|tiltak|anbefalt tiltak|kostnadsestimat|utbedringskostnad|årsak)\s*:/i;
 const NONE_FOUND =
-  /^(?:det ble ikke funnet noen punkter|ingen\.?$|ingen punkter|ingen forhold|ingen bygningsdeler)/i;
+  /^(?:det ble ikke funnet noen (?:punkter|avvik)|ingen\.?$|ingen (?:punkter|forhold|bygningsdeler|avvik)\b)/i;
 
 /** Headings of sections that follow the grade lists and carry no grade. */
 const OTHER_SECTION =

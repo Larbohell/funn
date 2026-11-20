@@ -182,6 +182,10 @@ describe("parseCondition on live listings, per estate agent", () => {
     expect(sample("481282635")?.tg3Items?.[0]).toMatch(/^Utvendig > Vinduer/);
   });
 
+  it('Aktiv: "- Ingen avvik." under the TG3 heading means no TG3', () => {
+    expect(sample("481312286")).toEqual({ tg3: 0, tg2: 2 });
+  });
+
   it('Nordvik: "- Ingen punkter" means no TG3', () => {
     expect(sample("481259948")).toEqual({ tg3: 0, tg2: 5 });
   });
