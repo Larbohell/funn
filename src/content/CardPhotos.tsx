@@ -36,6 +36,16 @@ export function stepCardPhoto(id: string, by: 1 | -1) {
   else waiting.set(id, by);
 }
 
+/**
+ * Where the pointer was when a card's arrows were set up. The arrows are made
+ * on the pointer's way in, so without this a pointer that then rests on the
+ * photo would show no arrows until it moved again.
+ */
+let lastPointer: { x: number; y: number; type: string } | undefined;
+export function notePointer(e: PointerEvent) {
+  lastPointer = { x: e.clientX, y: e.clientY, type: e.pointerType };
+}
+
 /** The widths Finn's CDN serves that a search card can use. */
 const WIDTHS = [240, 320, 480, 640, 960];
 /** Finn's own sizes for its card photo, used when the card doesn't say. */
@@ -112,7 +122,7 @@ export const CardPhotos = memo(function CardPhotos(props: { slot: CardSlot; pick
   const [busy, setBusy] = useState<1 | -1>();
   const [note, setNote] = useState<Note>();
   const [live, setLive] = useState('');
-  const state = useRef({ list, target: -1, loading: false, want: 0, cover: '' as string | undefined, sizes: SIZES, run: 0 });
+  const state = useRef({ list, target: -1, loading: false, want: 0, cover: '' as string | undefined, others: new Set<string>(), sizes: SIZES, run: 0 });
   state.current.list = list;
   const picksRef = useRef(props.picks);
   picksRef.current = props.picks;
@@ -124,6 +134,16 @@ export const CardPhotos = memo(function CardPhotos(props: { slot: CardSlot; pick
     state.current.cover = src ? safeImageUrl(src.split('?')[0]) && photoKey(src.split('?')[0]) : undefined;
     const sizes = img?.getAttribute('sizes');
     if (sizes && sizes.length < 300) state.current.sizes = sizes;
+    // Some cards show a second photo beside the first. Stepping passes over
+    // it, or the card would show the same photo twice side by side.
+    const box = photoBox(slot.article);
+    state.current.others = new Set(
+      Array.from(slot.article.querySelectorAll<HTMLImageElement>('img'))
+        .filter((i) => !/logo/i.test(i.alt) && !box?.contains(i))
+        .map((i) => (i.currentSrc || i.src || '').split('?')[0])
+        .filter((u) => !!safeImageUrl(u))
+        .map(photoKey),
+    );
   }, [slot.article]);
 
   // Arrows show while the pointer is over the photo, an arrow has focus, or
@@ -139,6 +159,7 @@ export const CardPhotos = memo(function CardPhotos(props: { slot: CardSlot; pick
       setOver((v) => (v === inside ? v : inside));
     };
     const onLeave = () => setOver(false);
+    if (lastPointer && lastPointer.type !== 'touch') onMove({ clientX: lastPointer.x, clientY: lastPointer.y, pointerType: lastPointer.type } as PointerEvent);
     slot.article.addEventListener('pointermove', onMove, { passive: true });
     slot.article.addEventListener('pointerover', onMove, { passive: true });
     slot.article.addEventListener('pointerleave', onLeave);
@@ -153,6 +174,8 @@ export const CardPhotos = memo(function CardPhotos(props: { slot: CardSlot; pick
     const s = state.current;
     const l = s.list;
     if (!l?.length) return;
+    // Pass over a photo the card already shows beside this one.
+    if (s.others.has(l[target]) && l.length > s.others.size + 1 && tries < l.length) return show(stepIndex(target, by, l.length), by, tries + 1);
     s.target = target;
     const run = ++s.run;
     const uri = l[target];
@@ -185,7 +208,17 @@ export const CardPhotos = memo(function CardPhotos(props: { slot: CardSlot; pick
     const s = state.current;
     s.loading = true;
     const slow = setTimeout(() => setBusy(by), SLOW_MS);
-    const page = pages.get(slot.id) ?? (await enqueue(async () => pages.get(slot.id) ?? (await fetchListingPage(slot.ctx.url, slot.id, slot.ctx.kind))));
+    // Remembered inside the queued job, so a quick look queued right behind
+    // this read finds the page instead of reading it again.
+    const page =
+      pages.get(slot.id) ??
+      (await enqueue(async () => {
+        const known = pages.get(slot.id);
+        if (known) return known;
+        const got = await fetchListingPage(slot.ctx.url, slot.id, slot.ctx.kind);
+        if (got) remember(slot.id, got);
+        return got;
+      }));
     clearTimeout(slow);
     setBusy(undefined);
     s.loading = false;
@@ -194,7 +227,6 @@ export const CardPhotos = memo(function CardPhotos(props: { slot: CardSlot; pick
       s.want = 0;
       return flash('failed');
     }
-    remember(slot.id, page);
     const seq = cardSequence(page.gallery, picksRef.current, s.cover);
     s.list = seq.list;
     setList(seq.list);

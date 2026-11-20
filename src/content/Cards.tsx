@@ -30,7 +30,7 @@ import { Peek } from './Peek';
 import { WatchAsk } from '../ui/WatchAsk';
 import { SkimKeys } from './SkimKeys';
 import { CardRelisted, useRelistedFor } from './Relisted';
-import { CardPhotos, stepCardPhoto } from './CardPhotos';
+import { CardPhotos, notePointer, stepCardPhoto } from './CardPhotos';
 
 /**
  * The cards whose photo arrows are set up: each card the first time the
@@ -55,7 +55,10 @@ function usePhotoMounts(slots: CardSlot[], focusId: string | undefined): [CardSl
     const onEnter = (e: Event) => {
       const article = (e.target as Element | null)?.closest?.('article');
       const slot = article && byArticle.get(article as HTMLElement);
-      if (slot && !made.has(slot)) ensure(slot);
+      if (slot && !made.has(slot)) {
+        if (e instanceof PointerEvent) notePointer(e);
+        ensure(slot);
+      }
     };
     document.addEventListener('pointerover', onEnter, { capture: true, passive: true });
     document.addEventListener('focusin', onEnter, true);

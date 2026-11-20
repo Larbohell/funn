@@ -136,10 +136,15 @@ describe('card photo sequence', () => {
     expect(s.list).toEqual([u(1), u(2), u(3), u(4), u(9)]);
     expect(s.start).toBe(0);
   });
-  it('puts pins first and leaves hidden photos out', () => {
+  it('puts pins right after the cover, so the first press shows them, and leaves hidden photos out', () => {
     const s = cardSequence(gallery, { pinned: [{ uri: u(3) }], hidden: [u(2), u(9)] }, u(1));
-    expect(s.list).toEqual([u(3), u(1), u(4)]);
-    expect(s.start).toBe(1);
+    expect(s.list).toEqual([u(1), u(3), u(4)]);
+    expect(s.start).toBe(0);
+    expect(s.list[stepIndex(s.start, 1, s.list.length)]).toBe(u(3));
+  });
+  it('puts pins first when the cover is hidden', () => {
+    const s = cardSequence(gallery, { pinned: [{ uri: u(3) }], hidden: [u(1)] }, u(1));
+    expect(s.list[stepIndex(s.start, 1, s.list.length)]).toBe(u(3));
   });
   it('starts outside the list when the card photo is hidden', () => {
     const s = cardSequence(gallery, { pinned: [], hidden: [u(1)] }, u(1));

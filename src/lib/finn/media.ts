@@ -103,8 +103,12 @@ export function cardSequence(gallery: Gallery, picks: { pinned: { uri: string }[
   for (const p of picks?.pinned ?? []) if (known.has(p.uri)) add(p.uri);
   for (const p of gallery.photos) add(p.uri);
   for (const p of gallery.floorPlans) add(p.uri);
+  // The card opens on Finn's cover, so the cover leads and the first press
+  // forward lands on the user's pinned photos, not past them.
   const key = cover ? photoKey(cover) : undefined;
-  return { list, start: key ? list.indexOf(key) : -1 };
+  const at = key ? list.indexOf(key) : -1;
+  if (at > 0) list.unshift(...list.splice(at, 1));
+  return { list, start: at < 0 ? -1 : 0 };
 }
 
 /** Where `by` steps from `at` lands in a list of `n`, going round at the ends. */
