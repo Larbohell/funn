@@ -23,8 +23,10 @@ const CLIENT_NAME = `${BRAND.slug}-browserextension`;
 export const MAX_PLACES = 2;
 /** A computed time is reused for this long; timetables change slowly. */
 export const TRAVEL_TTL_MS = 30 * 24 * 3600_000;
-/** The travel cache keeps at most this many homes. */
-export const MAX_CACHED = 600;
+/** The travel cache keeps at most this many homes (about 70 bytes each). Big
+ *  enough for a big book: a cache smaller than the homes the book shows would
+ *  drop times only to ask Entur for them again on the next visit. */
+export const MAX_CACHED = 2500;
 /** The commute is planned to arrive at this local time on a weekday. */
 export const ARRIVE_AT = '08:00';
 

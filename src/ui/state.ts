@@ -80,9 +80,10 @@ export function useListing(id: string | undefined): TrackedListing | undefined |
 }
 
 /** Every listing in the book, kept live. */
-export function useAllListings(): Map<string, TrackedListing> | undefined {
+export function useAllListings(enabled = true): Map<string, TrackedListing> | undefined {
   const [map, set] = useState<Map<string, TrackedListing>>();
   useEffect(() => {
+    if (!enabled) return;
     let alive = true;
     getListings().then((m) => alive && set(m));
     const off = subscribe((c) => {
@@ -100,7 +101,7 @@ export function useAllListings(): Map<string, TrackedListing> | undefined {
       alive = false;
       off();
     };
-  }, []);
+  }, [enabled]);
   return map;
 }
 

@@ -1209,6 +1209,9 @@ tr:hover .bb-row-acts,
 
 .bb-plan-day {
   margin-top: 28px;
+  /* A big book can have hundreds of viewings: lay out only the days on screen. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 480px;
 }
 
 /* A day in the diary: the date on a double rule, like a page heading. */

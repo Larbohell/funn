@@ -12,7 +12,7 @@ import { dismissMatch, findRelisted, getDismissed, moveIntoRelisted, normalizeAd
 import { getListings, subscribe, type ListingContext } from '../lib/store';
 import type { ListingFacts, ListingKind, TrackedListing } from '../lib/types';
 import type { ToastState } from '../ui/components';
-import { useAllListings } from '../ui/state';
+import { useAllListings, useListingsFor } from '../ui/state';
 
 /** "240 000 kr lower than last time", in green; higher in red pen. */
 export function PriceDelta({ then, now }: { then?: number; now?: number }) {
@@ -59,6 +59,32 @@ function useDismissed(id: string): string[] | undefined {
   return list;
 }
 
+/**
+ * The homes in the book at this listing's street address, kept live. Reads
+ * the address index the background keeps rather than the whole book; falls
+ * back to the whole book before that index exists.
+ */
+function useSameAddress(id: string, facts: ListingFacts): Map<string, TrackedListing> | undefined {
+  const [ids, setIds] = useState<string[] | 'all'>();
+  const address = normalizeAddress(facts.address);
+  useEffect(() => {
+    let alive = true;
+    browser.storage.local.get(RELIST_INDEX_KEY).then((r) => {
+      if (!alive) return;
+      const index = r[RELIST_INDEX_KEY] as RelistIndex | undefined;
+      if (!index || typeof index !== 'object') return setIds('all');
+      setIds(((address && index[address]) || []).filter((x) => x !== id));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [id, address]);
+  const some = useListingsFor(Array.isArray(ids) ? ids : []);
+  const all = useAllListings(ids === 'all');
+  if (ids === undefined) return undefined;
+  return ids === 'all' ? all : some;
+}
+
 export function Relisted(props: {
   ctx: ListingContext;
   listing: TrackedListing | undefined;
@@ -66,7 +92,7 @@ export function Relisted(props: {
   onToast: (t: ToastState) => void;
 }) {
   const { ctx, listing, facts } = props;
-  const book = useAllListings();
+  const book = useSameAddress(ctx.id, facts);
   const dismissed = useDismissed(ctx.id);
   const match = useMemo(
     () => (book && dismissed ? findRelisted({ id: ctx.id, kind: ctx.kind, facts }, book.values(), dismissed) : undefined),

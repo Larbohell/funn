@@ -37,7 +37,10 @@ export function MapView({ book, settings, kind }: { book: Map<string, TrackedLis
   const unplaced = shown.length - placed.length;
   const struckCount = all.filter((l) => l.rejected).length;
 
-  const travel = useTravel(placed.map((l) => l.facts));
+  // Travel time shows on the card of the home the user opens, so only that
+  // home is asked for, not every pin on the map.
+  const openFacts = open ? book.get(open)?.facts : undefined;
+  const travel = useTravel(openFacts ? [openFacts] : []);
   const places = travelActive(travel) ? travel.state.places : [];
 
   /** A home takes the colour of its first tag that still exists. */

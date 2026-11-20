@@ -159,21 +159,13 @@ check('place is saved with its name', travel?.places[0]?.label === 'jobb' && typ
 check('travel time is on', travel?.enabled === true);
 await dash.screenshot({ path: `e2e/out/map/travel-setup-${scheme}.png`, fullPage: true });
 
-const cache = await until(async () => {
-  const c = (await store()).travelCache;
-  return c && Object.keys(c).length >= homes.length && c;
-}, 20000);
-check('Entur works out a time for every home on the map', !!cache, JSON.stringify(cache));
-const journeys = entur.filter((r) => r.url.includes('/journey-planner/') && r.method === 'POST');
-console.log('     journey bodies seen:', journeys.map((r) => r.body.length).join(','));
-check('journey requests carry only coordinates and a time', journeys.length > 0 && journeys.every((r) => {
-  if (!r.body) return true; // Playwright can't always read a service worker's request body; unit tests cover it.
-  const v = JSON.parse(r.body).variables;
-  return Object.keys(v).sort().join() === 'dt,from,to' && !r.body.includes('jobb') && !r.body.includes('Karl');
-}), `${journeys.length} journeys`);
+await dash.waitForTimeout(1500);
+const journeysNow = () => entur.filter((r) => r.url.includes('/journey-planner/') && r.method === 'POST').length;
+check('the map asks Entur for no home until one is opened', journeysNow() === 0, `${journeysNow()} journeys`);
 check('map shows the saved place', await until(async () => (await dash.locator('.bb-map-place-label').innerText()) === 'jobb', 2000, dash));
 await dots.first().click();
-check('map card shows the travel time', await until(async () => /\d+ min til jobb/.test(await dash.locator('.bb-map-card .bb-travel').innerText()), 4000, dash), await dash.locator('.bb-map-card').innerText().catch(() => ''));
+check('map card shows the travel time', await until(async () => /\d+ min til jobb/.test(await dash.locator('.bb-map-card .bb-travel').innerText()), 6000, dash), await dash.locator('.bb-map-card').innerText().catch(() => ''));
+check('opening a home asks Entur for that home only', journeysNow() === 1, `${journeysNow()} journeys`);
 await until(async () => (await dash.locator('.bb-map-tiles img:not(.is-loaded)').count()) === 0, 10000, dash);
 await dash.screenshot({ path: `e2e/out/map/map-card-${scheme}.png` });
 
@@ -181,6 +173,18 @@ await dash.screenshot({ path: `e2e/out/map/map-card-${scheme}.png` });
 await dash.locator('.bb-nav a[href="#homes"]').click();
 check('Homes has a travel column', await until(async () => (await dash.locator('th', { hasText: 'Reisetid' }).count()) === 1, 3000, dash));
 check('Homes shows minutes', await until(async () => (await dash.locator('.bb-travel-col').allInnerTexts()).filter((x) => /\d+ min|\d+ t/.test(x)).length >= 2, 3000, dash), (await dash.locator('.bb-travel-col').allInnerTexts()).join(' | '));
+const cache = await until(async () => {
+  const c = (await store()).travelCache;
+  return c && Object.keys(c).length >= homes.length && c;
+}, 20000);
+check('Entur works out a time for every home in Homes', !!cache, JSON.stringify(cache));
+const journeys = entur.filter((r) => r.url.includes('/journey-planner/') && r.method === 'POST');
+console.log('     journey bodies seen:', journeys.map((r) => r.body.length).join(','));
+check('journey requests carry only coordinates and a time', journeys.length > 0 && journeys.every((r) => {
+  if (!r.body) return true; // Playwright can't always read a service worker's request body; unit tests cover it.
+  const v = JSON.parse(r.body).variables;
+  return Object.keys(v).sort().join() === 'dt,from,to' && !r.body.includes('jobb') && !r.body.includes('Karl');
+}), `${journeys.length} journeys`);
 await dash.locator('th button', { hasText: 'Reisetid' }).click();
 const sorted = await dash.locator('.bb-travel-col').allInnerTexts();
 const mins = sorted.map((x) => { const h = x.match(/(\d+) t/); const m = x.match(/(\d+) min/); return (h ? +h[1] * 60 : 0) + (m ? +m[1] : 0); });
