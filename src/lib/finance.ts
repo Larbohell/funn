@@ -35,10 +35,14 @@ export function withLoan<S extends Settings>(settings: S, offers: OffersState | 
   return { ...settings, loan: loanTerms(offers), household: household(settings) };
 }
 
-/** First person's share of the monthly cost, 0–1, per the chosen split. */
-export function myShare(s: Settings): number {
-  if (s.payBy === 'equal') return 0.5;
-  if (s.payBy === 'income') {
+/**
+ * First person's share of the monthly cost, 0–1, per the chosen split. A
+ * rental has no owners, so rent splits by income or equally (`rentPayBy`).
+ */
+export function myShare(s: Settings, kind: 'buy' | 'rent' = 'buy'): number {
+  const by = kind === 'rent' ? (s.rentPayBy ?? 'equal') : s.payBy;
+  if (by === 'equal') return 0.5;
+  if (by === 'income') {
     const a = s.incomeMonthly || s.grossIncomeYearly / 12;
     const b = s.partner.incomeMonthly || s.partner.grossIncomeYearly / 12;
     return a + b > 0 ? a / (a + b) : 0.5;
@@ -52,9 +56,14 @@ export interface SplitPart {
 }
 
 /** How a monthly amount splits between the two buyers, or undefined when buying alone. */
-export function splitMonthly(s: Settings, monthly: number, names: { me: string; partner: string }): [SplitPart, SplitPart] | undefined {
+export function splitMonthly(
+  s: Settings,
+  monthly: number,
+  names: { me: string; partner: string },
+  kind: 'buy' | 'rent' = 'buy',
+): [SplitPart, SplitPart] | undefined {
   if (!s.together) return undefined;
-  const mine = Math.round(monthly * myShare(s));
+  const mine = Math.round(monthly * myShare(s, kind));
   return [
     { name: s.myName || names.me, amount: mine },
     { name: s.partner.name || names.partner, amount: Math.round(monthly) - mine },

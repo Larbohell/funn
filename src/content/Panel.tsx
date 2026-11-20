@@ -84,7 +84,7 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
   const trend = listing ? priceTrend(listing) : undefined;
   const place = placeLine(facts.localArea, facts.city);
   const needsOffer = cost.kind === 'buy' && cost.missing === 'offer';
-  const split = cost.incomplete ? undefined : splitMonthly(settings, cost.monthly, { me: meLabel(), partner: partnerLabel() });
+  const split = cost.incomplete ? undefined : splitMonthly(settings, cost.monthly, { me: meLabel(), partner: partnerLabel() }, cost.kind);
   const ledgerOpen = settings.ledgerOpen || (cost.incomplete && !needsOffer);
 
   const photoActions: PhotoActions = {
@@ -117,7 +117,16 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
           <button type="button" class="bb-icon-btn" title={t('openBook')} aria-label={t('openBook')} onClick={() => act.openDashboard()}>
             <BookOpen />
           </button>
-          <button type="button" class="bb-icon-btn" title={t('tuckAway')} aria-label={t('tuckAway')} onClick={() => saveSettings({ panelOpen: false })}>
+          <button
+            type="button"
+            class="bb-icon-btn"
+            title={t('tuckAway')}
+            aria-label={t('tuckAway')}
+            onClick={() => {
+              setStriking(false);
+              saveSettings({ panelOpen: false });
+            }}
+          >
             <PanelRightClose />
           </button>
         </div>

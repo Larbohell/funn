@@ -95,4 +95,10 @@ describe('buying together', () => {
     expect(splitMonthly({ ...s, together: false }, 10_000, names)).toBeUndefined();
     expect(myShare({ ...s, payBy: 'income', incomeMonthly: 0, partner: { ...partner, incomeMonthly: 0, grossIncomeYearly: 0 }, grossIncomeYearly: 0 })).toBe(0.5);
   });
+  it('never splits rent by ownership: renters own nothing', () => {
+    const s = { ...base, together: true, partner, myName: 'Lars', payBy: 'ownership' as const, ownershipPct: 80 };
+    expect(splitMonthly({ ...s, rentPayBy: 'equal' }, 10_000, names, 'rent')?.map((p) => p.amount)).toEqual([5_000, 5_000]);
+    expect(splitMonthly({ ...s, rentPayBy: 'income' }, 10_000, names, 'rent')?.map((p) => p.amount)).toEqual([4_000, 6_000]);
+    expect(splitMonthly(s, 10_000, names, 'buy')?.map((p) => p.amount)).toEqual([8_000, 2_000]);
+  });
 });

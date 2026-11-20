@@ -256,6 +256,8 @@ export interface Settings {
   ownershipPct: number;
   /** How the two split the monthly cost. */
   payBy: 'ownership' | 'income' | 'equal';
+  /** How the two split the rent when they rent together (nobody owns a rental). */
+  rentPayBy: 'income' | 'equal';
   /**
    * Household totals (both buyers when together). Filled in when read, with
    * `loan`; never stored. Costs and the lending ceiling use these.

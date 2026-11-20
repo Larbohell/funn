@@ -106,13 +106,31 @@ export function GalleryDialog(props: {
     };
   }, []);
 
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') {
+  // Escape is heard on the window, in the capture phase: pinning or hiding a
+  // photo moves its tile, the focused button goes away with it, and focus
+  // falls back to Finn's page. A listener on the dialog would then never hear
+  // the key (our shadow roots also stop key events from bubbling), the
+  // gallery would stay open, and the next click anywhere would only close it.
+  const escape = useRef<() => void>(() => {});
+  escape.current = () => (viewing ? setViewing(undefined) : props.onClose());
+  useEffect(() => {
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
       e.preventDefault();
-      if (viewing) setViewing(undefined);
-      else props.onClose();
-      return;
-    }
+      e.stopPropagation();
+      escape.current();
+    };
+    window.addEventListener('keydown', onEsc, true);
+    return () => window.removeEventListener('keydown', onEsc, true);
+  }, []);
+  // Keep focus inside the dialog when the focused tile moves away.
+  useEffect(() => {
+    const el = root.current;
+    const active = (el?.getRootNode() as Document | ShadowRoot | undefined)?.activeElement;
+    if (el && (!active || !el.contains(active))) el.focus({ preventScroll: true });
+  }, [picks]);
+
+  const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Tab') trapFocus(e, root.current);
   };
 
@@ -134,7 +152,7 @@ export function GalleryDialog(props: {
 
   return (
     <div class="bb-g-backdrop" onMouseDown={(e) => e.target === e.currentTarget && props.onClose()}>
-      <div ref={root} class="bb-g" role="dialog" aria-modal="true" aria-label={props.title} onKeyDown={onKey}>
+      <div ref={root} class="bb-g" role="dialog" aria-modal="true" aria-label={props.title} tabIndex={-1} onKeyDown={onKey}>
         <header class="bb-g-head">
           <h2 class="bb-g-title bb-serif">{props.title}</h2>
           <div class="bb-g-tabs" role="tablist">

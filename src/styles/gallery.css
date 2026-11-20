@@ -607,3 +607,8 @@
     transition: none;
   }
 }
+
+/* Focus lands on the dialog itself only when the focused tile moved away. */
+.bb-g:focus {
+  outline: none;
+}

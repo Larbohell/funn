@@ -410,6 +410,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     partner: buyer(s.partner),
     ownershipPct: num(s.ownershipPct, 0, 100) ?? d.ownershipPct,
     payBy: oneOf(s.payBy, ['ownership', 'income', 'equal'] as const) ?? d.payBy,
+    rentPayBy: oneOf(s.rentPayBy, ['income', 'equal'] as const) ?? d.rentPayBy,
   };
 }
 

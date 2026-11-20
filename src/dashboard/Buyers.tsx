@@ -34,17 +34,17 @@ export function Buyers({ settings }: { settings: Settings }) {
   return (
     <section class="bb-buyers" aria-labelledby="bb-buyers-h">
       <h2 id="bb-buyers-h" class="bb-serif">
-        {pick(['Hvem kjøper?', 'Who is buying?'])}
+        {pick(['Alene eller sammen?', 'On your own or together?'])}
       </h2>
       <fieldset class="bb-choice bb-choice--inline">
-        <legend class="bb-sr">{pick(['Hvem kjøper?', 'Who is buying?'])}</legend>
+        <legend class="bb-sr">{pick(['Kjøper eller leier du sammen med noen?', 'Are you buying or renting with someone?'])}</legend>
         <label>
           <input type="radio" name="together" checked={!settings.together} onChange={() => set({ together: false })} />
-          {pick(['Jeg kjøper alene', 'I’m buying alone'])}
+          {pick(['Jeg kjøper eller leier alene', 'I’m buying or renting on my own'])}
         </label>
         <label>
           <input type="radio" name="together" checked={settings.together} onChange={() => set({ together: true })} />
-          {pick(['Vi kjøper sammen', 'We’re buying together'])}
+          {pick(['Vi er to som kjøper eller leier', 'Two of us are buying or renting'])}
         </label>
       </fieldset>
 
@@ -104,7 +104,7 @@ export function Buyers({ settings }: { settings: Settings }) {
               </span>
             </div>
             <fieldset class="bb-choice">
-              <legend>{pick(['Månedskostnaden deles', 'The monthly cost is split'])}</legend>
+              <legend>{pick(['Når dere kjøper, deles månedskostnaden', 'When you buy, the monthly cost is split'])}</legend>
               {(['ownership', 'income', 'equal'] as const).map((v) => (
                 <label key={v}>
                   <input type="radio" name="payBy" checked={settings.payBy === v} onChange={() => set({ payBy: v })} />
@@ -113,6 +113,15 @@ export function Buyers({ settings }: { settings: Settings }) {
                     : v === 'income'
                       ? pick(['etter inntekt', 'by income'])
                       : pick(['likt', 'equally'])}
+                </label>
+              ))}
+            </fieldset>
+            <fieldset class="bb-choice">
+              <legend>{pick(['Når dere leier, deles husleien', 'When you rent, the rent is split'])}</legend>
+              {(['income', 'equal'] as const).map((v) => (
+                <label key={v}>
+                  <input type="radio" name="rentPayBy" checked={settings.rentPayBy === v} onChange={() => set({ rentPayBy: v })} />
+                  {v === 'income' ? pick(['etter inntekt', 'by income']) : pick(['likt', 'equally'])}
                 </label>
               ))}
             </fieldset>
@@ -143,7 +152,7 @@ function splitSentence(s: Settings, me: string, other: string, share: number): s
           `${diff > 0 ? me : other} puts in ${kr(Math.abs(diff))} more equity. `,
         ])
       : '';
-  return equityLine + pick([`Hver måned betaler ${pays}.`, `Each month: ${pays}.`]);
+  return equityLine + pick([`Når dere kjøper, betaler ${pays} hver måned.`, `When you buy, each month: ${pays}.`]);
 }
 
 function NameInput(props: { value: string; placeholder: string; label: string; onSave: (v: string) => void }) {

@@ -31,6 +31,7 @@ export const DEFAULT_SETTINGS: Settings = {
   partner: { name: '', equity: 0, grossIncomeYearly: 0, otherDebt: 0, incomeMonthly: 0 },
   ownershipPct: 50,
   payBy: 'ownership',
+  rentPayBy: 'equal',
 };
 
 /** Repayment period for a new offer when the user leaves it blank. */

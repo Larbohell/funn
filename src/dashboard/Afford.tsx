@@ -52,8 +52,8 @@ export function Afford({ settings }: { settings: Settings }) {
         {settings.together ? (
           <p class="bb-explain">
             {pick([
-              'Når dere kjøper sammen, teller begge inntektene og all gjelden dere har. Tallene fyller dere inn under «Hvem kjøper?» øverst.',
-              'When you buy together, both incomes and all your debt count. Fill them in under “Who is buying?” at the top.',
+              'Når dere kjøper sammen, teller begge inntektene og all gjelden dere har. Tallene fyller dere inn under «Alene eller sammen?» øverst.',
+              'When you buy together, both incomes and all your debt count. Fill them in under “On your own or together?” at the top.',
             ])}
           </p>
         ) : (

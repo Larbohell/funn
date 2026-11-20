@@ -37,11 +37,20 @@ export async function getSettings(): Promise<Settings> {
   return withSettingsDefaults(r.settings as Partial<Settings> | undefined);
 }
 
-export async function saveSettings(patch: Partial<Settings>): Promise<Settings> {
-  // `loan` is derived from the offers on every read; never store it.
-  const { loan: _derived, household: _totals, ...next } = { ...(await getSettings()), ...patch };
-  await area().set({ settings: next });
-  return next;
+// Saves run one after another, so two quick changes (say, folding the cost
+// breakdown and then hiding the panel) can't read the same old settings and
+// undo each other.
+let settingsQueue: Promise<unknown> = Promise.resolve();
+
+export function saveSettings(patch: Partial<Settings>): Promise<Settings> {
+  const run = settingsQueue.then(async () => {
+    // `loan` is derived from the offers on every read; never store it.
+    const { loan: _derived, household: _totals, ...next } = { ...(await getSettings()), ...patch };
+    await area().set({ settings: next });
+    return next as Settings;
+  });
+  settingsQueue = run.catch(() => {});
+  return run;
 }
 
 const estimateLabel = (s: Record<string, unknown> | undefined) => {

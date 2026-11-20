@@ -37,8 +37,8 @@ function Line(props: { label: string; hint?: ComponentChildren; k?: ExplainKey; 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
 /** "Du 9 840 · Kari 7 210" under the total, when buying together. */
-function SplitLine({ settings, monthly }: { settings: Settings; monthly: number }) {
-  const parts = splitMonthly(settings, monthly, { me: meLabel(), partner: partnerLabel() });
+function SplitLine({ settings, monthly, kind }: { settings: Settings; monthly: number; kind: 'buy' | 'rent' }) {
+  const parts = splitMonthly(settings, monthly, { me: meLabel(), partner: partnerLabel() }, kind);
   if (!parts) return null;
   return (
     <div class="bb-l-after">
@@ -143,7 +143,7 @@ function BuyLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'bu
           <span class="bb-num">{c.incomplete ? '–' : kr(c.monthlyAfterTax, { round: 10 })}</span>
         </div>
         <ExplainNote k="afterTax" x={x} class="bb-l-explain" />
-        {!c.incomplete && <SplitLine settings={props.settings} monthly={c.monthly} />}
+        {!c.incomplete && <SplitLine settings={props.settings} monthly={c.monthly} kind="buy" />}
         {c.incomeShare != null && !c.incomplete && (
           <div class="bb-l-after">
             <span>{t(props.settings.together ? 'incomeShareTogether' : 'incomeShare', { pct: pct(c.incomeShare * 100, 0) })}</span>
@@ -190,7 +190,7 @@ function RentLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'r
           <span class="bb-l-total-label">{t('monthlyShort')}</span>
           <span class="bb-l-total-value">{c.incomplete ? '–' : kr(c.monthly, { round: 10 })}</span>
         </div>
-        {!c.incomplete && <SplitLine settings={props.settings} monthly={c.monthly} />}
+        {!c.incomplete && <SplitLine settings={props.settings} monthly={c.monthly} kind="rent" />}
         {c.incomeShare != null && !c.incomplete && (
           <div class="bb-l-after">
             <span>{t(props.settings.together ? 'incomeShareTogether' : 'incomeShare', { pct: pct(c.incomeShare * 100, 0) })}</span>
