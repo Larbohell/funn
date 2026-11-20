@@ -192,6 +192,10 @@ try {
     // The struck line still opens the listing.
     const struckHost = await driver.findElement(By.css('article[data-bb-struck] > [data-boligbok="card"]'));
     const struckHref = await driver.executeScript('const a = arguments[0].closest("article").querySelector("a[href*=finnkode]"); return a && a.href', struckHost);
+    // Folding can let the browser's scroll anchoring slide the line up under
+    // Finn's fixed top bar, where a click would land on the bar instead.
+    await driver.executeScript('arguments[0].closest("article").scrollIntoView({ block: "center" })', struckHost);
+    await sleep(400);
     await (await (await struckHost.getShadowRoot()).findElement(By.css('a.bb-card-struck-title'))).click();
     await sleep(4000);
     const struckId = struckHref?.match(/finnkode=(\d+)/)?.[1];
