@@ -18,6 +18,7 @@ import contentCss from '../styles/content.css?inline';
 import galleryCss from '../styles/gallery.css?inline';
 import tipsCss from '../styles/tips.css?inline';
 import { installTips } from '../ui/tips';
+import { fromPage, fromShadow } from './keys';
 
 const CSS = uiCss + '\n' + contentCss + '\n' + galleryCss + '\n' + tipsCss;
 const ATTR = `data-${BRAND.slug}`;
@@ -67,7 +68,12 @@ function shadowHost(kind: string, style?: Partial<CSSStyleDeclaration>): { host:
   mount.className = pageIsDark() ? 'bb-root bb-dark' : 'bb-root';
   root.append(css, mount);
   // Keep Finn's keyboard shortcuts and click handlers out of our UI.
-  for (const type of ['keydown', 'keyup', 'keypress']) root.addEventListener(type, (e) => e.stopPropagation());
+  for (const type of ['keydown', 'keyup', 'keypress'])
+    root.addEventListener(type, (e) => {
+      e.stopPropagation();
+      // Shortcuts still work after a click on one of our buttons (keys.ts).
+      if (kind === 'card' || kind === 'overlay') fromShadow(e as KeyboardEvent);
+    });
   if (kind !== 'tips') installTips(root, tipLayer);
   mounts.set(host, mount);
   return { host, mount };
@@ -92,6 +98,7 @@ function pageStyle(): HTMLStyleElement {
     article[data-bb-struck="collapse"] > :not([${ATTR}]) { display: none !important; }
     article[data-bb-struck="collapse"] { min-height: 0 !important; box-shadow: none !important; background: transparent !important; }
     article[data-bb-struck="hide"] { display: none !important; }
+    article[data-bb-peek], article[data-bb-kbd] { outline: 2.5px solid #1f2a2e !important; outline-offset: 3px; }
     [${ATTR}="card"] { position: relative; z-index: 11; grid-column: 1 / -1; }
     /* Make room for the docked panel on screens wide enough to share, with
        its empty paper drawn at once (see entrypoints/room.content/room.css,
@@ -291,10 +298,12 @@ export function start(ctx: ContentScriptContext) {
       // The app itself has no visible root; cards and popovers are portals.
       const appRoot = document.createElement('div');
       render(<SearchApp overlay={mount} kind={page.kind} />, appRoot);
+      window.addEventListener('keydown', fromPage);
       current = {
         key,
         host,
         teardown: () => {
+          window.removeEventListener('keydown', fromPage);
           render(null, appRoot);
           host.remove();
           document.querySelectorAll(`[${ATTR}="card"]`).forEach((n) => n.remove());

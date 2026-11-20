@@ -5,7 +5,8 @@ import { pick } from '../lib/explain';
 import { t } from '../lib/i18n';
 import { clearAll, exportAll, forgetOpened, importAll, putListing, saveSettings } from '../lib/store';
 import type { Settings, TagColor, TrackedListing } from '../lib/types';
-import { TAG_COLORS, colorName, tagLabel } from '../ui/components';
+import { Editable, TAG_COLORS, colorName, tagLabel } from '../ui/components';
+import { sqm } from '../lib/format';
 
 export function SettingsView({ book, settings }: { book: Map<string, TrackedListing>; settings: Settings }) {
   const [msg, setMsg] = useState('');
@@ -93,11 +94,33 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
           </label>
           <p class="bb-small bb-muted">
             {pick([
-              'Inntekt, gjeld og budsjett fyller du inn under Økonomi. Hvert kort får høyst ett merke, og boliger som passer, får ikke noe. Hvilke annonser du har åpnet, lagres bare i nettleseren, og glemmes når du slår av det merket.',
-              'Fill in your income, debt and budget under Finances. Each card gets at most one mark, and homes that fit get none. Which listings you opened is stored only in your browser, and forgotten when you turn that mark off.',
+              'Inntekt, gjeld og budsjett fyller du inn under Økonomi. Hvert kort får høyst ett merke om pengene, og boliger som passer, får ikke noe. Hvilke annonser du har åpnet, lagres bare i nettleseren, og glemmes når du slår av det merket.',
+              'Fill in your income, debt and budget under Finances. Each card gets at most one mark about money, and homes that fit get none. Which listings you opened is stored only in your browser, and forgotten when you turn that mark off.',
             ])}
           </p>
         </fieldset>
+        <fieldset class="bb-choice">
+          <legend>{t('wantLegend')}</legend>
+          <dl class="bb-want">
+            <div>
+              <dt>{t('wantBedrooms')}</dt>
+              <dd>
+                <Editable label={t('wantBedrooms')} value={settings.wantBedrooms} format={(n) => (n ? String(n) : pick(['Ikke satt', 'Not set']))} onSave={(n) => set({ wantBedrooms: Math.max(0, Math.min(20, Math.round(n ?? 0))) })} />
+              </dd>
+            </div>
+            <div>
+              <dt>{t('wantArea')}</dt>
+              <dd>
+                <Editable label={t('wantArea')} value={settings.wantArea} format={(n) => (n ? sqm(n) : pick(['Ikke satt', 'Not set']))} onSave={(n) => set({ wantArea: Math.max(0, Math.min(2000, Math.round(n ?? 0))) })} />
+              </dd>
+            </div>
+          </dl>
+          <p class="bb-small bb-muted">{t('wantHint')}</p>
+        </fieldset>
+        <label class="bb-check">
+          <input type="checkbox" checked={settings.keyboardSkim} onChange={(e) => set({ keyboardSkim: (e.target as HTMLInputElement).checked })} />
+          {t('keyboardSkimSetting')}
+        </label>
       </div>
 
       <div class="bb-set-group">

@@ -1664,3 +1664,21 @@ tr:hover .bb-row-acts,
 .bb-cell-pop .bb-tag-new input {
   flex-basis: 100%;
 }
+
+/* Settings: what you want in a home (checked on search cards). */
+.bb-want {
+  margin: 4px 0 6px;
+}
+.bb-want div {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 3px 0;
+}
+.bb-want dt {
+  min-width: 180px;
+  color: var(--ink-2);
+}
+.bb-want dd {
+  margin: 0;
+}

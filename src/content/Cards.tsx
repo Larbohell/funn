@@ -1,12 +1,12 @@
-import { ArrowUpToLine, CalendarCheck, CalendarPlus, Check, Eye, EyeOff, NotebookPen, Tag, TrendingDown, Undo2, X } from 'lucide-preact';
+import { ArrowUpToLine, CalendarCheck, CalendarPlus, CalendarX2, Check, Columns3, Eye, EyeOff, NotebookPen, PanelLeftOpen, Tag, TrendingDown, Undo2, X } from 'lucide-preact';
 import { createPortal } from 'preact/compat';
 import { finnTopInset } from './finnChrome';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { monthlyCost } from '../lib/cost';
-import { amount, date, kr, weekdayTime } from '../lib/format';
+import { amount, date, kr, sqm, weekdayTime } from '../lib/format';
 import { pick } from '../lib/explain';
-import { fitMark } from '../lib/fit';
-import { isInCalendar, upcoming } from '../lib/viewings';
+import { fitNotes, limitMark, type FitNote } from '../lib/fit';
+import { isInCalendar, upcoming, viewingClash } from '../lib/viewings';
 import { addedMessage, CalendarAction } from '../ui/CalendarAction';
 import { t, tn } from '../lib/i18n';
 import { fetchListingFacts } from '../lib/finn/fetch';
@@ -17,10 +17,19 @@ let fetchQueue: Promise<void> = Promise.resolve();
 import type { Settings, TrackedListing } from '../lib/types';
 import * as act from '../ui/actions';
 import { NoteField, SaveToggle, TagMarks, TagPicker, Toast, UnsaveConfirm, type ToastState } from '../ui/components';
-import { useListingsFor, useOpened } from '../ui/state';
+import { useAllListings, useListingsFor, useOpened } from '../ui/state';
+import { CompareTray, MAX_PICKS, type Pick } from './CompareTray';
+import { setKeyHandler } from './keys';
+import { Peek } from './Peek';
+import { SkimKeys } from './SkimKeys';
 import { CardRelisted, useRelistedFor } from './Relisted';
 
 const roundUp = (n: number, step = 10) => Math.ceil(n / step) * step;
+
+/** Kept for the whole tab, so the picks survive Finn's in-page moves between result pages. */
+let keptPicks: Pick[] = [];
+/** The key card was closed in this tab; ? brings it back. */
+let keysDismissed = false;
 
 export interface CardSlot {
   /** finnkode */
@@ -51,6 +60,17 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
   const [reveal, setReveal] = useState(false);
   const recorded = useRef(new Set<string>());
   const relisted = useRelistedFor(props.slots, book);
+  const all = useAllListings();
+  const [peekId, setPeekId] = useState<string>();
+  const [focusId, setFocusId] = useState<string>();
+  const [keysOpen, setKeysOpen] = useState(false);
+  const seenHere = useRef(new Set<string>());
+  const [picks, setPicksState] = useState<Pick[]>(keptPicks);
+  const setPicks = (next: Pick[]) => {
+    keptPicks = next;
+    setPicksState(next);
+  };
+  const lastUndo = useRef<() => Promise<unknown>>();
 
   // Keep followed listings up to date with what the search shows now, and
   // fill in the full facts (from the listing's own page) for homes that
@@ -85,8 +105,111 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
     }
   }, [props.slots, book, mode]);
 
+  // The card the keys are on gets an ink outline (main.tsx page style).
+  useEffect(() => {
+    const slot = props.slots.find((s) => s.id === focusId);
+    slot?.article.setAttribute('data-bb-kbd', '');
+    return () => slot?.article.removeAttribute('data-bb-kbd');
+  }, [focusId, props.slots]);
+
+  // A home that leaves the page closes its quick look.
+  useEffect(() => {
+    if (peekId && !props.slots.some((s) => s.id === peekId)) setPeekId(undefined);
+  }, [props.slots, peekId]);
+
+  const keyState = useRef({ props, book, pop, peekId, focusId, picks });
+  keyState.current = { props, book, pop, peekId, focusId, picks };
+  const onKeyRef = useRef<(e: KeyboardEvent) => void>();
+  useEffect(() => {
+    if (!props.settings.keyboardSkim) return;
+    setKeyHandler((e) => onKeyRef.current?.(e));
+    return () => setKeyHandler(undefined);
+  }, [props.settings.keyboardSkim]);
+
+  const togglePick = (slot: CardSlot) => {
+    const cur = keptPicks;
+    if (cur.some((p) => p.id === slot.id)) return setPicks(cur.filter((p) => p.id !== slot.id));
+    if (cur.length >= MAX_PICKS) return setToast({ message: t('trayFull') });
+    const img = slot.article.querySelector<HTMLImageElement>('img:not([alt*="logo" i])');
+    setPicks([...cur, { id: slot.id, ctx: slot.ctx, img: img?.currentSrc || img?.src }]);
+  };
+
+  const ruleOut = async (slot: CardSlot) => {
+    setPop(undefined);
+    const undo = await act.strikeUndoable(slot.ctx);
+    lastUndo.current = undo;
+    setToast({ message: t('struckToast'), action: { label: t('undo'), run: undo } });
+  };
+
+  /** Moves the keys to the next (+1) or previous (-1) home that is not ruled out. */
+  const move = (by: 1 | -1) => {
+    const { props: p, book: b, peekId: pk, focusId: f } = keyState.current;
+    const list = p.slots.filter((s) => !b?.get(s.id)?.rejected && s.article.isConnected && s.article.offsetParent !== null);
+    if (!list.length) return;
+    const from = f ?? pk;
+    let i = from ? list.findIndex((s) => s.id === from) : -1;
+    if (i < 0) {
+      // Start from the first card on screen.
+      const top = finnTopInset();
+      i = list.findIndex((s) => s.article.getBoundingClientRect().bottom > top + 40);
+      i = i < 0 ? 0 : by > 0 && from === undefined ? i - 1 : i;
+    }
+    const next = list[Math.max(0, Math.min(list.length - 1, i + by))];
+    setFocusId(next.id);
+    seenHere.current.add(next.id);
+    if (pk) setPeekId(next.id);
+    if (!keysDismissed) setKeysOpen(true);
+    const r = next.article.getBoundingClientRect();
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.scrollBy({ top: r.top - (finnTopInset() + 16), behavior: reduce ? 'auto' : 'smooth' });
+  };
+
+  const onKey = (e: KeyboardEvent) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const { props: p, book: b, pop: open, peekId: pk, focusId: f } = keyState.current;
+    const slot = p.slots.find((s) => s.id === (f ?? pk));
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    const take = () => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    if (key === 'Escape') {
+      if (open) return;
+      if (pk) return (take(), setPeekId(undefined));
+      if (f) return (take(), setFocusId(undefined), setKeysOpen(false));
+      return;
+    }
+    if (key === 'j') return (take(), move(1));
+    if (key === 'k') return (take(), move(-1));
+    if (key === '?') return (take(), (keysDismissed = false), setKeysOpen((o) => !o));
+    if (key === 'z') {
+      take();
+      const undo = lastUndo.current;
+      lastUndo.current = undefined;
+      if (undo) undo();
+      else setToast({ message: t('skimNothingToUndo') });
+      return;
+    }
+    if (!slot || !f) return;
+    if (key === ' ') return (take(), setPeekId((x) => (x === slot.id ? undefined : slot.id)));
+    if (key === 'o' || key === 'Enter') return (take(), location.assign(slot.ctx.url));
+    if (key === 'l') return (take(), toggleSave(slot, slot.article));
+    if (key === 'c') return (take(), togglePick(slot));
+    if (key === 'x') {
+      take();
+      if (b?.get(slot.id)?.rejected) return;
+      move(1);
+      return void ruleOut(slot);
+    }
+    if (/^[1-9]$/.test(key)) {
+      const tag = p.settings.tags[Number(key) - 1];
+      if (tag) return (take(), act.toggleTag(slot.ctx, tag.id));
+    }
+  };
+
   if (!book) return null;
   const struckHere = props.slots.filter((s) => book.get(s.id)?.rejected).length;
+  const peekSlot = peekId ? props.slots.find((s) => s.id === peekId) : undefined;
 
   const open = (kind: PopKind, slot: CardSlot, el: Element) => {
     setPop((p) => (p && p.kind === kind && p.slot.id === slot.id ? undefined : { kind, slot, anchor: el }));
@@ -108,6 +231,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
     if (act.unsaveLoss(l)) open('unsave', slot, el);
     else unsave(slot);
   };
+  onKeyRef.current = onKey;
 
   return (
     <>
@@ -123,14 +247,16 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
             onOpen={(kind, el) => open(kind, slot, el)}
             onSave={(el) => toggleSave(slot, el)}
             onCalendar={(how, n) => setToast({ message: addedMessage(how, n) })}
-            onStrike={async () => {
-              setPop(undefined);
-              const undo = await act.strikeUndoable(slot.ctx);
-              setToast({
-                message: t('struckToast'),
-                action: { label: t('undo'), run: undo },
-              });
+            onStrike={() => ruleOut(slot)}
+            clash={all ? viewingClash(slot.ctx.facts.viewings, all.values(), slot.id) : undefined}
+            peeking={peekId === slot.id}
+            onPeek={() => {
+              setFocusId(slot.id);
+              seenHere.current.add(slot.id);
+              setPeekId((x) => (x === slot.id ? undefined : slot.id));
             }}
+            picked={picks.some((p) => p.id === slot.id)}
+            onPick={() => togglePick(slot)}
           />,
           slot.mount,
         ),
@@ -180,6 +306,31 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
               <span class="bb-link">{reveal ? t('hideStruck') : t('showStruck')}</span>
             </button>
           )}
+          {peekSlot && <Peek key="peek" slot={peekSlot} settings={props.settings} onClose={() => setPeekId(undefined)} />}
+          {keysOpen && props.settings.keyboardSkim && !peekSlot && (
+            <SkimKeys
+              seen={seenHere.current.size}
+              total={props.slots.filter((s) => !book.get(s.id)?.rejected).length}
+              above={picks.length > 0}
+              onClose={() => {
+                keysDismissed = true;
+                setKeysOpen(false);
+              }}
+            />
+          )}
+          <CompareTray
+            picks={picks}
+            book={all ?? book}
+            settings={props.settings}
+            full={picks.length >= MAX_PICKS}
+            onRemove={(id) => setPicks(keptPicks.filter((p) => p.id !== id))}
+            onClear={() => setPicks([])}
+            onOpen={async () => {
+              const ids = keptPicks.map((p) => p.id);
+              for (const p of keptPicks) if (!(all ?? book).has(p.id)) await act.saveHome(p.ctx);
+              act.openDashboard(`compare=${ids.join(',')}`);
+            }}
+          />
           <Toast toast={toast} onDone={() => setToast(undefined)} />
         </>,
         props.overlay,
@@ -201,6 +352,12 @@ function CardBar(props: {
   onSave: (el: Element) => void;
   onStrike: () => void;
   onCalendar: (how: Settings['calendarLink'], n?: number) => void;
+  /** A planned viewing of another home at the same time as this card's. */
+  clash?: TrackedListing;
+  peeking: boolean;
+  onPeek: () => void;
+  picked: boolean;
+  onPick: () => void;
 }) {
   const { slot, listing, settings } = props;
   const stop = (e: Event) => e.stopPropagation();
@@ -246,7 +403,10 @@ function CardBar(props: {
   const wantsMark = settings.markOverLimit || (settings.markOverBudget && settings.budgetMonthly > 0);
   const cost = settings.showCardCost || wantsMark ? monthlyCost(slot.ctx.kind, facts, listing?.overrides ?? {}, settings) : undefined;
   // A relisting already has its own line about the earlier price, so no drop or seen mark.
-  const mark = fitMark(cost, facts, settings, props.relisted ? {} : { listing, openedAt: props.openedAt });
+  // The first line keeps the one money mark; the second line says how the home fits.
+  const mark = limitMark(cost, facts, settings);
+  const notes = fitNotes(facts, settings, props.relisted ? { clash: props.clash } : { listing, openedAt: props.openedAt, clash: props.clash });
+  const budget = settings.budgetMonthly > 0 && cost && !cost.incomplete ? settings.budgetMonthly : 0;
   const overBudget = mark?.kind === 'budget';
   const firstLine = listing?.note.trim().split('\n')[0];
   const viewings = upcoming(facts.viewings);
@@ -275,17 +435,8 @@ function CardBar(props: {
             )}
           </span>
         )}
-        {mark?.kind === 'drop' && (
-          <span class="bb-card-drop" data-bb-tip={pick([`Prisen har gått ned ${kr(mark.by)} siden du begynte å følge boligen`, `The price has dropped ${kr(mark.by)} since you started following this home`])}>
-            <TrendingDown aria-hidden="true" />
-            {pick([`${kr(mark.by)} lavere enn da du fulgte den`, `${kr(mark.by)} lower than when you followed it`])}
-          </span>
-        )}
-        {mark?.kind === 'seen' && (
-          <span class="bb-card-seen" data-bb-tip={pick([`Du åpnet annonsen ${date(mark.at)}`, `You opened this listing on ${date(mark.at)}`])}>
-            <Check aria-hidden="true" />
-            {pick([`Du så på den ${date(mark.at)}`, `You looked at it ${date(mark.at)}`])}
-          </span>
+        {budget > 0 && cost && !cost.incomplete && (settings.showCardCost || overBudget) && (
+          <BudgetScale monthly={cost.monthly} budget={budget} />
         )}
         {(mark?.kind === 'limit' || mark?.kind === 'equity') && (
           <span class="bb-card-limit" data-bb-tip={limitWhy}>
@@ -325,7 +476,31 @@ function CardBar(props: {
             {anyInCalendar ? <CalendarCheck /> : <CalendarPlus />}
           </button>
         )}
+        <button
+          type="button"
+          class="bb-icon-btn"
+          aria-pressed={props.peeking}
+          aria-label={t('quickLook')}
+          data-bb-tip-title={t('quickLook')}
+          data-bb-tip={t('tipQuickLook')}
+          data-bb-peek-btn=""
+          onClick={props.onPeek}
+        >
+          <PanelLeftOpen />
+        </button>
         <SaveToggle icon saved={!!listing} onToggle={props.onSave} />
+        <button
+          type="button"
+          class="bb-icon-btn"
+          aria-pressed={props.picked}
+          aria-label={t('compare')}
+          data-bb-tip-title={t('compare')}
+          data-bb-tip={t('tipCompareCard')}
+          data-bb-pick-btn=""
+          onClick={props.onPick}
+        >
+          <Columns3 />
+        </button>
         <button
           type="button"
           class="bb-icon-btn"
@@ -352,8 +527,73 @@ function CardBar(props: {
           <X />
         </button>
       </div>
+      {notes.length > 0 && (
+        <ul class="bb-card-fit" role="list">
+          {notes.map((n) => (
+            <FitLine key={n.kind} note={n} />
+          ))}
+        </ul>
+      )}
     </div>
   );
+}
+
+/** A short scale under the monthly cost: how far it is from the budget. */
+function BudgetScale({ monthly, budget }: { monthly: number; budget: number }) {
+  const max = budget * 1.4;
+  const pct = Math.min(1, monthly / max) * 100;
+  const over = monthly > budget;
+  return (
+    <span class="bb-scale-wrap" data-bb-tip={t('tipBudgetScale', { amount: kr(budget) })}>
+      <span class={`bb-scale${over ? ' bb-scale--over' : ''}`} aria-hidden="true">
+        <i style={{ width: `${pct}%` }} />
+        <b style={{ left: `${(budget / max) * 100}%` }} />
+      </span>
+      {!over && <span class="bb-card-under bb-num">{t('fitUnder', { amount: amount(roundUp(budget - monthly, 100)) })}</span>}
+    </span>
+  );
+}
+
+function FitLine({ note: n }: { note: FitNote }) {
+  switch (n.kind) {
+    case 'bedrooms':
+      return (
+        <li class={n.ok ? 'bb-fit-ok' : 'bb-fit-miss'}>
+          {n.ok ? <Check aria-hidden="true" /> : <ArrowUpToLine aria-hidden="true" class="bb-fit-down" />}
+          {n.ok ? t('fitBedroomsOk', { n: n.want }) : t('fitBedroomsMiss', { have: n.have, want: n.want })}
+        </li>
+      );
+    case 'area':
+      return (
+        <li class={n.ok ? 'bb-fit-ok' : 'bb-fit-miss'}>
+          {n.ok ? <Check aria-hidden="true" /> : <ArrowUpToLine aria-hidden="true" class="bb-fit-down" />}
+          {n.ok ? t('fitAreaOk', { want: sqm(n.want) }) : t('fitAreaMiss', { have: sqm(n.have), want: sqm(n.want) })}
+        </li>
+      );
+    case 'clash': {
+      const address = n.with.facts.address || n.with.facts.title || n.with.id;
+      return (
+        <li class="bb-fit-miss" data-bb-tip={t('tipFitClash', { address })}>
+          <CalendarX2 aria-hidden="true" />
+          {t('fitClash', { address: address.replace(/, [^,]+$/, '') })}
+        </li>
+      );
+    }
+    case 'drop':
+      return (
+        <li class="bb-card-drop" data-bb-tip={pick([`Prisen har gått ned ${kr(n.by)} siden du begynte å følge boligen`, `The price has dropped ${kr(n.by)} since you started following this home`])}>
+          <TrendingDown aria-hidden="true" />
+          {pick([`${kr(n.by)} lavere enn da du fulgte den`, `${kr(n.by)} lower than when you followed it`])}
+        </li>
+      );
+    case 'seen':
+      return (
+        <li class="bb-card-seen" data-bb-tip={pick([`Du åpnet annonsen ${date(n.at)}`, `You opened this listing on ${date(n.at)}`])}>
+          <Eye aria-hidden="true" />
+          {pick([`Du så på den ${date(n.at)}`, `You looked at it ${date(n.at)}`])}
+        </li>
+      );
+  }
 }
 
 /** When a card's home has more than one viewing: pick which one goes in the calendar. */

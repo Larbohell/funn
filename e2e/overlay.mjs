@@ -1,0 +1,155 @@
+// Search overlay: quick look ("Kikk inn"), keyboard browsing, fit line and the
+// comparison tray, in the PRODUCTION build with real clicks and key presses.
+//
+//   npm run build && node e2e/overlay.mjs
+//
+// Also checks the legal line: no listing page is read until the user asks
+// for one, and then only that one.
+import { createRequire } from 'node:module';
+import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { closedUI } from './closed.mjs';
+const { chromium } = createRequire(import.meta.url)('playwright');
+
+const ext = resolve(process.env.EXT ?? '.output/chrome-mv3');
+const out = resolve('e2e/out/overlay');
+mkdirSync(out, { recursive: true });
+const ctx = await chromium.launchPersistentContext('', {
+  headless: true,
+  channel: 'chromium',
+  args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, '--lang=nb-NO'],
+  viewport: { width: 1440, height: 900 },
+  locale: 'nb-NO',
+  timezoneId: 'Europe/Oslo',
+});
+const sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent('serviceworker'));
+await new Promise((r) => setTimeout(r, 1000));
+for (const p of ctx.pages()) if (p.url().startsWith('chrome-extension')) await p.close();
+const page = ctx.pages()[0] ?? (await ctx.newPage());
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+const listingReads = [];
+page.on('request', (r) => {
+  if (/\/ad\.html\?finnkode=|\/realestate\/[a-z]+\/ad\.html/.test(r.url()) && r.resourceType() === 'fetch') listingReads.push(r.url());
+});
+const ui = await closedUI(page);
+const store = () => sw.evaluate(() => chrome.storage.local.get(null));
+let failed = 0;
+function check(name, ok, detail = '') {
+  if (!ok) failed++;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? `  (${detail})` : ''}`);
+}
+async function until(fn, ms = 4000) {
+  const end = Date.now() + ms;
+  for (;;) {
+    const v = await Promise.resolve().then(fn).catch(() => undefined);
+    if (v || Date.now() > end) return v;
+    await page.waitForTimeout(120);
+  }
+}
+
+await sw.evaluate(() =>
+  chrome.storage.local.set({
+    settings: { equity: 1200000, grossIncomeYearly: 1500000, budgetMonthly: 40000, wantBedrooms: 2, wantArea: 50, guideDone: true },
+    offers: { amount: 0, offers: [{ bank: 'DNB', feeMonthly: 50, id: 'x1', ratePct: 5.2, setupFee: 0, years: 25 }], selected: 'x1' },
+  }),
+);
+
+await page.goto('https://www.finn.no/realestate/homes/search.html?location=0.20061', { waitUntil: 'domcontentloaded' });
+await page.waitForTimeout(3000);
+for (const f of page.frames()) {
+  const b = f.locator('button:has-text("Godta alle")');
+  if (await b.count().catch(() => 0)) { await b.first().click().catch(() => {}); break; }
+}
+await page.waitForTimeout(2500);
+
+const CARD = '[data-boligbok="card"]';
+const OVER = '[data-boligbok="overlay"]';
+check('fit line shows on cards', (await ui.loc('.bb-card-fit li', { host: CARD }).count()) > 3);
+check('budget scale shows on cards', (await ui.loc('.bb-scale', { host: CARD }).count()) > 3);
+check('no listing page read before anyone asks', listingReads.length === 0, listingReads.join(' '));
+
+// ---- Quick look ----
+const peekBtn = (i) => ui.loc('[data-bb-peek-btn]', { host: CARD, hostIndex: i });
+const ids = await page.$$eval(`article:has(> ${CARD}) a.sf-search-ad-link`, (as) => as.map((a) => a.id));
+await peekBtn(2).click();
+const panel = ui.loc('.bb-panel--peek', { host: OVER });
+check('quick look opens beside the results', !!(await until(() => panel.count())));
+check('the open card is marked', (await page.locator('article[data-bb-peek]').count()) === 1);
+check('Finn filters make room (hidden while open)', await page.evaluate(() => [...document.querySelectorAll('.sf-result-list')].some((l) => { let g = l.parentElement; while (g && getComputedStyle(g).display !== 'grid') g = g.parentElement; return g && g.style.gridTemplateColumns.startsWith('400px'); })));
+const photo = await until(() => ui.loc('.bb-peek-photo img', { host: OVER }).count(), 12000);
+check('quick look shows the listing photos', !!photo);
+check('exactly one listing page read, on request', listingReads.length === 1, String(listingReads.length));
+const text = await panel.innerText();
+check('quick look shows a monthly cost', /kr/.test(text) && /i måneden|mnd/.test(text), text.slice(0, 80));
+await page.screenshot({ path: `${out}/quick-look.png` });
+
+// J follows with the panel
+await page.keyboard.press('j');
+await page.waitForTimeout(700);
+const peekId = await page.locator('article[data-bb-peek] a.sf-search-ad-link').first().getAttribute('id').catch(() => null);
+check('J moves the quick look to the next home', !!peekId && peekId !== ids[2], `${peekId} vs ${ids[2]}`);
+await until(() => listingReads.length >= 2, 5000);
+check('the next home is read only once you land on it', listingReads.length === 2, String(listingReads.length));
+// Holding J does not read every page it passes
+for (let i = 0; i < 4; i++) await page.keyboard.press('j');
+await page.waitForTimeout(1500);
+check('fast J presses read only where you stop', listingReads.length === 3, String(listingReads.length));
+
+await page.keyboard.press('Escape');
+await page.waitForTimeout(400);
+check('Esc closes the quick look', (await panel.count()) === 0);
+check('Finn filters come back', await page.evaluate(() => [...document.querySelectorAll('.sf-result-list')].every((l) => { let g = l.parentElement; while (g && getComputedStyle(g).display !== 'grid') g = g.parentElement; return !g || !g.style.gridTemplateColumns; })));
+
+// ---- Keyboard ----
+await page.keyboard.press('j');
+await page.waitForTimeout(600);
+check('keys card shows while browsing', (await ui.loc('.bb-keys', { host: OVER }).count()) === 1);
+const kbdId = () => page.locator('article[data-bb-kbd] a.sf-search-ad-link').first().getAttribute('id');
+const a = await kbdId();
+await page.keyboard.press('l');
+await until(async () => (await store())[`listing:${a}`]);
+check('L saves the home', !!(await store())[`listing:${a}`]);
+await page.keyboard.press('1');
+await until(async () => (await store())[`listing:${a}`]?.tags?.includes('strong'));
+check('1 sets the first tag', (await store())[`listing:${a}`]?.tags?.includes('strong'));
+await page.keyboard.press('x');
+await until(async () => (await store())[`listing:${a}`]?.rejected);
+check('X rules the home out', !!(await store())[`listing:${a}`]?.rejected);
+check('X moves on to the next home', (await kbdId()) !== a);
+await page.keyboard.press('z');
+await until(async () => !(await store())[`listing:${a}`]?.rejected);
+check('Z undoes it', !(await store())[`listing:${a}`]?.rejected);
+await page.screenshot({ path: `${out}/keys.png` });
+
+// ---- Compare tray ----
+await page.keyboard.press('c');
+await page.waitForTimeout(300);
+const tray = ui.loc('.bb-tray', { host: OVER });
+check('C puts the home in the tray', /Én bolig valgt/.test(await tray.innerText().catch(() => '')));
+await page.keyboard.press('j');
+await page.waitForTimeout(500);
+await page.keyboard.press('c');
+await page.waitForTimeout(300);
+await ui.loc('[data-bb-pick-btn]', { host: CARD, hostIndex: 8 }).click();
+await page.waitForTimeout(300);
+const trayText = await tray.innerText().catch(() => '');
+check('tray holds three homes side by side', /Tre boliger side om side/.test(trayText), trayText.slice(0, 60));
+check('tray marks a best value', (await ui.loc('.bb-tray .bb-best', { host: OVER }).count()) >= 1);
+await page.screenshot({ path: `${out}/tray.png` });
+const picked = await ui.loc('.bb-tray-name a', { host: OVER }).count();
+const tabP = ctx.waitForEvent('page', { timeout: 6000 }).catch(() => null);
+await ui.loc('.bb-tray button', { host: OVER, hasText: 'Åpne i boken' }).click();
+const tab = await tabP;
+await page.waitForTimeout(800);
+check('Open in the book goes to Compare', !!tab && /#compare=\d+,\d+,\d+/.test(tab.url()), tab?.url());
+const saved = Object.keys(await store()).filter((k) => k.startsWith('listing:')).length;
+check('the picked homes are saved', saved >= picked, `${saved} saved, ${picked} picked`);
+await ui.loc('.bb-tray button', { host: OVER, hasText: 'Tøm' }).click();
+await page.waitForTimeout(300);
+check('Clear empties the tray', (await tray.count()) === 0);
+
+check('no page errors', errors.length === 0, errors.join(' | '));
+await ctx.close();
+console.log(failed ? `\n${failed} failed` : '\nall passed');
+process.exit(failed ? 1 : 0);

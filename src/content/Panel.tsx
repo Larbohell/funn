@@ -1,4 +1,4 @@
-import { BookOpen, Landmark, ChevronRight, DraftingCompass, ExternalLink, FileText, Images, PanelRightClose, TriangleAlert, TrendingDown, TrendingUp, Undo2, X } from 'lucide-preact';
+import { BookOpen, ChevronLeft, Landmark, ChevronRight, DraftingCompass, ExternalLink, FileText, Images, PanelRightClose, TriangleAlert, TrendingDown, TrendingUp, Undo2, X } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { finnTopInset, watchTopInset } from './finnChrome';
 import { BRAND } from '../brand';
@@ -37,29 +37,41 @@ const FIELD_LABEL: Record<ChangeEvent['field'], StringKey> = {
   status: 'status',
 };
 
-export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; settings: Settings; gallery?: Gallery }) {
+/** The listing panel shown beside search results ("Kikk inn"), instead of docked on a listing page. */
+export interface PeekMode {
+  onClose: () => void;
+  /** Where the panel sits: worked out from Finn's layout (see Peek.tsx). */
+  style: Record<string, string>;
+  /** The listing's own page is still being read. */
+  loading?: boolean;
+  /** The listing's own page could not be read; we show what the card said. */
+  failed?: boolean;
+}
+
+export function Panel({ ctx, settings, gallery, peek }: { ctx: ListingContext; settings: Settings; gallery?: Gallery; peek?: PeekMode }) {
   const stored = useListing(ctx.id);
   const [striking, setStriking] = useState(false);
   const [showGallery, setShowGallery] = useState<{ tab: GalleryTab; open?: string }>();
   const [toast, setToast] = useState<ToastState>();
   const [confirmUnsave, setConfirmUnsave] = useState(false);
   const asideRef = useRef<HTMLElement>(null);
-  const open = settings.panelOpen;
+  const open = peek ? true : settings.panelOpen;
   // The page's room for the panel (main.tsx and room.css read this).
   useEffect(() => {
+    if (peek) return;
     document.documentElement.setAttribute('data-bb-panel', open ? 'open' : 'closed');
   }, [open]);
   // While the panel is on screen, the placeholder paper is not needed.
   const drawn = stored !== null;
   useEffect(() => {
-    if (!drawn) return;
+    if (!drawn || peek) return;
     document.documentElement.setAttribute('data-bb-panel-live', '');
     return () => document.documentElement.removeAttribute('data-bb-panel-live');
   }, [drawn]);
 
   // A click on one of Finn's own photos opens it in our viewer instead.
   useEffect(() => {
-    if (!settings.photoViewer || !gallery) return;
+    if (peek || !settings.photoViewer || !gallery) return;
     return finnPhotoClicks(gallery, (tab, uri) => setShowGallery({ tab, open: uri }));
   }, [gallery, settings.photoViewer]);
 
@@ -161,12 +173,29 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
   };
 
   return (
-    <aside ref={asideRef} class="bb-panel" style={{ top: `${top}px` }} aria-label={BRAND.name} data-struck={struck ? 'true' : undefined}>
+    <aside
+      ref={asideRef}
+      class={`bb-panel${peek ? ' bb-panel--peek' : ''}`}
+      style={peek ? peek.style : { top: `${top}px` }}
+      aria-label={peek ? t('quickLookOf', { address: facts.address || facts.title || t('thisHome') }) : BRAND.name}
+      data-struck={struck ? 'true' : undefined}
+    >
       <header class="bb-p-head">
         <div class="bb-p-title">
           <h2 class={`bb-p-address bb-serif${struck ? ' bb-struck' : ''}`}>{facts.address || facts.title || t('thisHome')}</h2>
           {place && <p class="bb-p-place">{place}</p>}
         </div>
+        {peek ? (
+          <div class="bb-p-tools">
+            {!struck && <SaveToggle saved={!!listing} onToggle={toggleSave} />}
+            <a class="bb-icon-btn" href={ctx.url} aria-label={t('openListing')} data-bb-tip-title={t('openListing')} data-bb-tip={t('tipOpenListing')}>
+              <ExternalLink />
+            </a>
+            <button type="button" class="bb-icon-btn" aria-label={t('closeQuickLook')} data-bb-tip-title={t('closeQuickLook')} data-bb-tip={t('tipCloseQuickLook')} onClick={peek.onClose}>
+              <X />
+            </button>
+          </div>
+        ) : (
         <div class="bb-p-tools">
           {!struck && <SaveToggle saved={!!listing} onToggle={toggleSave} />}
           <button type="button" class="bb-icon-btn" data-bb-tip-title={t('openBook')} data-bb-tip={t('tipOpenBook')} aria-label={t('openBook')} onClick={() => act.openDashboard()}>
@@ -186,6 +215,7 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
             <PanelRightClose />
           </button>
         </div>
+        )}
       </header>
       {confirmUnsave && listing && act.unsaveLoss(listing) && (
         <div class="bb-p-unsave" onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), keep())}>
@@ -194,6 +224,13 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
       )}
 
       <div class="bb-p-body">
+        {peek && (photos.length > 0 ? (
+          <PeekPhotos photos={photos} onOpen={(uri) => setShowGallery({ tab: 'photos', open: uri })} />
+        ) : peek.loading ? (
+          <div class="bb-peek-photo bb-peek-photo--empty" aria-hidden="true" />
+        ) : null)}
+        {peek?.loading && <p class="bb-peek-status bb-small bb-muted" role="status">{t('quickLoading')}</p>}
+        {peek?.failed && <p class="bb-peek-status bb-small bb-muted" role="status">{t('quickFailed')}</p>}
         {struck ? (
           <section class="bb-p-sec bb-p-struck">
             <p>
@@ -512,6 +549,32 @@ function Fact({ label, value }: { label: string; value: string }) {
     <div>
       <dt>{label}</dt>
       <dd data-bb-tip={value} data-bb-tip-if-cut>{value}</dd>
+    </div>
+  );
+}
+
+/** One big photo with arrows, in the quick look. A click opens the full viewer. */
+function PeekPhotos({ photos, onOpen }: { photos: Gallery['photos']; onOpen: (uri: string) => void }) {
+  const [i, setI] = useState(0);
+  useEffect(() => setI(0), [photos]);
+  const p = photos[Math.min(i, photos.length - 1)];
+  const step = (by: number) => setI((x) => (x + by + photos.length) % photos.length);
+  return (
+    <div class="bb-peek-photo">
+      <button type="button" class="bb-peek-photo-open" aria-label={t('seeAllPhotos', { n: photos.length })} onClick={() => onOpen(p.uri)}>
+        <FinnPhoto photo={p} width={960} eager class="bb-peek-img" />
+      </button>
+      {photos.length > 1 && (
+        <>
+          <button type="button" class="bb-peek-nav bb-peek-nav--prev" aria-label={t('prevPhoto')} onClick={() => step(-1)}>
+            <ChevronLeft aria-hidden="true" />
+          </button>
+          <button type="button" class="bb-peek-nav bb-peek-nav--next" aria-label={t('nextPhoto')} onClick={() => step(1)}>
+            <ChevronRight aria-hidden="true" />
+          </button>
+          <span class="bb-peek-count bb-num">{t('photoCount', { i: i + 1, n: photos.length })}</span>
+        </>
+      )}
     </div>
   );
 }

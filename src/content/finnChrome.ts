@@ -57,3 +57,16 @@ export function watchTopInset(cb: (px: number) => void): () => void {
     window.removeEventListener('resize', update);
   };
 }
+
+/**
+ * Finn's search layout: filters and results, between the ad columns. Our
+ * floating search UI stays inside it so it never covers Finn's ads.
+ */
+export function resultsBox(): DOMRect | undefined {
+  if (window.innerWidth < 1024) return undefined;
+  const list = document.querySelector('.sf-result-list');
+  let grid = list?.parentElement ?? null;
+  while (grid && getComputedStyle(grid).display !== 'grid') grid = grid.parentElement;
+  const r = grid?.getBoundingClientRect();
+  return r && r.width > 400 ? r : undefined;
+}

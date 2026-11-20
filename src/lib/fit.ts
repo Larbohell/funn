@@ -26,7 +26,7 @@ export interface FitContext {
   openedAt?: number;
 }
 
-type FitSettings = Pick<Settings, 'equity' | 'grossIncomeYearly' | 'otherDebt' | 'budgetMonthly' | 'markOverLimit' | 'markOverBudget' | 'markPriceDrop' | 'markSeen' | 'household' | 'loan'>;
+type FitSettings = Pick<Settings, 'wantBedrooms' | 'wantArea' | 'equity' | 'grossIncomeYearly' | 'otherDebt' | 'budgetMonthly' | 'markOverLimit' | 'markOverBudget' | 'markPriceDrop' | 'markSeen' | 'household' | 'loan'>;
 
 /**
  * How much the price fell since you followed the home: the first recorded
@@ -56,7 +56,7 @@ function otherMark(c: FitContext, facts: ListingFacts, s: FitSettings): FitMark 
   return undefined;
 }
 
-function limitMark(cost: MonthlyCost | undefined, facts: ListingFacts, s: FitSettings): FitMark | undefined {
+export function limitMark(cost: MonthlyCost | undefined, facts: ListingFacts, s: FitSettings): FitMark | undefined {
   if (!cost) return undefined;
   const hh = s.household ?? s;
   if (s.markOverLimit && cost.kind === 'buy' && cost.price > 0) {
@@ -71,4 +71,28 @@ function limitMark(cost: MonthlyCost | undefined, facts: ListingFacts, s: FitSet
     return { kind: 'budget', over: cost.monthly - s.budgetMonthly };
   }
   return undefined;
+}
+
+/** The second line on a search card: how the home fits what you want, and what only you know about it. */
+export type FitNote =
+  | { kind: 'bedrooms'; ok: boolean; have: number; want: number }
+  | { kind: 'area'; ok: boolean; have: number; want: number }
+  | { kind: 'drop'; by: number }
+  | { kind: 'seen'; at: number }
+  | { kind: 'clash'; with: TrackedListing };
+
+/**
+ * Notes for the card's second line, misses first. Must-haves only show when
+ * the user set them and the card says enough to judge.
+ */
+export function fitNotes(facts: ListingFacts, s: FitSettings, c: FitContext & { clash?: TrackedListing } = {}): FitNote[] {
+  const out: FitNote[] = [];
+  if (s.wantBedrooms > 0 && typeof facts.bedrooms === 'number') out.push({ kind: 'bedrooms', ok: facts.bedrooms >= s.wantBedrooms, have: facts.bedrooms, want: s.wantBedrooms });
+  if (s.wantArea > 0 && typeof facts.area === 'number') out.push({ kind: 'area', ok: facts.area >= s.wantArea, have: facts.area, want: s.wantArea });
+  if (c.clash) out.push({ kind: 'clash', with: c.clash });
+  const drop = s.markPriceDrop ? priceDrop(c.listing, facts) : 0;
+  if (drop > 0) out.push({ kind: 'drop', by: drop });
+  if (s.markSeen && c.openedAt) out.push({ kind: 'seen', at: c.openedAt });
+  const miss = (n: FitNote) => (n.kind === 'clash' || ((n.kind === 'bedrooms' || n.kind === 'area') && !n.ok) ? 0 : 1);
+  return out.sort((a, b) => miss(a) - miss(b));
 }

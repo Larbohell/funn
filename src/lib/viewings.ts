@@ -264,3 +264,35 @@ export function countdown(startMs: number, endMs: number, now = Date.now()): Cou
   if (min < 60) return { unit: 'min', n: min };
   return { unit: 'hours', n: Math.round(min / 60) };
 }
+
+/**
+ * The home whose viewing you planned (put in your calendar) clashes with this
+ * card's viewings. Only when every upcoming viewing of the card clashes, so
+ * a home with another time that works is not marked.
+ */
+export function viewingClash(
+  viewings: Viewing[] | undefined,
+  book: Iterable<TrackedListing>,
+  selfId: string,
+  now = Date.now(),
+): TrackedListing | undefined {
+  const mine = upcoming(viewings, now);
+  if (!mine.length) return undefined;
+  const planned: { l: TrackedListing; start: number; end: number }[] = [];
+  for (const l of book) {
+    if (l.id === selfId || l.rejected || !l.calendar?.length) continue;
+    for (const v of upcoming(l.facts.viewings, now)) {
+      if (isInCalendar(l, v)) planned.push({ l, start: new Date(v.start).getTime(), end: viewingEnd(v) });
+    }
+  }
+  if (!planned.length) return undefined;
+  let first: TrackedListing | undefined;
+  for (const v of mine) {
+    const start = new Date(v.start).getTime();
+    const end = viewingEnd(v);
+    const hit = planned.find((p) => p.start < end && start < p.end);
+    if (!hit) return undefined;
+    first ??= hit.l;
+  }
+  return first;
+}
