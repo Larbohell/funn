@@ -44,6 +44,18 @@ export function unitOf(address: string | undefined): string | undefined {
 /** "Sognsvn. 12 B, H0301" → "sognsvei 12b". */
 export function normalizeAddress(address: string | undefined): string | undefined {
   if (!address) return undefined;
+  // Search pages compare every card with every home in the book, so the same
+  // few thousand addresses are normalized over and over: remember them.
+  if (normalized.has(address)) return normalized.get(address);
+  if (normalized.size > 5000) normalized.clear();
+  const v = normalizeUncached(address);
+  normalized.set(address, v);
+  return v;
+}
+
+const normalized = new Map<string, string | undefined>();
+
+function normalizeUncached(address: string): string | undefined {
   const base = address
     .normalize('NFKC')
     .toLowerCase()
@@ -118,6 +130,25 @@ export function findRelisted(
     if (!best || Number(l.id) > Number(best.id)) best = l;
   }
   return best;
+}
+
+/* ---------------- Address index ---------------- */
+
+/**
+ * Storage key the background keeps with the book's homes by normalized street
+ * address (see background.ts), so a search page can find possible relistings
+ * without reading the whole book.
+ */
+export const RELIST_INDEX_KEY = 'relistIndex';
+export type RelistIndex = Record<string, string[]>;
+
+export function buildRelistIndex(book: Iterable<TrackedListing>): RelistIndex {
+  const out: RelistIndex = {};
+  for (const l of book) {
+    const a = normalizeAddress(l.facts.address);
+    if (a) (out[a] ??= []).push(l.id);
+  }
+  return out;
 }
 
 export const priceField = (kind: ListingKind) => (kind === 'rent' ? 'rentMonthly' : 'askingPrice');

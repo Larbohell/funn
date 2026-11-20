@@ -3,6 +3,8 @@ import { ALARM, ALARM_PERIOD_MIN, recheckRound, unseenChanges } from '../src/lib
 import type { TrackedListing } from '../src/lib/types';
 import { getListings, getSeenAt, getSettings, migrateStoredLoan, recordFacts, setLastRecheck, subscribe } from '../src/lib/store';
 import { travelTimes } from '../src/lib/travelJob';
+import { STRUCK_KEY } from '../src/content/everywhere';
+import { buildRelistIndex, RELIST_INDEX_KEY } from '../src/lib/relisting';
 
 /** Opens the book (dashboard), reusing a tab that already shows it. */
 async function openDashboard(hash = '') {
@@ -51,17 +53,40 @@ function recheck(force = false) {
 }
 
 /** The toolbar badge counts changes the user hasn't looked at yet. */
-/** Last change count and struck state per listing, to skip note-only edits. */
+/** Last change count, struck state and address per listing, to skip note-only edits. */
 const badgeKeys = new Map<string, string>();
 function badgeRelevant(id: string, l: TrackedListing | undefined): boolean {
-  const key = l ? `${l.changes.length}:${l.changes.at(-1)?.at ?? 0}:${l.rejected ? 1 : 0}` : '';
+  // The address is here for the relisting index (updateIndexes).
+  const key = l ? `${l.changes.length}:${l.changes.at(-1)?.at ?? 0}:${l.rejected ? 1 : 0}:${l.facts.address ?? ''}` : '';
   if (badgeKeys.get(id) === key) return false;
   badgeKeys.set(id, key);
   return true;
 }
 
+/**
+ * Small indexes kept beside the book so content scripts on Finn pages read a
+ * short list, not the whole book: the ruled-out finnkoder (struck.content.ts,
+ * on every Finn page) and homes by street address (relisting checks on search
+ * pages). Written only when they change.
+ */
+const lastIndex: Record<string, string> = {};
+async function updateIndexes(listings: Map<string, TrackedListing>) {
+  const next = {
+    [STRUCK_KEY]: [...listings.values()].filter((l) => l.rejected).map((l) => l.id).sort(),
+    [RELIST_INDEX_KEY]: buildRelistIndex(listings.values()),
+  };
+  const patch: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(next)) {
+    const json = JSON.stringify(v);
+    if (lastIndex[k] !== json) patch[k] = v;
+    lastIndex[k] = json;
+  }
+  if (Object.keys(patch).length) await browser.storage.local.set(patch);
+}
+
 async function updateBadge() {
   const [listings, seenAt] = await Promise.all([getListings(), getSeenAt()]);
+  updateIndexes(listings).catch(() => {});
   const n = unseenChanges(listings.values(), seenAt).length;
   await browser.action.setBadgeText({ text: n ? String(Math.min(n, 99)) : '' });
   await browser.action.setBadgeBackgroundColor({ color: '#2f5d50' });

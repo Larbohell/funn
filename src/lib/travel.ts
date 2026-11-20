@@ -12,6 +12,7 @@
  * (address search), never in a content script on finn.no.
  */
 import { BRAND } from '../brand';
+import { dateFormat } from './format';
 
 export const ENTUR_ORIGIN = 'https://api.entur.io';
 const JOURNEY_URL = `${ENTUR_ORIGIN}/journey-planner/v3/graphql`;
@@ -73,7 +74,7 @@ export const placeKey = (p: Place) => coordKey(p);
 /** UTC offset of Europe/Oslo at an instant, as "+01:00". */
 export function osloOffset(at: Date): string {
   try {
-    const part = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Oslo', timeZoneName: 'longOffset' })
+    const part = dateFormat('en-US', { timeZone: 'Europe/Oslo', timeZoneName: 'longOffset' })
       .formatToParts(at)
       .find((p) => p.type === 'timeZoneName')?.value;
     const m = part?.match(/GMT([+-]\d{2}):?(\d{2})?/);
@@ -91,7 +92,7 @@ export function osloOffset(at: Date): string {
  * against the same ordinary morning instead of whatever time it is now.
  */
 export function nextCommute(now: Date = new Date()): string {
-  const osloDate = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Oslo' }).format(d); // YYYY-MM-DD
+  const osloDate = (d: Date) => dateFormat('en-CA', { timeZone: 'Europe/Oslo' }).format(d); // YYYY-MM-DD
   const d = new Date(now.getTime());
   for (let i = 0; i < 8; i++) {
     d.setUTCDate(d.getUTCDate() + 1);

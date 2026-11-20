@@ -1,25 +1,41 @@
 import { getLocale } from './i18n';
 
-const tag = () => (getLocale() === 'nb' ? 'nb-NO' : 'en-GB');
+export const tag = () => (getLocale() === 'nb' ? 'nb-NO' : 'en-GB');
+
+// Building an Intl formatter costs far more than using one (search pages format
+// hundreds of prices and viewing times), so each locale + options pair is built once.
+const formatters = new Map<string, Intl.NumberFormat | Intl.DateTimeFormat>();
+export function numberFormat(locale: string, opts: Intl.NumberFormatOptions): Intl.NumberFormat {
+  const key = `n|${locale}|${JSON.stringify(opts)}`;
+  let f = formatters.get(key) as Intl.NumberFormat | undefined;
+  if (!f) formatters.set(key, (f = new Intl.NumberFormat(locale, opts)));
+  return f;
+}
+export function dateFormat(locale: string, opts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = `d|${locale}|${JSON.stringify(opts)}`;
+  let f = formatters.get(key) as Intl.DateTimeFormat | undefined;
+  if (!f) formatters.set(key, (f = new Intl.DateTimeFormat(locale, opts)));
+  return f;
+}
 
 /** 4990000 → "4 990 000 kr" (nb) or "NOK 4,990,000" (en). */
 export function kr(n: number | undefined | null, opts: { round?: number } = {}): string {
   if (n == null || !Number.isFinite(n)) return '–';
   const step = opts.round ?? 1;
   const v = Math.round(n / step) * step;
-  const s = new Intl.NumberFormat(tag(), { maximumFractionDigits: 0 }).format(v);
+  const s = numberFormat(tag(), { maximumFractionDigits: 0 }).format(v);
   return getLocale() === 'nb' ? `${s} kr` : `NOK ${s}`;
 }
 
 /** Number without currency, for inputs and tables. */
 export function amount(n: number | undefined | null, digits = 0): string {
   if (n == null || !Number.isFinite(n)) return '–';
-  return new Intl.NumberFormat(tag(), { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(n);
+  return numberFormat(tag(), { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(n);
 }
 
 export function pct(n: number | undefined | null, digits = 1): string {
   if (n == null || !Number.isFinite(n)) return '–';
-  return `${new Intl.NumberFormat(tag(), { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(n)} %`;
+  return `${numberFormat(tag(), { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(n)} %`;
 }
 
 export function sqm(n: number | undefined | null): string {
@@ -31,7 +47,7 @@ export function date(ts: number | string | undefined, withTime = false): string 
   if (ts == null) return '–';
   const d = new Date(ts);
   if (Number.isNaN(d.getTime())) return '–';
-  return new Intl.DateTimeFormat(tag(), {
+  return dateFormat(tag(), {
     day: 'numeric',
     month: 'short',
     ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}),
@@ -44,7 +60,7 @@ export function date(ts: number | string | undefined, withTime = false): string 
 export function weekdayTime(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return new Intl.DateTimeFormat(tag(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Oslo' }).format(d);
+  return dateFormat(tag(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Oslo' }).format(d);
 }
 
 /** Parses what a person types into a money/number field: "4 990 000", "4,5", "4.5". */
@@ -80,7 +96,7 @@ export function monthYear(ts: number | string | undefined): string {
   if (ts == null) return '–';
   const d = new Date(ts);
   if (Number.isNaN(d.getTime())) return '–';
-  return new Intl.DateTimeFormat(tag(), {
+  return dateFormat(tag(), {
     month: 'long',
     ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}),
   }).format(d);

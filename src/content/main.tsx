@@ -33,7 +33,17 @@ const mounts = new WeakMap<HTMLElement, HTMLElement>();
 
 /** Finn is light today; if it ever goes dark, our UI follows the page rather
  *  than the system so it never sits as pale ink on a white card. */
+// Read once per burst of new hosts: getComputedStyle forces a style recalc,
+// and a search page mounts a host per card while Finn is still changing the DOM.
+let dark: { at: number; value: boolean } | undefined;
 function pageIsDark(): boolean {
+  const now = performance.now();
+  if (dark && now - dark.at < 2000) return dark.value;
+  dark = { at: now, value: readPageIsDark() };
+  return dark.value;
+}
+
+function readPageIsDark(): boolean {
   for (const el of [document.body, document.documentElement]) {
     const m = getComputedStyle(el).backgroundColor.match(/[\d.]+/g);
     if (!m || (m.length > 3 && Number(m[3]) === 0)) continue;

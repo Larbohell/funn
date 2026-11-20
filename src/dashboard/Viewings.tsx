@@ -2,7 +2,7 @@ import { Clock, Download, House, KeyRound, TriangleAlert } from 'lucide-preact';
 import { useMemo, useState } from 'preact/hooks';
 import { monthlyCost } from '../lib/cost';
 import { listingUrl } from '../lib/finn/url';
-import { kr, placeLine } from '../lib/format';
+import { dateFormat, kr, placeLine, tag } from '../lib/format';
 import { getLocale, t, tn } from '../lib/i18n';
 import { finnImage } from '../lib/sanitize';
 import type { Settings, TrackedListing } from '../lib/types';
@@ -12,16 +12,15 @@ import { downloadIcs, eventsIcs, viewingEvent } from '../ui/calendar';
 import { addedMessage, CalendarAction } from '../ui/CalendarAction';
 import { TagMarks, Toast, type ToastState } from '../ui/components';
 
-const tag = () => (getLocale() === 'nb' ? 'nb-NO' : 'en-GB');
 
 function dayHeading(day: string): string {
   // Noon UTC on that date is the same date in Norway, summer or winter.
   const d = new Date(`${day}T12:00:00Z`);
-  const s = new Intl.DateTimeFormat(tag(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Oslo' }).format(d);
+  const s = dateFormat(tag(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Oslo' }).format(d);
   return s.charAt(0).toLocaleUpperCase() + s.slice(1);
 }
 
-const clock = (ms: number) => new Intl.DateTimeFormat(tag(), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Oslo' }).format(new Date(ms));
+const clock = (ms: number) => dateFormat(tag(), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Oslo' }).format(new Date(ms));
 
 const homeName = (l: TrackedListing) => l.facts.address || l.facts.title || l.id;
 

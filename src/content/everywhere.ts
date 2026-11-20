@@ -12,6 +12,8 @@ import { CARD_SELECTOR } from '../lib/finn/parse-card';
 import { classifyUrl } from '../lib/finn/url';
 
 const MARK = `data-${BRAND.slug}-struck`;
+/** Storage key the background keeps with the ruled-out finnkoder (see background.ts). */
+export const STRUCK_KEY = 'struckIds';
 const PREFIX = 'listing:';
 const TITLED = `data-${BRAND.slug}-titled`;
 // A native tooltip so it's clear the user, not the extension, chose this.
@@ -126,13 +128,20 @@ export function markStruckEverywhere(): () => void {
   });
 
   const load = async () => {
-    const all = await browser.storage.local.get(null);
-    title = TITLE[pickLocale((all.settings as { locale?: unknown } | undefined)?.locale)];
-    struck = new Set(
-      Object.entries(all)
-        .filter(([k, v]) => k.startsWith(PREFIX) && (v as { rejected?: unknown })?.rejected)
-        .map(([k]) => k.slice(PREFIX.length)),
-    );
+    // The small index the background keeps; the whole book only before the
+    // background has written it once (right after an update).
+    const r = await browser.storage.local.get(['settings', STRUCK_KEY]);
+    title = TITLE[pickLocale((r.settings as { locale?: unknown } | undefined)?.locale)];
+    const ids = r[STRUCK_KEY];
+    if (Array.isArray(ids)) struck = new Set(ids.filter((id): id is string => typeof id === 'string'));
+    else {
+      const all = await browser.storage.local.get(null);
+      struck = new Set(
+        Object.entries(all)
+          .filter(([k, v]) => k.startsWith(PREFIX) && (v as { rejected?: unknown })?.rejected)
+          .map(([k]) => k.slice(PREFIX.length)),
+      );
+    }
     schedule();
   };
   const onChanged = (changes: Record<string, { newValue?: unknown }>, area: string) => {

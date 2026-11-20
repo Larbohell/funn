@@ -8,11 +8,13 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 
 const RUNS = Number(process.argv[2] ?? 3);
 const SEED = Number(process.argv[3] ?? 0);
-const ext = resolve('.output/chrome-mv3');
+const ext = resolve(process.env.EXT ?? '.output/chrome-mv3');
 const ONLY = process.env.ONLY;
 const ALL_PAGES = {
   search: 'https://www.finn.no/realestate/homes/search.html',
   listing: 'https://www.finn.no/realestate/homes/ad.html?finnkode=481331672',
+  front: 'https://www.finn.no/',
+  realestate: 'https://www.finn.no/realestate/',
 };
 const PAGES = ONLY ? { [ONLY]: ALL_PAGES[ONLY] } : ALL_PAGES;
 
