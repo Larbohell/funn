@@ -20,6 +20,7 @@ import {
   type ListingStatus,
   type LoanOffer,
   type OffersState,
+  type PreviousListing,
   type Settings,
   type TagColor,
   type TagDef,
@@ -301,6 +302,7 @@ export function sanitizeListing(raw: unknown, now = Date.now()): TrackedListing 
     ? [...new Set(l.calendar.slice(0, MAX_VIEWINGS).map(isoDate).filter((x): x is string => !!x))]
     : [];
   const photos = photoPicks(l.photos);
+  const prev = previous(l.previous, now);
   return {
     id: l.id,
     kind,
@@ -317,7 +319,32 @@ export function sanitizeListing(raw: unknown, now = Date.now()): TrackedListing 
     ...(checkedAt !== undefined ? { checkedAt } : {}),
     changes: changes(l.changes),
     ...(calendar.length ? { calendar } : {}),
+    ...(prev ? { previous: prev } : {}),
   };
+}
+
+export const MAX_PREVIOUS = 5;
+
+function previous(v: unknown, now: number): PreviousListing[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const out: PreviousListing[] = [];
+  for (const x of v.slice(-MAX_PREVIOUS)) {
+    const p = obj(x);
+    if (!isFinnkode(p.id)) continue;
+    const price = num(p.price, 0);
+    const status = oneOf(p.status, STATUSES);
+    const rejected = isObj(p.rejected)
+      ? { at: num(p.rejected.at, 0) ?? now, ...(text(p.rejected.reason) ? { reason: text(p.rejected.reason) } : {}) }
+      : undefined;
+    out.push({
+      id: p.id,
+      addedAt: num(p.addedAt, 0) ?? now,
+      ...(price !== undefined ? { price } : {}),
+      ...(status ? { status } : {}),
+      ...(rejected ? { rejected } : {}),
+    });
+  }
+  return out.length ? out : undefined;
 }
 
 const TAG_COLORS: readonly TagColor[] = ['green', 'yellow', 'blue', 'pink', 'orange', 'grey'];

@@ -74,3 +74,14 @@ export function placeLine(...parts: (string | undefined | null)[]): string {
   }
   return out.join(', ');
 }
+
+/** "september", or "september 2025" when it isn't this year. */
+export function monthYear(ts: number | string | undefined): string {
+  if (ts == null) return '–';
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return '–';
+  return new Intl.DateTimeFormat(tag(), {
+    month: 'long',
+    ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}),
+  }).format(d);
+}

@@ -496,6 +496,50 @@ const STRINGS = {
   travelRow: ['Reise til {place}', 'Travel to {place}'],
   travelSetUpHint: ['Legg inn jobben eller et annet sted under Kart, så viser {app} reisetiden.', 'Add work or another place under Map and {app} shows the travel time.'],
   hoursShort: ['t', 'h'],
+
+  // Relisted homes (an earlier Finn listing of the same home)
+  relistTitle: ['Du har sett denne boligen før', 'You have seen this home before'],
+  relistFollowed: ['Du fulgte den i en tidligere annonse, i {month}.', 'You followed it in an earlier listing, in {month}.'],
+  relistRuledOut: ['Du valgte den bort i en tidligere annonse, i {month}.', 'You ruled it out in an earlier listing, in {month}.'],
+  relistReason: ['Grunnen du ga:', 'Your reason:'],
+  relistPrice: ['Prisantydning da: {then}. Nå: {now}.', 'Asking price then: {then}. Now: {now}.'],
+  relistRent: ['Leie da: {then}. Nå: {now}.', 'Rent then: {then}. Now: {now}.'],
+  relistLower: ['{amount} lavere enn sist', '{amount} lower than last time'],
+  relistHigher: ['{amount} høyere enn sist', '{amount} higher than last time'],
+  relistYourNote: ['Notatet ditt', 'Your note'],
+  relistMove: ['Flytt notatene og historikken hit', 'Move your notes and history here'],
+  relistNotSame: ['Ikke samme bolig', 'Not the same home'],
+  relistOldAd: ['Se den tidligere annonsen', 'See the earlier listing'],
+  relistMoved: ['Notatene og historikken er flyttet hit', 'Your notes and history are here now'],
+  relistedFrom: ['Lagt ut på nytt. Du fulgte boligen første gang i {month}.', 'Listed again. You first followed this home in {month}.'],
+  relistedRuledOut: ['I den tidligere annonsen valgte du den bort', 'In the earlier listing, you ruled it out'],
+  relistedPrice: ['Prisantydning i den tidligere annonsen: {then}', 'Asking price in the earlier listing: {then}'],
+  relistedRent: ['Leie i den tidligere annonsen: {then}', 'Rent in the earlier listing: {then}'],
+  cardFollowedBefore: ['Du fulgte denne i en tidligere annonse', 'You followed this in an earlier listing'],
+  cardRuledOutBefore: ['Du valgte bort denne i en tidligere annonse', 'You ruled this out in an earlier listing'],
+
+  // Shared costs ahead (read from the listing's description)
+  costAhead: ['Felleskostnader fremover', 'Shared costs ahead'],
+  ioUntil: ['Avdragsfri fellesgjeld til {when}', 'Interest-only shared debt until {when}'],
+  ioYears: ['Avdragsfri fellesgjeld i {n} år', 'Interest-only shared debt for {n} years'],
+  ioPlain: ['Avdragsfri fellesgjeld', 'Interest-only shared debt'],
+  ioExplain: [
+    'Boligselskapet betaler bare renter på fellesgjelden i denne perioden. Når avdragene starter, øker felleskostnadene dine.',
+    'The housing company only pays interest on the shared debt in this period. When repayments start, your shared costs go up.',
+  ],
+  riseBy: ['Felleskostnadene øker med {pct}', 'Shared costs go up by {pct}'],
+  rise: ['Felleskostnadene skal øke', 'Shared costs are going up'],
+  debtRise: ['Fellesgjelden skal øke', 'The shared debt is going up'],
+  plannedWork: ['Arbeid boligselskapet har planlagt', 'Work the housing company has planned'],
+  plannedWorkExplain: [
+    'Store arbeider betales ofte med nye lån. Det gir høyere felleskostnader eller mer fellesgjeld.',
+    'Big projects are often paid for with new loans. That means higher shared costs or more shared debt.',
+  ],
+  fromListing: ['Fra annonsen', 'From the listing'],
+  costAheadHint: [
+    '{app} viser bare det annonsen sier tydelig. Salgsoppgaven har hele bildet.',
+    '{app} only shows what the listing states clearly. The prospectus has the full picture.',
+  ],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type StringKey = keyof typeof STRINGS;

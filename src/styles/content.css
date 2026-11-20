@@ -539,3 +539,152 @@
 .bb-p-travel {
   margin-top: 8px;
 }
+
+/* ---------- Relisted homes ---------- */
+
+.bb-relist-title {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+}
+
+.bb-relist-title svg,
+.bb-relist-line svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--ink-3);
+}
+
+.bb-relist-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.bb-relist-line svg {
+  margin-top: 2px;
+}
+
+.bb-relist-title + .bb-relist-line {
+  display: block;
+}
+
+.bb-relist-sub {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.bb-relist-delta {
+  margin-left: 6px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.bb-relist-delta--down {
+  color: var(--good);
+}
+
+.bb-relist-delta--up {
+  color: var(--pen);
+}
+
+/* The earlier note, in the user's own hand. */
+.bb-relist-note {
+  margin: 10px 0 0;
+}
+
+.bb-relist-note p {
+  margin: 2px 0 0;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 14px;
+  color: var(--ink-2);
+  white-space: pre-line;
+}
+
+.bb-relist-acts {
+  margin: 12px 0 0;
+}
+
+.bb-relist-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 10px 0 0;
+}
+
+.bb-link--quiet {
+  color: var(--ink-2);
+  text-decoration-color: var(--rule-strong);
+}
+
+.bb-nowrap {
+  white-space: nowrap;
+}
+
+.bb-card-relist {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.bb-card-relist svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  color: var(--ink-3);
+}
+
+.bb-card-relist .bb-relist-delta {
+  margin-left: 2px;
+}
+
+/* ---------- Shared costs ahead (read from the description) ---------- */
+
+.bb-ahead-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+
+.bb-ahead-list li + li {
+  margin-top: 14px;
+}
+
+.bb-ahead-head {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--pen);
+}
+
+.bb-ahead-quote {
+  margin: 4px 0 0;
+  font-family: var(--serif);
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+/* Broker text is Norwegian whatever the interface language. */
+.bb-ahead-quote::before {
+  content: '«';
+}
+
+.bb-ahead-quote::after {
+  content: '»';
+}
+
+.bb-ahead-explain {
+  margin: 5px 0 0;
+  font-size: 12px;
+  color: var(--ink-3);
+}

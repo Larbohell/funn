@@ -12,6 +12,7 @@ import type { ListingFacts, ListingKind, ListingStatus, Viewing } from '../types
 import { parseCondition } from './condition';
 import { galleryFromRoute, MAX_FLOOR_PLANS, type Gallery } from './media';
 import { extractLoaderData, findKey } from './stream';
+import { costNotes, descriptionFromAd } from './shared-costs';
 
 type Json = Record<string, any>;
 
@@ -286,6 +287,10 @@ export function parseListingPage(html: string, kind: ListingKind, doc?: Document
   const fromDom = dom ? factsFromDom(dom) : {};
   const merged = { ...fromDom, ...fromJson };
   if (!merged.status) merged.status = 'active';
+  if (kind === 'buy' && ad && typeof ad === 'object') {
+    const notes = costNotes(descriptionFromAd(ad));
+    if (notes.length) merged.costNotes = notes;
+  }
   return { facts: merged, gallery };
 }
 

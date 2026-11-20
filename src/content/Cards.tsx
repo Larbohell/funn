@@ -16,6 +16,7 @@ import type { Settings, TrackedListing } from '../lib/types';
 import * as act from '../ui/actions';
 import { NoteField, TagMarks, TagPicker, Toast, type ToastState } from '../ui/components';
 import { useListingsFor } from '../ui/state';
+import { CardRelisted, useRelistedFor } from './Relisted';
 
 export interface CardSlot {
   /** finnkode */
@@ -44,6 +45,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
   const [toast, setToast] = useState<ToastState>();
   const [reveal, setReveal] = useState(false);
   const recorded = useRef(new Set<string>());
+  const relisted = useRelistedFor(props.slots, book);
 
   // Keep followed listings up to date with what the search shows now, and
   // fill in the full facts (from the listing's own page) for homes that
@@ -92,6 +94,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
           <CardBar
             slot={slot}
             listing={book.get(slot.id)}
+            relisted={relisted.get(slot.id)}
             settings={props.settings}
             active={pop?.slot.id === slot.id ? pop.kind : undefined}
             onOpen={(kind, el) => open(kind, slot, el)}
@@ -160,6 +163,8 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
 function CardBar(props: {
   slot: CardSlot;
   listing: TrackedListing | undefined;
+  /** The home in the book this card is a relisting of. */
+  relisted?: TrackedListing;
   settings: Settings;
   active?: PopKind;
   onOpen: (kind: PopKind, el: Element) => void;
@@ -205,6 +210,7 @@ function CardBar(props: {
     <div class="bb-card" onClick={stop}>
       <div class="bb-card-info">
         {listing && listing.tags.length > 0 && <TagMarks ids={listing.tags} tags={settings.tags} />}
+        {props.relisted && <CardRelisted previous={props.relisted} kind={slot.ctx.kind} facts={slot.ctx.facts} />}
         {cost && !cost.incomplete && (
           <span class="bb-card-cost" title={t('monthlyCost')}>
             ≈ <span class="bb-num">{kr(cost.monthly, { round: 100 })}</span>

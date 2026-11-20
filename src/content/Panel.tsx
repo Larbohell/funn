@@ -21,6 +21,8 @@ import type { ConditionFacts } from '../lib/types';
 import { useListing } from '../ui/state';
 import { useTravel } from '../ui/travel';
 import { TravelLines } from '../ui/TravelLines';
+import { CostNotes } from './CostNotes';
+import { Relisted } from './Relisted';
 
 const FIELD_LABEL: Record<ChangeEvent['field'], StringKey> = {
   askingPrice: 'askingPrice',
@@ -132,6 +134,8 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
           </section>
         ) : null}
 
+        <Relisted ctx={ctx} listing={listing} facts={facts} onToast={setToast} />
+
         {trend && (
           <section class="bb-p-sec">
             <p class={`bb-change bb-change--${trend.to < trend.from ? 'down' : 'up'}`}>
@@ -201,6 +205,8 @@ export function Panel({ ctx, settings, gallery }: { ctx: ListingContext; setting
             </div>
           )}
         </section>
+
+        {ctx.kind === 'buy' && <CostNotes notes={ctx.facts.costNotes} />}
 
         <section class="bb-p-sec">
           <h3 class="bb-h">{t('tags')}</h3>

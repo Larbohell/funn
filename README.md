@@ -67,6 +67,14 @@ Listing URLs keep the section they were seen in (`project`, `lettingsexternal` a
 
 `npm run build && node e2e/tracking.mjs` checks this live: it seeds two homes with an outdated price, runs "Sjekk nå" and prints what changed.
 
+## Relisted homes and shared costs ahead
+
+`src/lib/relisting.ts` notices when a listing is an earlier home in the book listed again under a new finnkode (same address, postal code or nearby pin, area within 3 %, no conflicting rooms, floor or unit number, earlier finnkode lower and no longer for sale). The panel offers to move notes, tags and history over, keeps the earlier listing on record (`previous`) and adds the price change across the relisting to the history; search cards say "Du valgte bort denne i en tidligere annonse". "Ikke samme bolig" is remembered.
+
+`src/lib/finn/shared-costs.ts` reads buy listings' descriptions for avdragsfri fellesgjeld (with its end date or length), announced rises in felleskostnader, and work the housing company has decided on. Each note quotes the broker's sentence; hedges ("kan bli justert"), questions, past dates and owner rules give no note. The patterns are tested on real descriptions (`test/shared-costs.test.ts`, `test/fixtures/descriptions.json`). The notes are read from the page on each visit and never stored.
+
+`npm run build && node e2e/relist-costs.mjs` checks both live with real clicks.
+
 ## Browsers
 
 Chrome and Firefox (MV3) build from the same code. Firefox treats site access as optional, so the book asks for it when it's missing. Safari can be added later with `xcrun safari-web-extension-converter` on the Chrome build (needs a Mac, Xcode and an Apple developer account).

@@ -8,6 +8,7 @@
  *   schemaVersion       number
  *   seenAt              number  (when the user last looked at changes)
  *   lastRecheck         { at, checked, failed }
+ *   relistDismissed     { [finnkode]: finnkode[] }  ("not the same home", see relisting.ts)
  */
 import { browser } from 'wxt/browser';
 import { DEFAULT_OFFERS, DEFAULT_SETTINGS } from './defaults';

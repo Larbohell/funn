@@ -13,6 +13,8 @@
  * last consulted, so a background scheduler can pick the stalest listings.
  */
 
+import type { CostNote } from './finn/shared-costs';
+
 export type ListingKind = 'buy' | 'rent';
 
 export type ListingStatus = 'active' | 'sold' | 'rented' | 'inactive';
@@ -98,6 +100,13 @@ export interface ListingFacts {
   availableTo?: string;
   furnishing?: string;
   petsAllowed?: boolean;
+
+  /**
+   * Sentences from the description about shared costs going up later
+   * (see finn/shared-costs.ts). Read fresh from the page each visit and never
+   * stored: sanitizeFacts drops it, so the book holds no broker text.
+   */
+  costNotes?: CostNote[];
 }
 
 /** Facts whose changes are worth telling the user about. */
@@ -147,6 +156,19 @@ export interface Rejection {
   reason?: string;
 }
 
+/** An earlier Finn listing of the same home, folded into this one (relisted). */
+export interface PreviousListing {
+  /** finnkode of the earlier listing. */
+  id: string;
+  /** When the user first did something with the earlier listing. */
+  addedAt: number;
+  /** Last asking price (or rent) we saw on the earlier listing. */
+  price?: number;
+  status?: ListingStatus;
+  /** Set if the user had ruled the earlier listing out. */
+  rejected?: Rejection;
+}
+
 export interface TrackedListing {
   id: string;
   kind: ListingKind;
@@ -167,6 +189,8 @@ export interface TrackedListing {
   changes: ChangeEvent[];
   /** Viewing starts (ISO) the user has added to their calendar from the app. */
   calendar?: string[];
+  /** Earlier listings of the same home whose notes and history were moved here, oldest first. */
+  previous?: PreviousListing[];
 }
 
 export type TagColor = 'green' | 'yellow' | 'blue' | 'pink' | 'orange' | 'grey';
