@@ -4,6 +4,7 @@ import type { TrackedListing } from '../src/lib/types';
 import { getListings, getSeenAt, getSettings, migrateStoredLoan, recordFacts, setLastRecheck, subscribe } from '../src/lib/store';
 import { travelRoute, travelTimes } from '../src/lib/travelJob';
 import { STRUCK_KEY } from '../src/content/everywhere';
+import { SAVED_COUNT_KEY } from '../src/lib/savedCount';
 import { buildRelistIndex, RELIST_INDEX_KEY } from '../src/lib/relisting';
 import { PLANNED_KEY, plannedIds } from '../src/lib/viewings';
 
@@ -68,7 +69,8 @@ function badgeRelevant(id: string, l: TrackedListing | undefined): boolean {
  * Small indexes kept beside the book so content scripts on Finn pages read a
  * short list, not the whole book: the ruled-out finnkoder (struck.content.ts,
  * on every Finn page), homes by street address (relisting checks on search
- * pages) and homes with a viewing in the calendar (clash marks on search pages). Written only when they change.
+ * pages), homes with a viewing in the calendar (clash marks on search pages)
+ * and how many homes are saved (the ribbon on search pages). Written only when they change.
  */
 const lastIndex: Record<string, string> = {};
 async function updateIndexes(listings: Map<string, TrackedListing>) {
@@ -76,6 +78,7 @@ async function updateIndexes(listings: Map<string, TrackedListing>) {
     [STRUCK_KEY]: [...listings.values()].filter((l) => l.rejected).map((l) => l.id).sort(),
     [RELIST_INDEX_KEY]: buildRelistIndex(listings.values()),
     [PLANNED_KEY]: plannedIds(listings.values()),
+    [SAVED_COUNT_KEY]: [...listings.values()].filter((l) => !l.rejected).length,
   };
   const patch: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(next)) {

@@ -622,6 +622,11 @@ const STRINGS = {
   ],
 
   // Hover notes: what a button does, in plain words (see src/ui/tips.ts)
+  tipBookRibbon: ['{nw} boliger du har lagret, med notater, kostnader og visninger.', '{nw} homes you have saved, with notes, costs and viewings.'],
+  tipBookRibbonOne: ['Den ene boligen du har lagret, med notater, kostnader og visninger.', 'The one home you have saved, with notes, costs and viewings.'],
+  tipBookRibbonEmpty: ['Boligene du lagrer samles her, med notater, kostnader og visninger.', 'The homes you save gather here, with notes, costs and viewings.'],
+  savedHomesOne: ['Én lagret bolig', 'One saved home'],
+  savedHomesMany: ['{nw} lagrede boliger', '{nw} saved homes'],
   tipOpenPanel: ['Se hva boligen koster i måneden, notatene dine og visningene.', 'See what the home costs a month, your notes and the viewings.'],
   tipOpenBook: ['Alle boligene du følger, med notater, kostnader og visninger.', 'All the homes you follow, with notes, costs and viewings.'],
   tipTuckAway: ['Panelet legger seg som et bokmerke i kanten av siden.', 'The panel folds into a bookmark at the edge of the page.'],

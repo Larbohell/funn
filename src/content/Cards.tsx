@@ -29,6 +29,7 @@ import { release, setKeyHandler } from './keys';
 import { Peek } from './Peek';
 import { WatchAsk } from '../ui/WatchAsk';
 import { SkimKeys } from './SkimKeys';
+import { BookRibbon } from './BookRibbon';
 import { CardRelisted, useRelistedFor } from './Relisted';
 import { CardPhotos, notePointer, photoClick, stepCardPhoto } from './CardPhotos';
 import { CardViewer } from './CardViewer';
@@ -497,6 +498,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
           {peekSlot && (
             <Peek key="peek" slot={peekSlot} around={peekAround} settings={props.settings} listing={book.get(peekSlot.id)} onClose={() => setPeekId(undefined)} />
           )}
+          <BookRibbon cards={props.slots.length} />
           <SkimKeys
             open={props.settings.keysCardOpen}
             jk={props.settings.skimKeys === 'jk'}
