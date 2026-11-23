@@ -98,6 +98,51 @@ describe('agreement text', () => {
     expect(all).not.toContain('Gnr.');
   });
 
+  it('keeps both as owners: ownership stays between 1 and 99 percent', () => {
+    expect(terms({ ...draft, ownershipPct: 100 }, settings, offers).shareA).toBe(99);
+    expect(terms({ ...draft, ownershipPct: 0 }, settings, offers).shareA).toBe(1);
+  });
+
+  it('shares an underwater sale by ownership, so one may owe the other', () => {
+    // Loan bigger than the sale: 100 000 short, equity 600 000 / 200 000, 50/50.
+    expect(settle(-100_000, 600_000, 200_000, 50)).toEqual([150_000, -250_000]);
+    const all = JSON.stringify(agreementDoc(terms(draft, settings, offers), 'nb').body);
+    expect(all).toContain('for lite til å betale lånet');
+    expect(all).toContain('en av oss må betale den andre');
+  });
+
+  it('words the legal points precisely (lovdata-checked)', () => {
+    const kids = terms({ ...draft, children: 'yes' }, settings, offers);
+    const nb = JSON.stringify(agreementDoc(kids, 'nb').body);
+    // arveloven § 12: a fixed sum capped by the estate; § 32: uskifte with the deceased's part, særkullsbarn must agree.
+    expect(nb).toContain('opptil fire ganger folketrygdens grunnbeløp');
+    expect(nb).toContain('uskifte med den andres del');
+    expect(nb).toContain('må de samtykke til uskifte');
+    expect(nb).toContain('arveloven § 50');
+    expect(nb).toContain('husstandsfellesskapsloven § 2');
+    expect(nb).toContain('ekteskapsloven § 59');
+    // Takeover: a real right, a deadline to claim it, survivor may take over too.
+    expect(nb).toContain('har rett til det, og må si fra innen en måned');
+    expect(nb).toContain('Den som lever videre, har rett til å overta');
+    expect(nb).toContain('uten fradrag for meglerkostnader');
+    expect(nb).toContain('også avdragene');
+  });
+
+  it('names the right register for each kind of ownership', () => {
+    const doc = (tenure: 'selveier' | 'andel' | 'aksje' | 'obligasjon') =>
+      JSON.stringify(agreementDoc(terms({ ...draft, home: { ...draft.home!, tenure } }, settings, offers), 'nb'));
+    expect(doc('selveier')).toContain('i skjøtet og i grunnboken');
+    expect(doc('andel')).toContain('grunnboken for borettslaget');
+    expect(doc('aksje')).toContain('aksjeeierboken');
+    expect(doc('obligasjon')).toContain('står slik hos selskapet');
+    expect(doc('obligasjon')).not.toContain('grunnboken');
+  });
+
+  it('only asks to release the other from the loan if they are on it', () => {
+    const en = JSON.stringify(agreementDoc(terms({ ...draft, loanHolder: 'a' }, settings, offers), 'en').body);
+    expect(en).toContain('If the other is on the loan');
+  });
+
   it('has an English version with the same parts', () => {
     const t = terms(draft, settings, offers);
     const nb = agreementDoc(t, 'nb');

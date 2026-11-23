@@ -97,7 +97,8 @@ export function terms(d: AgreementDraft, s: Settings, offers: OffersState | unde
   // The bank loan pays what the equity doesn't: the price and the purchase
   // costs. Shared debt in a co-op is the co-op's loan, not theirs.
   const loan = d.loan ?? (price != null ? Math.max(0, price + (salesCosts ?? 0) - equity) : undefined);
-  const shareA = clampPct(d.ownershipPct ?? s.ownershipPct);
+  // Both own a part: an agreement about a home one of them owns alone is a different document.
+  const shareA = Math.min(99, Math.max(1, clampPct(d.ownershipPct ?? s.ownershipPct)));
   const fromFinances = () => myShare({ ...s, ownershipPct: shareA }) * 100;
   const payA = clampPct(d.payMode === 'own' ? shareA : d.payMode === 'equal' ? 50 : d.payMode === 'other' ? (d.payPct ?? fromFinances()) : fromFinances());
   const equityShareA = equity > 0 ? clampPct((equityA / equity) * 100) : undefined;
