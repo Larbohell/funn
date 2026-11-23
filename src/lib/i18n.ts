@@ -351,9 +351,9 @@ const STRINGS = {
 
   // Offers
   offersIntro: [
-    'Legg inn tilbudene du har fått fra bankene. Spør gjerne flere banker, det er ofte penger å spare på å sammenligne. Vi regner ut hva hvert lån faktisk koster, med gebyrer.',
-    'Enter the offers you got from banks. Ask more than one bank: comparing often saves money. We work out what each loan really costs, fees included.',
-    'Legg inn tilbudene dere har fått fra bankene. Spør gjerne flere banker, det er ofte penger å spare på å sammenligne. Vi regner ut hva hvert lån faktisk koster, med gebyrer.',
+    'Legg inn tilbudene du har fått fra bankene. Spør gjerne flere banker og sett dem opp mot hverandre, det er ofte penger å spare. Vi regner ut hva hvert lån faktisk koster, med gebyrer.',
+    'Enter the offers you got from banks. Ask more than one bank and play them off against each other: it often saves money. We work out what each loan really costs, fees included.',
+    'Legg inn tilbudene dere har fått fra bankene. Spør gjerne flere banker og sett dem opp mot hverandre, det er ofte penger å spare. Vi regner ut hva hvert lån faktisk koster, med gebyrer.',
   ],
   loanAmount: ['Banken låner deg opptil', 'The bank lends you up to', 'Banken låner dere opptil'],
   bank: ['Bank', 'Bank'],
