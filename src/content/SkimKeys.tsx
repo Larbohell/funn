@@ -33,7 +33,7 @@ export function SkimKeys(props: { open: boolean; jk: boolean; seen: number; tota
     [<kbd>L</kbd>, t('skimSave')],
     [<kbd>C</kbd>, t('skimCompare')],
     [<><kbd>1</kbd>–<kbd>5</kbd></>, t('skimTag')],
-    [<kbd>O</kbd>, t('skimOpen')],
+    [<kbd>Enter</kbd>, t('skimOpen')],
     [<kbd>X</kbd>, t('skimRuleOut')],
     [<><kbd>{onMac() ? '⌘' : 'Ctrl'}</kbd><kbd>Z</kbd></>, t('skimUndo')],
     [<kbd>Esc</kbd>, t('skimStop')],
