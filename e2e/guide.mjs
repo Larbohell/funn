@@ -57,10 +57,13 @@ check('new user: Finances opens on the walk-through', (await guide.count()) === 
 check('new user: nothing else on the page while it is open', await restHidden());
 check('first question is alone or together', (await question()).includes('alene, eller er dere to'), await question());
 check('alone path counts three questions', (await count()) === '1 av 3' && (await dash.locator('.bb-guide-title').innerText()).startsWith('Tre spørsmål'), await count());
-check('first question has the cursor on the chosen answer', await dash.evaluate(() => document.activeElement?.getAttribute('name') === 'bb-guide-who'));
-await dash.getByLabel('Vi er to').click();
-check('"Vi er to" adds the pair’s questions to the count', (await count()) === '1 av 5', await count());
-await next();
+check('first question has the cursor on the chosen tile', await dash.evaluate(() => document.activeElement?.getAttribute('aria-pressed') === 'true' && document.activeElement.textContent.includes('Bare meg')));
+check('one click answers it: no Neste, no line above or below, no note', (await dash.locator('.bb-guide-nav').count()) === 0 && (await dash.locator('.bb-guide-step .bb-explain').count()) === 0 && (await dash.locator('.bb-guide').evaluate((e) => getComputedStyle(e).borderTopStyle + getComputedStyle(e).borderBottomStyle)) === 'nonenone');
+check('tiles carry an icon each', (await dash.locator('.bb-guide-tile svg').count()) === 2);
+await dash.getByRole('button', { name: 'Vi er to' }).click();
+await dash.waitForTimeout(300);
+check('one click on "Vi er to" goes on, with the pair’s questions in the count', (await count()) === '2 av 5', await count());
+
 check('second question asks the names', (await question()).includes('Hva heter dere'), await question());
 check('name field has the cursor', await dash.evaluate(() => document.activeElement?.tagName === 'INPUT'));
 await dash.keyboard.type('Kari');
@@ -109,9 +112,10 @@ check('finished: not shown again on reload', (await guide.count()) === 0);
 // Reopening shows the answers given, and is again the whole page.
 await dash.getByText('Gå gjennom økonomien steg for steg').click();
 await dash.waitForTimeout(300);
-check('reopened: whole page, "Vi er to" chosen', (await guide.count()) === 1 && (await restHidden()) && (await dash.getByLabel('Vi er to').isChecked()));
+check('reopened: whole page, "Vi er to" chosen', (await guide.count()) === 1 && (await restHidden()) && (await dash.getByRole('button', { name: 'Vi er to' }).getAttribute('aria-pressed')) === 'true');
 check('reopened with an offer: no rate question', (await count()) === '1 av 5', await count());
-await next();
+await dash.getByRole('button', { name: 'Vi er to' }).click();
+await dash.waitForTimeout(300);
 check('reopened: names filled in', (await dash.getByLabel('Ditt navn').inputValue()) === 'Kari');
 await dash.locator('.bb-guide-top button').click();
 await dash.waitForTimeout(300);
@@ -119,7 +123,8 @@ check('Hopp over closes a reopened guide', (await guide.count()) === 0 && (await
 
 // --- Alone, split by ownership not asked, offer skipped ---------------------
 await fresh();
-await next();
+await dash.getByRole('button', { name: 'Bare meg' }).click();
+await dash.waitForTimeout(300);
 check('alone: equity in one field', (await question()).includes('Hvor mye har du spart') && (await count()) === '2 av 3');
 await dash.keyboard.type('350000');
 await next();
@@ -130,8 +135,9 @@ check('alone: equity stored, no offer from an empty rate', s3.settings?.equity =
 
 // --- Together, split by ownership: no income question, share stored ----------
 await fresh();
-await dash.getByLabel('Vi er to').click();
-await next();
+await dash.getByRole('button', { name: 'Vi er to' }).click();
+await dash.waitForTimeout(300);
+
 await next();
 await next();
 check('pair with only one equity: share stays at 50 / 50', (await slider.inputValue()) === '50', await slider.inputValue());
@@ -164,8 +170,9 @@ check('existing offer: not walked through again', (await guide.count()) === 0);
 
 // --- Dark theme screenshot of the pair questions ------------------------------
 await fresh({ settings: { ...base, theme: 'dark' } });
-await dash.getByLabel('Vi er to').click();
-await next();
+await dash.getByRole('button', { name: 'Vi er to' }).click();
+await dash.waitForTimeout(300);
+
 await dash.getByLabel('Ditt navn').fill('Kari');
 await dash.getByLabel('Den andre', { exact: true }).fill('Ola');
 await next();
