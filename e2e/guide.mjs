@@ -238,7 +238,7 @@ if (process.env.SHOTS) {
 // --- Two together: the money copy says "dere", alone it says "du" -----------
 await fresh({ settings: { locale: 'nb', guideDone: true, together: true } });
 const pairText = await dash.locator('main').innerText();
-check('together: offers and bank amount say "dere"', pairText.includes('Legg inn tilbudene dere har fått') && pairText.includes('Banken låner dere opptil') && pairText.includes('Pengene deres'), '');
+check('together: offers and bank amount say "dere"', pairText.includes('Legg inn tilbudene dere har fått') && pairText.includes('Spør gjerne flere banker') && pairText.includes('Banken låner dere opptil') && pairText.includes('Pengene deres'), '');
 await dash.evaluate(() => chrome.storage.local.get('settings').then(({ settings }) => chrome.storage.local.set({ settings: { ...settings, together: false } })));
 await dash.waitForTimeout(500);
 const aloneText = await dash.locator('main').innerText();
