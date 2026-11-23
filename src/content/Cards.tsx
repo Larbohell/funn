@@ -373,7 +373,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
     }
     if (!slot || !f) return;
     if (key === ' ') return (take(), setPeekId((x) => (x === slot.id ? undefined : slot.id)));
-    if (key === 'o' || key === 'Enter') return (take(), location.assign(slot.ctx.url));
+    if (key === 'Enter') return (take(), location.assign(slot.ctx.url));
     if (key === 'l') return (take(), toggleSave(slot, slot.article));
     if (key === 'c') return (take(), togglePick(slot));
     if (key === 'x') {

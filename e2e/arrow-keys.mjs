@@ -191,9 +191,27 @@ for (const [k, e] of kinds) {
   const r = await press('ArrowDown');
   const textish = /^(INPUT|TEXTAREA|SELECT)$/.test(e.tag) && !/^(checkbox|radio|button|submit|reset)$/.test(e.type);
   const owner = /listbox|menu|combobox|slider|spinbutton|radiogroup|tablist|tree|grid/.test(e.role + e.in) || e.type === 'radio' || e.type === 'range';
-  if (textish || owner) console.log(`     ${k}: left alone (${r.prevented ? 'taken' : 'not taken'})`);
+  // A custom element can hand focus on to a select inside it: judge what really has focus.
+  const landed = /^(SELECT|TEXTAREA)/.test(r.active ?? '') || (/^INPUT/.test(r.active ?? '') && !/(checkbox|button|submit|reset)\)$/.test(r.active));
+  if (textish || owner || landed) console.log(`     ${k}: left alone (${r.prevented ? 'taken' : 'not taken'})`);
   else check(`focus on ${k}: Down is ours`, r.prevented, JSON.stringify(r));
   await reset();
+}
+
+// Enter opens the listing; O no longer does (Lars 2026-11-23), and the key card says Enter.
+{
+  const list = (await ui.loc('.bb-keys-list', { host: OVER }).innerText().catch(() => '')).replace(/\n/g, ' ');
+  check('key card shows Enter for opening the listing', /Enter\s*Åpne annonsen/.test(list) && !/\bO\s*Åpne annonsen/.test(list), list);
+  await page.locator('body').click({ position: { x: 1420, y: 500 } });
+  await press('ArrowDown');
+  const url0 = page.url();
+  await page.keyboard.press('o');
+  await page.waitForTimeout(1500);
+  check('O does not open the listing', page.url() === url0, page.url());
+  const want = await kbd();
+  await page.keyboard.press('Enter');
+  await page.waitForURL(/finnkode=/, { timeout: 8000 }).catch(() => {});
+  check('Enter opens the listing the keys are on', page.url().includes(`finnkode=${(want.match(/\d+/) || [])[0]}`), `${page.url()} vs ${want}`);
 }
 
 await ctx.close();
