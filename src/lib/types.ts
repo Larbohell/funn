@@ -256,6 +256,9 @@ export interface Settings {
   tags: TagDef[];
   /** The walk-through in Finances was finished or skipped. */
   guideDone: boolean;
+  /** The walk-through opened by itself and hasn't been finished or skipped: it
+   *  stays the whole page, also after leaving half-way. */
+  guideOpen: boolean;
   /** Buying with someone else. The fields above are then the first person's. */
   together: boolean;
   /** The first person's name, when buying together. Empty = "Du". */
