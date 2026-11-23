@@ -55,9 +55,10 @@ try {
   await fresh();
   check('new user: walk-through is the whole page', (await $('.bb-guide')).length === 1 && (await restCount()) === 0);
   check('first question: alone or together, three questions', (await text('.bb-guide-step h2')).includes('er dere to') && (await text('.bb-guide-count')) === '1 av 3');
-  await (await label('Vi er to')).click();
-  check('"Vi er to" makes it five', (await text('.bb-guide-count')) === '1 av 5');
-  await next();
+  await driver.findElement(By.xpath('//button[contains(., "Vi er to")]')).click();
+  await sleep(350);
+  check('one click on "Vi er to" goes on, five questions', (await text('.bb-guide-count')) === '2 av 5' && (await $('.bb-guide-tile svg')).length === 0);
+
   await driver.switchTo().activeElement().sendKeys('Kari');
   await (await label('Den andre')).sendKeys('Ola');
   await next();
@@ -85,8 +86,8 @@ try {
   check('finished: not shown again', (await $('.bb-guide')).length === 0);
 
   await fresh();
-  await (await label('Vi er to')).click();
-  await next();
+  await driver.findElement(By.xpath('//button[contains(., "Vi er to")]')).click();
+  await sleep(350);
   await next();
   await (await label('Du, kr')).sendKeys('300000');
   await next();

@@ -180,7 +180,9 @@ export function agreementDoc(t: Terms, lang: Lang): AgreementDoc {
     runs: [
       t.tenure === 'aksje'
         ? w('Vi sørger for at eierandelene står slik i aksjeeierboken.', 'We will make sure the shares are recorded this way in the register of shareholders.')
-        : w('Vi sørger for at eierandelene står slik i grunnboken.', 'We will make sure the shares are recorded this way in the land register (grunnboken).'),
+        : t.tenure === 'obligasjon'
+          ? w('Vi sørger for at eierandelene står slik hos selskapet.', 'We will make sure the shares are recorded this way with the company.')
+          : w('Vi sørger for at eierandelene står slik i grunnboken.', 'We will make sure the shares are recorded this way in the land register (grunnboken).'),
     ],
   });
 
@@ -283,7 +285,10 @@ export function agreementDoc(t: Terms, lang: Lang): AgreementDoc {
             `Renter og avdrag på lånet, kommunale avgifter, eiendomsskatt, eventuelle felleskostnader, forsikring og vanlig vedlikehold deler vi ${split}.`,
             `Interest and repayments on the loan, municipal charges, property tax, any common costs, insurance and normal upkeep we share ${split}.`,
           ),
-      w(' Hvordan vi deler disse utgiftene, endrer ikke eierandelene, selv om en av oss i perioder betaler mer.', ' How we share these costs does not change the ownership shares, even if one of us pays more for a while.'),
+      w(
+        ' Hvordan vi deler disse utgiftene, også avdragene, endrer ikke eierandelene og gir ingen rett til å få noe tilbake, selv om en av oss i perioder betaler mer.',
+        ' How we share these costs, repayments included, does not change the ownership shares and gives no right to get anything back, even if one of us pays more for a while.',
+      ),
     ],
   });
   body.push({
@@ -322,12 +327,12 @@ export function agreementDoc(t: Terms, lang: Lang): AgreementDoc {
     runs: [
       t.equityFirst
         ? w(
-            'Er det for lite til å betale tilbake alt i punkt 1 og 2, deler vi det som mangler etter eierandelene. Beløpene betales tilbake i kroner, uten rente eller prisjustering.',
-            'If there is too little to pay back everything in points 1 and 2, we share the shortfall by the ownership shares. Amounts are paid back in kroner, without interest or adjustment for inflation.',
+            'Er det for lite til å betale tilbake alt i punkt 1 og 2, eller for lite til å betale lånet, deler vi det som mangler etter eierandelene. Det kan bety at en av oss må betale den andre. Beløpene betales tilbake i kroner, uten rente eller prisjustering.',
+            'If there is too little to pay back everything in points 1 and 2, or too little to pay off the loan, we share the shortfall by the ownership shares. That can mean one of us has to pay the other. Amounts are paid back in kroner, without interest or adjustment for inflation.',
           )
         : w(
-            'Er det for lite til å betale tilbake alt i punkt 1, deler vi det som mangler etter eierandelene. Beløpene betales tilbake i kroner, uten rente eller prisjustering.',
-            'If there is too little to pay back everything in point 1, we share the shortfall by the ownership shares. Amounts are paid back in kroner, without interest or adjustment for inflation.',
+            'Er det for lite til å betale tilbake alt i punkt 1, eller for lite til å betale lånet, deler vi det som mangler etter eierandelene. Det kan bety at en av oss må betale den andre. Beløpene betales tilbake i kroner, uten rente eller prisjustering.',
+            'If there is too little to pay back everything in point 1, or too little to pay off the loan, we share the shortfall by the ownership shares. That can mean one of us has to pay the other. Amounts are paid back in kroner, without interest or adjustment for inflation.',
           ),
     ],
   });
@@ -370,7 +375,13 @@ export function agreementDoc(t: Terms, lang: Lang): AgreementDoc {
       : w(`Vil vi begge overta, har ${t.stays === 'a' ? A : B} første rett.`, `If we both want to take it over, ${t.stays === 'a' ? A : B} has the first right.`);
   const months = numWord(t.months, lang);
   const breakup: Run[][] = [
-    [w('Hver av oss kan kreve at vi slutter å eie boligen sammen. Da kan en av oss overta den andres del, eller vi selger. ', 'Either of us can ask that we stop owning the home together. Then one of us can take over the other’s part, or we sell. '), stays],
+    [
+      w(
+        'Hver av oss kan kreve at vi slutter å eie boligen sammen. Den som vil overta den andres del, har rett til det, og må si fra innen en måned etter at kravet ble satt fram. Vil ingen av oss overta, selger vi. ',
+        'Either of us can ask that we stop owning the home together. Whoever wants to take over the other’s part has the right to do so, and must say so within one month after the request was made. If neither of us wants to take it over, we sell. ',
+      ),
+      stays,
+    ],
     [
       w(
         'Prisen er markedsverdien. Vi velger sammen en uavhengig takstmann eller eiendomsmegler som setter den. Blir vi ikke enige om hvem, henter hver av oss en verdivurdering fra en uavhengig takstmann eller eiendomsmegler, og vi bruker gjennomsnittet. Kostnaden deler vi likt.',
@@ -379,8 +390,8 @@ export function agreementDoc(t: Terms, lang: Lang): AgreementDoc {
     ],
     [
       w(
-        'Den som overtar, betaler den andre det den andre skal ha etter § 6, uten fradrag for meglerkostnader, siden boligen ikke selges. Den som overtar, må også sørge for at banken løser den andre fra lånet senest når oppgjøret skjer.',
-        'Whoever takes over pays the other what the other is due under § 6, with no deduction for estate agent costs, since the home is not sold. Whoever takes over must also have the bank release the other from the loan, at the latest when the payment is made.',
+        'Den som overtar, betaler den andre det den andre skal ha etter § 6, uten fradrag for meglerkostnader, siden boligen ikke selges. Den som overtar, betaler selv kostnadene ved å overta, som tinglysing. Står den andre på lånet, må den som overtar sørge for at banken løser den andre fra det senest når oppgjøret skjer.',
+        'Whoever takes over pays the other what the other is due under § 6, with no deduction for estate agent costs, since the home is not sold. Whoever takes over pays the costs of taking over, such as registration fees. If the other is on the loan, whoever takes over must have the bank release the other from it, at the latest when the payment is made.',
       ),
       t.tenure === 'andel' ? w(' Overtakelsen kan trenge godkjenning fra borettslaget.', ' The takeover may need the housing cooperative’s approval.') : '',
       t.tenure === 'aksje' ? w(' Overtakelsen kan trenge godkjenning fra selskapet.', ' The takeover may need the company’s approval.') : '',
@@ -415,6 +426,10 @@ export function agreementDoc(t: Terms, lang: Lang): AgreementDoc {
         'Dør en av oss, gjelder eierandelene og reglene for deling i § 6 også mellom den som lever videre og arvingene til den som døde.',
         'If one of us dies, the ownership shares and the rules for sharing in § 6 also apply between the one who lives on and the heirs of the one who died.',
       ),
+      w(
+        ' Den som lever videre, har rett til å overta den andres del til markedsverdi etter reglene i § 7.',
+        ' The one who lives on has the right to take over the other’s part at market value under the rules in § 7.',
+      ),
     ],
   });
   body.push({
@@ -423,8 +438,8 @@ export function agreementDoc(t: Terms, lang: Lang): AgreementDoc {
     runs: kids
       ? [
           w(
-            `Vi ${t.children === 'yes' ? 'har barn sammen' : 'venter barn sammen'}. Etter arveloven har den av oss som lever lengst, da rett til å arve fire ganger folketrygdens grunnbeløp (4 G), og rett til å overta den felles boligen og innboet uskiftet (arveloven §§ 12 og 32). Utover dette arver vi ikke hverandre uten testament.`,
-            `We ${t.children === 'yes' ? 'have children together' : 'are expecting a child together'}. Under the Norwegian Inheritance Act, the one of us who lives longer then has a right to inherit four times the National Insurance basic amount (4 G), and a right to keep the shared home and contents in undivided possession (uskifte) (Inheritance Act §§ 12 and 32). Beyond that, we do not inherit from each other without a will.`,
+            `Vi ${t.children === 'yes' ? 'har barn sammen' : 'venter barn sammen'}. Etter arveloven har den av oss som lever lengst, da rett til å arve opptil fire ganger folketrygdens grunnbeløp (4 G), og rett til å sitte i uskifte med den andres del av den felles boligen og innboet (arveloven §§ 12 og 32). Har den som døde, barn fra et tidligere forhold, må de samtykke til uskifte. Utover dette arver vi ikke hverandre uten testament.`,
+            `We ${t.children === 'yes' ? 'have children together' : 'are expecting a child together'}. Under the Norwegian Inheritance Act, the one of us who lives longer then has a right to inherit up to four times the National Insurance basic amount (4 G), and a right to keep the other’s part of the shared home and contents in undivided possession (uskifte) (Inheritance Act §§ 12 and 32). If the one who died has children from an earlier relationship, they must agree to undivided possession. Beyond that, we do not inherit from each other without a will.`,
           ),
         ]
       : [
@@ -443,8 +458,8 @@ export function agreementDoc(t: Terms, lang: Lang): AgreementDoc {
         'If we have lived together for at least two years or have children together, the one who lives longer may have the right to take over the other’s part of the home when there are special reasons for it (the Joint Household Act, § 2). ',
       ),
       w(
-        'Vil vi sikre hverandre bedre, må hver av oss skrive testament. Et testament har egne krav, blant annet at det signeres med to vitner til stede (arveloven § 42). Denne avtalen er ikke et testament.',
-        'If we want to provide better for each other, each of us must make a will. A will has its own requirements, among them that it is signed with two witnesses present (Inheritance Act § 42). This agreement is not a will.',
+        'Vil vi sikre hverandre bedre, må hver av oss skrive testament. Et testament har egne krav, blant annet at det signeres med to vitner til stede (arveloven § 42). Har en av oss barn, kan et testament ikke ta fra dem pliktdelsarven (arveloven § 50). Denne avtalen er ikke et testament.',
+        'If we want to provide better for each other, each of us must make a will. A will has its own requirements, among them that it is signed with two witnesses present (Inheritance Act § 42). If one of us has children, a will cannot take away their compulsory share of the inheritance (pliktdelsarv) (Inheritance Act § 50). This agreement is not a will.',
       ),
     ],
   });
@@ -455,8 +470,8 @@ export function agreementDoc(t: Terms, lang: Lang): AgreementDoc {
     t: 'p',
     runs: [
       w(
-        'Gifter vi oss, gjelder ekteskapsloven. Avtalen viser likevel hva hver av oss eide og la inn i boligen. Vil vi at noe skal være særeie, må vi skrive en ektepakt.',
-        'If we marry, the Marriage Act applies. The agreement still shows what each of us owned and put into the home. If we want anything to be separate property, we must make a marriage settlement (ektepakt).',
+        'Gifter vi oss, gjelder ekteskapsloven, og den kan gi en annen deling enn denne avtalen. Avtalen viser likevel hva hver av oss eide og la inn i boligen før vi giftet oss, og det kan ha betydning for skjevdeling (ekteskapsloven § 59). Vil vi at noe skal være særeie, må vi skrive en ektepakt.',
+        'If we marry, the Marriage Act applies, and it can lead to a different division than this agreement. The agreement still shows what each of us owned and put into the home before we married, which can matter for keeping those values out of the division (skjevdeling, Marriage Act § 59). If we want anything to be separate property, we must make a marriage settlement (ektepakt).',
       ),
     ],
   });
@@ -536,7 +551,15 @@ export function agreementDoc(t: Terms, lang: Lang): AgreementDoc {
       t: 'list',
       bullets: true,
       items: [
-        [w('Sjekk at eierandelene i § 2 står likt i skjøtet og i grunnboken.', 'Check that the ownership shares in § 2 are the same in the deed and in the land register.')],
+        [
+          t.tenure === 'selveier'
+            ? w('Sjekk at eierandelene i § 2 står likt i skjøtet og i grunnboken.', 'Check that the ownership shares in § 2 are the same in the deed and in the land register.')
+            : t.tenure === 'andel'
+              ? w('Sjekk at eierandelene i § 2 står likt i grunnboken for borettslaget.', 'Check that the ownership shares in § 2 are the same in the co-op’s land register.')
+              : t.tenure === 'aksje'
+                ? w('Sjekk at eierandelene i § 2 står likt i aksjeeierboken.', 'Check that the ownership shares in § 2 are the same in the register of shareholders.')
+                : w('Sjekk at eierandelene i § 2 står likt hos selskapet.', 'Check that the ownership shares in § 2 are the same with the company.'),
+        ],
         [
           w(
             'Har familien gitt penger, kan et gavebrev som sier hvem gaven er til, gjøre det enklere senere.',

@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check } from 'lucide-preact';
+import { ArrowLeft, ArrowRight, Check, User, Users } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { DEFAULT_SETTINGS, DEFAULT_YEARS } from '../lib/defaults';
 import { explain, pick } from '../lib/explain';
@@ -93,7 +93,6 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
   };
 
   const saveStep = async () => {
-    if (step === 'who') await saveSettings({ together });
     if (step === 'names')
       await saveSettings({
         myName: myName.trim(),
@@ -151,6 +150,18 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
     }
   };
 
+  // On a first visit neither tile looks chosen; once answered, the answer shows.
+  // Picked in this round (seen again after Tilbake), or answered before.
+  const [picked, setPicked] = useState(false);
+  const known = picked || settings.guideDone || settings.together;
+  // A tile is the answer: one click saves it and moves on.
+  const choose = async (v: boolean) => {
+    setPicked(true);
+    setTogether(v);
+    await saveSettings({ together: v });
+    setI(1);
+  };
+
   const next = async (e: Event) => {
     e.preventDefault();
     await saveStep();
@@ -177,25 +188,17 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
       </div>
       <form onSubmit={next}>
         {step === 'who' && (
-          <Q
-            key="who"
-            q={pick(['Kjøper eller leier du alene, eller er dere to?', 'Are you buying or renting on your own, or are there two of you?'])}
-            note={pick([
-              'Er dere to, regner vi med det dere har sammen, og viser hva hver av dere betaler.',
-              'If there are two of you, we count what you have together and show what each of you pays.',
-            ])}
-          >
-            <fieldset class="bb-choice bb-guide-choice">
-              <legend class="bb-sr">{pick(['Alene eller sammen', 'On your own or together'])}</legend>
-              <label>
-                <input type="radio" name="bb-guide-who" checked={!together} onChange={() => setTogether(false)} />
+          <Q key="who" q={pick(['Kjøper eller leier du alene, eller er dere to?', 'Are you buying or renting on your own, or are there two of you?'])}>
+            <div class="bb-guide-tiles" role="group" aria-label={pick(['Alene eller sammen', 'On your own or together'])}>
+              <button type="button" class="bb-guide-tile" aria-pressed={known && !together} onClick={() => choose(false)}>
+                <User aria-hidden="true" />
                 {pick(['Bare meg', 'Just me'])}
-              </label>
-              <label>
-                <input type="radio" name="bb-guide-who" checked={together} onChange={() => setTogether(true)} />
+              </button>
+              <button type="button" class="bb-guide-tile" aria-pressed={known && together} onClick={() => choose(true)}>
+                <Users aria-hidden="true" />
                 {pick(['Vi er to', 'Two of us'])}
-              </label>
-            </fieldset>
+              </button>
+            </div>
           </Q>
         )}
         {step === 'names' && (
@@ -317,29 +320,31 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
             </div>
           </Q>
         )}
-        <div class="bb-guide-nav">
-          {i > 0 && (
-            <button type="button" class="bb-btn bb-btn--quiet" onClick={() => setI(i - 1)}>
-              <ArrowLeft aria-hidden="true" />
-              {L.back}
+        {step !== 'who' && (
+          <div class="bb-guide-nav">
+            {i > 0 && (
+              <button type="button" class="bb-btn bb-btn--quiet" onClick={() => setI(i - 1)}>
+                <ArrowLeft aria-hidden="true" />
+                {L.back}
+              </button>
+            )}
+            <button type="submit" class="bb-btn bb-btn--primary">
+              {last ? <Check aria-hidden="true" /> : null}
+              {last ? L.done : L.next}
+              {!last ? <ArrowRight aria-hidden="true" /> : null}
             </button>
-          )}
-          <button type="submit" class="bb-btn bb-btn--primary">
-            {last ? <Check aria-hidden="true" /> : null}
-            {last ? L.done : L.next}
-            {!last ? <ArrowRight aria-hidden="true" /> : null}
-          </button>
-        </div>
+          </div>
+        )}
       </form>
     </section>
   );
 }
 
-function Q(props: { q: string; note: string; children: preact.ComponentChildren }) {
+function Q(props: { q: string; note?: string; children: preact.ComponentChildren }) {
   const ref = useRef<HTMLDivElement>(null);
   // Each question takes the cursor, so the guide can be answered by keyboard.
   useEffect(() => {
-    const el = ref.current?.querySelector<HTMLInputElement>('input:checked, input:not([type=radio])');
+    const el = ref.current?.querySelector<HTMLInputElement>('[aria-pressed=true], input:checked, input:not([type=radio])');
     el?.focus();
   }, []);
   return (
@@ -347,7 +352,7 @@ function Q(props: { q: string; note: string; children: preact.ComponentChildren 
       <h2 id="bb-guide-q" class="bb-serif">
         {props.q}
       </h2>
-      <p class="bb-explain">{props.note}</p>
+      {props.note && <p class="bb-explain">{props.note}</p>}
       {props.children}
     </div>
   );

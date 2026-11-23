@@ -487,7 +487,7 @@ function Shares({ t, A, B, set }: { t: Terms; A: string; B: string; set: (p: Par
     >
       <div class="bb-split-own bb-guide-own">
         <label for="bb-deal-own">{pick(['Hvem eier hvor mye', 'Who owns how much'])}</label>
-        <input id="bb-deal-own" type="range" min={0} max={100} step={1} value={t.shareA} aria-valuetext={`${A} ${t.shareA} %, ${B} ${100 - t.shareA} %`} onInput={(e) => set({ ownershipPct: Number((e.target as HTMLInputElement).value) })} />
+        <input id="bb-deal-own" type="range" min={1} max={99} step={1} value={t.shareA} aria-valuetext={`${A} ${t.shareA} %, ${B} ${100 - t.shareA} %`} onInput={(e) => set({ ownershipPct: Number((e.target as HTMLInputElement).value) })} />
         <span class="bb-num">
           {A} {t.shareA} % · {B} {100 - t.shareA} %
         </span>
