@@ -25,7 +25,11 @@ export function Money({ book, settings }: { book: Map<string, TrackedListing>; s
   // First visit: walk through it, unless something is set up already.
   // Decided once, so answering a question doesn't close the guide.
   useEffect(() => {
-    if (guide === undefined && offers) setGuide(guideFirst(settings, offers));
+    if (guide === undefined && offers) {
+      const open = guideFirst(settings, offers);
+      setGuide(open);
+      if (open && !settings.guideOpen) void saveSettings({ guideOpen: true });
+    }
   }, [offers]);
   // Until the offers have loaded we don't know yet; show nothing rather than
   // flash the page and then swap it for the guide.

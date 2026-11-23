@@ -5,12 +5,15 @@ import { explain, pick } from '../lib/explain';
 import { newOfferId } from '../lib/finance';
 import { amount, parseInput } from '../lib/format';
 import { NumberInput } from '../ui/NumberInput';
+import { formatTyping, numStyle } from '../lib/numberInput';
 import { getOffers, getSettings, saveOffers, saveSettings } from '../lib/store';
 import { countWord } from '../lib/i18n';
 import { meLabel, partnerLabel } from '../ui/names';
 import type { OffersState, Settings } from '../lib/types';
 
 const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
+/** An amount given before, as the field would show it while typing. */
+const given = (n: number) => (n ? formatTyping(String(n), 0, numStyle(0)).text : '');
 
 type Step = 'who' | 'names' | 'equity' | 'split' | 'income' | 'offer';
 type PayBy = Settings['payBy'];
@@ -21,7 +24,11 @@ type PayBy = Settings['payBy'];
  * offer, buying alone and the equity still at the starting value.
  */
 export function guideFirst(s: Settings, o: OffersState): boolean {
-  return !s.guideDone && o.offers.length === 0 && !s.together && s.equity === DEFAULT_SETTINGS.equity;
+  if (s.guideDone) return false;
+  // Once it has opened by itself it stays until Ferdig or Hopp over, even if
+  // the answers given so far (two of you, an equity) would now say otherwise.
+  if (s.guideOpen) return true;
+  return o.offers.length === 0 && !s.together && s.equity === DEFAULT_SETTINGS.equity;
 }
 
 /**
@@ -40,12 +47,15 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
   const [i, setI] = useState(0);
   const [myName, setMyName] = useState(settings.myName);
   const [partnerName, setPartnerName] = useState(settings.partner.name);
-  const [equity, setEquity] = useState('');
-  const [partnerEquity, setPartnerEquity] = useState('');
+  // Answers already given are filled in, so coming back half-way or
+  // reopening shows them as yours, not as grey examples.
+  const [equity, setEquity] = useState(settings.equity !== DEFAULT_SETTINGS.equity ? given(settings.equity) : '');
+  const [partnerEquity, setPartnerEquity] = useState(given(settings.partner.equity));
   const [own, setOwn] = useState(settings.ownershipPct);
+  const [start] = useState(() => ({ equity: settings.equity, partnerEquity: settings.partner.equity, own: settings.ownershipPct }));
   const [ownTouched, setOwnTouched] = useState(false);
-  const [income, setIncome] = useState(settings.incomeMonthly ? String(settings.incomeMonthly) : '');
-  const [partnerIncome, setPartnerIncome] = useState(settings.partner.incomeMonthly ? String(settings.partner.incomeMonthly) : '');
+  const [income, setIncome] = useState(given(settings.incomeMonthly));
+  const [partnerIncome, setPartnerIncome] = useState(given(settings.partner.incomeMonthly));
   const [bank, setBank] = useState('');
   const [rate, setRate] = useState('');
   const [years, setYears] = useState('');
@@ -73,7 +83,7 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
   };
 
   const finish = async () => {
-    await saveSettings({ guideDone: true });
+    await saveSettings({ guideDone: true, guideOpen: false });
     props.onClose();
   };
 
@@ -145,10 +155,12 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
     e.preventDefault();
     await saveStep();
     if (step === 'equity' && together && !ownTouched) {
-      // Whoever puts in more usually owns more: start the share there.
+      // Whoever puts in more usually owns more: start the share there. A share
+      // chosen before is kept unless the amounts changed just now.
       const a = num(equity) ?? settings.equity;
       const b = num(partnerEquity) ?? settings.partner.equity;
-      if (a > 0 && b > 0) setOwn(Math.round((a / (a + b)) * 20) * 5);
+      const changed = a !== start.equity || b !== start.partnerEquity;
+      if (a > 0 && b > 0 && (changed || start.own === DEFAULT_SETTINGS.ownershipPct)) setOwn(Math.round((a / (a + b)) * 20) * 5);
     }
     if (last) await finish();
     else setI(i + 1);

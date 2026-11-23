@@ -85,6 +85,19 @@ try {
   check('finished: not shown again', (await $('.bb-guide')).length === 0);
 
   await fresh();
+  await (await label('Vi er to')).click();
+  await next();
+  await next();
+  await (await label('Du, kr')).sendKeys('300000');
+  await next();
+  await driver.get(D + '#book');
+  await sleep(600);
+  await driver.get(D + '#money');
+  await driver.navigate().refresh();
+  await sleep(1200);
+  check('left half-way: still the whole page, answers kept', (await $('.bb-guide')).length === 1 && (await restCount()) === 0 && (await settings()).equity === 300000);
+
+  await fresh();
   await (await $('.bb-guide-top button'))[0].click();
   await sleep(400);
   check('skip: page back and stored', (await $('.bb-guide')).length === 0 && (await restCount()) > 0 && (await settings()).guideDone === true);

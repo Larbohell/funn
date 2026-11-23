@@ -43,7 +43,8 @@ async function until(fn, ms = 2000) {
   }
 }
 async function go(url) {
-  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  // Finn sometimes holds a navigation open for a long while; try once more.
+  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 }));
   await page.waitForTimeout(3000);
   for (const f of page.frames()) {
     const b = f.locator('button:has-text("Godta alle")');
@@ -56,13 +57,41 @@ async function go(url) {
 await go('https://www.finn.no/realestate/homes/search.html');
 const CARD = '[data-boligbok="card"]';
 const card = (i) => ui.loc('.bb-card', { host: CARD, hostIndex: i });
-const cardId = (i) => page.locator(`article:has(> ${CARD})`).nth(i).locator('a[href*="finnkode="]').first().getAttribute('href').then((h) => h.match(/finnkode=(\d+)/)[1]);
+// The listing behind the i-th card bar, found the way the extension finds it
+// (the heading's search-ad-<id> first, then any link carrying a finnkode).
+// Waiting for one particular link shape timed out on cards Finn renders
+// without it, which stopped the whole run early.
+const cardId = (i) =>
+  page.evaluate(
+    ([sel, i]) => {
+      const card = document.querySelectorAll(sel)[i]?.parentElement;
+      if (!card) throw new Error(`no card ${i}`);
+      const tag = card.querySelector('[id^="search-ad-"]')?.id ?? card.querySelector('[aria-owns^="search-ad-"]')?.getAttribute('aria-owns') ?? '';
+      const fromTag = tag.match(/search-ad-(\d+)/)?.[1];
+      if (fromTag) return fromTag;
+      for (const a of card.querySelectorAll('a[href]')) {
+        const m = a.getAttribute('href').match(/finnkode=(\d+)|\/(\d{6,})(?:[/?#]|$)/);
+        if (m) return m[1] ?? m[2];
+      }
+      throw new Error(`no finnkode on card ${i}`);
+    },
+    [CARD, i],
+  );
+// Finn moves the page a little after load, and a popover closes when its card
+// leaves the view: open it again if it closed before we could use it.
+async function openPop(button) {
+  for (let t = 0; t < 3; t++) {
+    await button().click();
+    if (await until(async () => (await pop().count()) === 1, 1500)) return;
+    await page.waitForTimeout(800);
+  }
+}
 const pop = () => ui.loc('.bb-pop');
 check('card bars injected', (await ui.hosts(CARD)) > 5, `${await ui.hosts(CARD)} cards`);
 
 // Tags
 const id1 = await cardId(1);
-await card(1).loc('button[aria-label="Merkelapper"]').click();
+await openPop(() => card(1).loc('button[aria-label="Merkelapper"]'));
 await ui.loc('.bb-pop .bb-mark', { hasText: 'Kanskje' }).click();
 check('card: tag applies', (await until(async () => (await listing(id1))?.tags.includes('maybe')) ) === true, JSON.stringify((await listing(id1))?.tags));
 check('card: popover stays open after picking', (await pop().count()) === 1);
@@ -80,7 +109,7 @@ check('card: new tag is applied', await until(async () => (await listing(id1))?.
 await page.mouse.click(30, 450);
 check('card: click outside closes popover', await until(async () => (await pop().count()) === 0));
 // Escape closes
-await card(1).loc('button[aria-label="Merkelapper"]').click();
+await openPop(() => card(1).loc('button[aria-label="Merkelapper"]'));
 await page.keyboard.press('Escape');
 check('card: Escape closes popover', await until(async () => (await pop().count()) === 0));
 
@@ -103,10 +132,10 @@ check('card: toast undo restores', await until(async () => !(await listing(id2))
 const id3 = await cardId(3);
 await card(3).loc('button[aria-label="Velg bort"]').click();
 await until(async () => !!(await listing(id3))?.rejected);
-await ui.loc('.bb-card--struck button.bb-link', { host: CARD, hostIndex: 3 }).click();
+await openPop(() => ui.loc('.bb-card--struck button.bb-link', { host: CARD, hostIndex: 3 }));
 await ui.loc('.bb-pop .bb-reason', { hasText: 'Pris' }).click();
 check('card: reason chip saves', await until(async () => (await listing(id3))?.rejected?.reason === 'Pris'), JSON.stringify((await listing(id3))?.rejected));
-await ui.loc('.bb-card--struck .bb-reason-btn', { host: CARD, hostIndex: 3 }).click();
+await openPop(() => ui.loc('.bb-card--struck .bb-reason-btn', { host: CARD, hostIndex: 3 }));
 await ui.loc('.bb-pop input').click();
 await page.keyboard.press('Control+A');
 await page.keyboard.type('For liten bod');
@@ -119,7 +148,12 @@ check('card: restore', await until(async () => !(await listing(id3))?.rejected))
 const id4 = await cardId(4);
 await card(4).loc('button[aria-label="Velg bort"]').click();
 await until(async () => !!(await listing(id4))?.rejected);
-await ui.loc('.bb-card--struck a.bb-card-struck-title', { host: CARD, hostIndex: 4 }).click();
+// Bring the line to the middle first: at the bottom edge the undo toast can
+// sit on top of it and take the click.
+const struckTitle = () => ui.loc('.bb-card--struck a.bb-card-struck-title', { host: CARD, hostIndex: 4 });
+await struckTitle().evaluate((el) => el.scrollIntoView({ block: 'center' }));
+await page.waitForTimeout(400);
+await struckTitle().click();
 check('card: struck line opens the listing', await until(async () => page.url().includes(`finnkode=${id4}`), 8000), page.url());
 await page.waitForTimeout(2500);
 check('panel: shows the home as struck', (await ui.loc('.bb-p-struck').count()) === 1);
