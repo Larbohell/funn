@@ -9,13 +9,15 @@ import { formatTyping, numStyle } from '../lib/numberInput';
 import { getOffers, getSettings, saveOffers, saveSettings } from '../lib/store';
 import { countWord } from '../lib/i18n';
 import { meLabel, partnerLabel } from '../ui/names';
-import type { OffersState, Settings } from '../lib/types';
+import type { ListingKind, OffersState, Settings } from '../lib/types';
+import { aimKind } from '../lib/aim';
+import { AimTiles } from './Aim';
 
 const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 /** An amount given before, as the field would show it while typing. */
 const given = (n: number) => (n ? formatTyping(String(n), 0, numStyle(0)).text : '');
 
-type Step = 'who' | 'names' | 'equity' | 'split' | 'income' | 'offer';
+type Step = 'aim' | 'who' | 'names' | 'equity' | 'split' | 'income' | 'budget' | 'offer';
 type PayBy = Settings['payBy'];
 
 /**
@@ -36,12 +38,20 @@ export function guideFirst(s: Settings, o: OffersState): boolean {
  * friend who knows banking. While it is open it is all the page shows. Every
  * answer is saved when you go on, so leaving half-way keeps what you said.
  * Buying together adds the questions only a pair has: names, what each of
- * you brings and how you split the monthly cost.
+ * you brings and how you split the monthly cost. It starts by asking whether
+ * you buy or rent, unless that is known already; renting skips equity and
+ * the loan offer and asks for a budget instead.
  */
 export function Guide(props: { settings: Settings; offers: OffersState; onClose: () => void }) {
   const { settings, offers } = props;
   // Fixed when the guide opens, so adding an offer mid-way doesn't shift the steps.
   const [askOffer] = useState(() => offers.offers.length === 0);
+  const [askAim] = useState(() => settings.aim === 'ask');
+  const [aimPicked, setAimPicked] = useState<ListingKind>();
+  const aim = aimPicked ?? aimKind(settings);
+  const rent = aim === 'rent';
+  const [rentPay, setRentPay] = useState<Settings['rentPayBy']>(settings.rentPayBy);
+  const [budget, setBudget] = useState(given(settings.budgetMonthly));
   const [together, setTogether] = useState(settings.together);
   const [payBy, setPayBy] = useState<PayBy>(settings.payBy);
   const [i, setI] = useState(0);
@@ -60,12 +70,21 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
   const [rate, setRate] = useState('');
   const [years, setYears] = useState('');
 
-  const steps: Step[] = [
-    'who',
-    ...(together ? (['names', 'equity', 'split'] as Step[]) : (['equity'] as Step[])),
-    ...(together && payBy === 'income' ? (['income'] as Step[]) : []),
-    ...(askOffer ? (['offer'] as Step[]) : []),
-  ];
+  const steps: Step[] = rent
+    ? [
+        ...(askAim ? (['aim'] as Step[]) : []),
+        'who',
+        ...(together ? (['names', 'split'] as Step[]) : []),
+        ...(together && rentPay === 'income' ? (['income'] as Step[]) : []),
+        'budget',
+      ]
+    : [
+        ...(askAim ? (['aim'] as Step[]) : []),
+        'who',
+        ...(together ? (['names', 'equity', 'split'] as Step[]) : (['equity'] as Step[])),
+        ...(together && payBy === 'income' ? (['income'] as Step[]) : []),
+        ...(askOffer ? (['offer'] as Step[]) : []),
+      ];
   const step = steps[Math.min(i, steps.length - 1)];
   const last = i >= steps.length - 1;
   const me = myName.trim() || meLabel();
@@ -107,7 +126,12 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
           partner: { ...(await getSettings()).partner, equity: b },
         });
     }
-    if (step === 'split') {
+    if (step === 'split' && rent) await saveSettings({ rentPayBy: rentPay });
+    if (step === 'budget') {
+      const b = num(budget);
+      if (b != null) await saveSettings({ budgetMonthly: b });
+    }
+    if (step === 'split' && !rent) {
       // Nobody owns a rental, so the rent follows income when the monthly
       // cost does, and is otherwise shared equally.
       await saveSettings({
@@ -159,7 +183,12 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
     setPicked(true);
     setTogether(v);
     await saveSettings({ together: v });
-    setI(1);
+    setI(i + 1);
+  };
+  const chooseAim = async (k: ListingKind) => {
+    setAimPicked(k);
+    await saveSettings({ aim: k });
+    setI(i + 1);
   };
 
   const next = async (e: Event) => {
@@ -187,8 +216,16 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
         </button>
       </div>
       <form onSubmit={next}>
+        {step === 'aim' && (
+          <Q key="aim" q={pick(['Skal du kjøpe eller leie?', 'Are you buying or renting?'])}>
+            <AimTiles value={aimPicked} onPick={chooseAim} />
+          </Q>
+        )}
         {step === 'who' && (
-          <Q key="who" q={pick(['Kjøper eller leier du alene, eller er dere to?', 'Are you buying or renting on your own, or are there two of you?'])}>
+          <Q
+            key="who"
+            q={rent ? pick(['Leier du alene, eller er dere to?', 'Are you renting on your own, or are there two of you?']) : pick(['Kjøper du alene, eller er dere to?', 'Are you buying on your own, or are there two of you?'])}
+          >
             <div class="bb-guide-tiles" role="group" aria-label={pick(['Alene eller sammen', 'On your own or together'])}>
               <button type="button" class="bb-guide-tile" aria-pressed={known && !together} onClick={() => choose(false)}>
                 <User aria-hidden="true" />
@@ -205,11 +242,11 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
           <Q
             key="names"
             q={pick(['Hva heter dere?', 'What are your names?'])}
-            note={pick(['Så står det hvem som betaler hva, i stedet for «du» og «den andre».', 'Then it says who pays what, instead of “you” and “the other buyer”.'])}
+            note={pick(['Så står det hvem som betaler hva, i stedet for «du» og «den andre».', 'Then it says who pays what, instead of “you” and “the other person”.'])}
           >
             <div class="bb-guide-fields">
               <Input label={pick(['Ditt navn', 'Your name'])} value={myName} set={setMyName} placeholder={meLabel()} text />
-              <Input label={pick(['Den andre', 'The other buyer'])} value={partnerName} set={setPartnerName} placeholder={partnerLabel()} text />
+              <Input label={pick(['Den andre', 'The other person'])} value={partnerName} set={setPartnerName} placeholder={partnerLabel()} text />
             </div>
           </Q>
         )}
@@ -233,7 +270,28 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
             </div>
           </Q>
         )}
-        {step === 'split' && (
+        {step === 'split' && rent && (
+          <Q key="split-rent" q={pick(['Hvordan deler dere husleien?', 'How do you split the rent?'])}>
+            <fieldset class="bb-choice bb-guide-choice">
+              <legend class="bb-sr">{pick(['Slik deles husleien', 'How the rent is split'])}</legend>
+              {(['equal', 'income'] as const).map((v) => (
+                <label key={v}>
+                  <input type="radio" name="bb-guide-rent-pay" checked={rentPay === v} onChange={() => setRentPay(v)} />
+                  {v === 'income' ? pick(['Etter hva hver får utbetalt', 'By what each of you takes home']) : pick(['Likt', 'Equally'])}
+                </label>
+              ))}
+            </fieldset>
+          </Q>
+        )}
+        {step === 'budget' && (
+          <Q
+            key="budget"
+            q={together ? pick(['Hvor mye kan dere bruke på husleie i måneden?', 'How much can you spend on rent a month?']) : pick(['Hvor mye kan du bruke på husleie i måneden?', 'How much can you spend on rent a month?'])}
+          >
+            <Input label="kr" value={budget} set={setBudget} placeholder="15 000" />
+          </Q>
+        )}
+        {step === 'split' && !rent && (
           <Q
             key="split"
             q={pick(['Hvordan deler dere det som skal betales hver måned?', 'How do you split what has to be paid each month?'])}
@@ -283,7 +341,7 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
             key="income"
             q={pick(['Hvor mye får hver av dere utbetalt i måneden?', 'How much does each of you take home a month?'])}
             note={pick([
-              'Etter skatt, slik det står på lønnsslippen. Vi bruker det bare til å dele kostnaden mellom dere.',
+              rent ? 'Etter skatt, slik det står på lønnsslippen. Vi bruker det bare til å dele husleien mellom dere.' : 'Etter skatt, slik det står på lønnsslippen. Vi bruker det bare til å dele kostnaden mellom dere.',
               'After tax, as on your payslip. We only use it to split the cost between you.',
             ])}
           >
@@ -320,7 +378,7 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
             </div>
           </Q>
         )}
-        {step !== 'who' && (
+        {step !== 'who' && step !== 'aim' && (
           <div class="bb-guide-nav">
             {i > 0 && (
               <button type="button" class="bb-btn bb-btn--quiet" onClick={() => setI(i - 1)}>

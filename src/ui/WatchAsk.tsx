@@ -1,5 +1,6 @@
 import { saveSettings } from '../lib/store';
 import { t } from '../lib/i18n';
+import { useSettings } from './state';
 
 /**
  * Asked once, the first time a home goes into the book: should Funn
@@ -14,9 +15,10 @@ export function WatchAsk(props: { variant: 'band' | 'toast'; onAnswered?: (messa
     props.onAnswered?.(t(yes ? 'watchYesDone' : 'watchNoDone'));
   };
   const toast = props.variant === 'toast';
+  const q = t(useSettings()?.aim === 'rent' ? 'watchAskRent' : 'watchAsk');
   return (
-    <div class={toast ? 'bb-watch-ask bb-watch-ask--toast' : 'bb-watch-ask'} role="group" aria-label={t('watchAsk')} data-bb-watch-ask="">
-      <p>{t('watchAsk')}</p>
+    <div class={toast ? 'bb-watch-ask bb-watch-ask--toast' : 'bb-watch-ask'} role="group" aria-label={q} data-bb-watch-ask="">
+      <p>{q}</p>
       <div class="bb-watch-ask-btns">
         <button type="button" class={toast ? undefined : 'bb-btn bb-btn--pen bb-btn--small'} data-bb-watch="yes" data-bb-tip={t('watchAskHint')} onClick={() => answer(true)}>
           {t('watchYes')}

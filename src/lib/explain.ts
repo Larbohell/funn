@@ -81,8 +81,8 @@ const NOTES = {
     'The loan can be at most 90 % of the price, shared debt included. So you need 10 % yourself, plus the purchase costs. If someone puts up extra security for you, such as your parents, the bank can lend you more.',
   ],
   budget: [
-    'Det høyeste du vil bruke på boligen hver måned: lån, felleskostnader og kommunale avgifter. For leie: husleien.',
-    'The most you want to spend on the home each month: loan, shared costs and municipal fees. For renting: the rent.',
+    'Det høyeste du vil bruke på boligen hver måned: lån, felleskostnader og kommunale avgifter.',
+    'The most you want to spend on the home each month: loan, shared costs and municipal fees.',
   ],
 } satisfies Record<string, Pair>;
 

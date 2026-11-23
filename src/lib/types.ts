@@ -216,13 +216,22 @@ export type Locale = 'nb' | 'en';
 
 export type CalendarLink = 'ics' | 'google' | 'outlook' | 'office';
 
+/** What the user is looking for: a home to buy or one to rent. 'ask' until known. */
+export type Aim = 'ask' | ListingKind;
+
 export interface Settings {
   locale: Locale;
+  /**
+   * Buying or renting, for this home hunt. Set by the walk-through in
+   * Finances, guessed from the homes saved (all one kind), or chosen in
+   * Settings. Decides which homes Boliger lists and what Finances asks.
+   */
+  aim: Aim;
   /** Light or dark paper; 'system' follows the computer in the book and Finn's page on finn.no. */
   theme: 'system' | 'light' | 'dark';
   /** Egenkapital available, kr. */
   equity: number;
-  /** Net monthly income. Only used to split the monthly cost by income when buying or renting together. 0 = not set. */
+  /** Net monthly income. Only used to split the monthly cost by income when two of you share it. 0 = not set. */
   incomeMonthly: number;
   /** Most you want to pay a month for a home, all in. 0 = not set. */
   budgetMonthly: number;

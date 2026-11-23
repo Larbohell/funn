@@ -18,6 +18,7 @@ import { go } from './App';
 import { hasCoord, lookup } from '../lib/travel';
 import { minutesLabel, travelActive, useTravel } from '../ui/travel';
 import { useOffers } from '../ui/state';
+import { saveSettings } from '../lib/store';
 
 type TravelCell = ReturnType<typeof lookup>;
 import { MapView } from './MapView';
@@ -239,7 +240,7 @@ export function Homes(props: {
     return () => clearTimeout(id);
   }, [notice]);
 
-  if (all.length === 0) return <Empty kind={kind} />;
+  if (all.length === 0) return <Empty kind={kind} aim={settings.aim} />;
 
   // In the viewing view the order is the clock's, so headers are plain labels.
   const header = (key: SortKey, label: string, numeric = false) => byViewing ? (
@@ -259,7 +260,7 @@ export function Homes(props: {
 
   return (
     <section class="bb-homes">
-      {kind === 'buy' && !settings.loan && <OfferNudge />}
+      {kind === 'buy' && settings.aim !== 'ask' && !settings.loan && <OfferNudge />}
       <div class="bb-toolbar">
         <div class="bb-groups" role="tablist">
           {(['current', 'struck', 'gone'] as const).map((g) => (
@@ -711,8 +712,11 @@ function HomeRowImpl(props: RowProps) {
 /** Opened right after install (the background opens `#welcome`). */
 const firstRun = location.hash === '#welcome';
 
-function Empty({ kind }: { kind: ListingKind }) {
+function Empty({ kind, aim }: { kind: ListingKind; aim: Settings['aim'] }) {
   const offers = useOffers();
+  // Until buying or renting is known, both doors are open, and the one
+  // taken answers it.
+  const both = aim === 'ask';
   return (
     <section class="bb-empty">
       <h2 class="bb-serif">{t(firstRun ? 'welcomeTitle' : 'emptyTitle')}</h2>
@@ -723,18 +727,22 @@ function Empty({ kind }: { kind: ListingKind }) {
         <li>{t('emptyStep3')}</li>
       </ol>
       <p class="bb-row">
-        <a class={`bb-btn ${kind === 'buy' ? 'bb-btn--primary' : 'bb-btn--quiet'}`} href="https://www.finn.no/realestate/homes/search.html" target="_blank" rel="noopener">
-          <House aria-hidden="true" />
-          {t('goToFinnBuy')}
-        </a>
-        <a class={`bb-btn ${kind === 'rent' ? 'bb-btn--primary' : 'bb-btn--quiet'}`} href="https://www.finn.no/realestate/lettings/search.html" target="_blank" rel="noopener">
-          <KeyRound aria-hidden="true" />
-          {t('goToFinnRent')}
-        </a>
+        {(both || kind === 'buy') && (
+          <a class={`bb-btn ${both ? 'bb-btn--quiet bb-btn--outline' : 'bb-btn--primary'}`} href="https://www.finn.no/realestate/homes/search.html" target="_blank" rel="noopener" onClick={() => both && saveSettings({ aim: 'buy' })}>
+            <House aria-hidden="true" />
+            {t('goToFinnBuy')}
+          </a>
+        )}
+        {(both || kind === 'rent') && (
+          <a class={`bb-btn ${both ? 'bb-btn--quiet bb-btn--outline' : 'bb-btn--primary'}`} href="https://www.finn.no/realestate/lettings/search.html" target="_blank" rel="noopener" onClick={() => both && saveSettings({ aim: 'rent' })}>
+            <KeyRound aria-hidden="true" />
+            {t('goToFinnRent')}
+          </a>
+        )}
       </p>
-      {offers && offers.offers.length === 0 && (
+      {offers && offers.offers.length === 0 && aim !== 'rent' && (
         <p class="bb-small bb-muted">
-          {t('setUpFinancingLead')}{' '}
+          {t(both ? 'setUpFinancingLeadAsk' : 'setUpFinancingLead')}{' '}
           <button type="button" class="bb-link" onClick={() => go('money')}>
             {t('setUpFinancing')}
           </button>
