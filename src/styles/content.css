@@ -1298,3 +1298,30 @@
 .bb-twin-arrow--next {
   right: 8px;
 }
+
+/* ---------- The ribbon into the overview (search pages) ---------- */
+
+.bb-ribbon--book {
+  /* Under the quick look, popovers and the photo viewer. */
+  z-index: 2147481400;
+  cursor: pointer;
+  border: 0;
+  font: inherit;
+}
+.bb-ribbon-count {
+  min-width: 22px;
+  padding: 3px 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+  text-align: center;
+}
+.bb-ribbon--book:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.bb-dark .bb-ribbon-count {
+  background: rgba(0, 0, 0, 0.14);
+}

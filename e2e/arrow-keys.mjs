@@ -35,7 +35,7 @@ const CARD = 'article:has(> [data-boligbok="card"])';
 const OVER = '[data-boligbok="overlay"]';
 const kbd = () => page.locator('article[data-bb-kbd] a.sf-search-ad-link').getAttribute('id', { timeout: 500 }).catch(() => '');
 
-async function search() {
+async function search(retry = false) {
   await page.goto('https://www.finn.no/realestate/homes/search.html?location=0.20061', { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(3000);
   for (let i = 0; i < 40; i++) {
@@ -58,6 +58,9 @@ async function search() {
     window.addEventListener('keydown', (e) => setTimeout(() => window.__keys.push({ key: e.key, prevented: e.defaultPrevented, active: document.activeElement?.tagName + (document.activeElement?.getAttribute('role') ? '[' + document.activeElement.getAttribute('role') + ']' : '') + (document.activeElement?.type ? '(' + document.activeElement.type + ')' : '') })), true);
   });
   await page.waitForTimeout(1500);
+  for (let i = 0; i < 50 && (await page.locator('[data-boligbok="card"]').count()) < 10; i++) await page.waitForTimeout(200);
+  // Now and then live Finn serves a page our cards never get onto: load it again once.
+  if ((await page.locator('[data-boligbok="card"]').count()) < 10 && !retry) return search(true);
 }
 
 /** Presses a key and reports whether it was ours (prevented, no page scroll). */
@@ -127,6 +130,9 @@ if (await box.count()) {
   await box.scrollIntoViewIfNeeded();
   await box.click({ force: true });
   await page.waitForTimeout(3000);
+  // Finn redraws the results after a filter change; let it finish first.
+  await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(1000);
   if (await page.evaluate(() => document.activeElement?.type === 'checkbox')) {
     await downIsOurs('after clicking a filter checkbox');
     await page.locator('input[type=checkbox]:visible').first().focus();
@@ -205,6 +211,43 @@ for (const [k, e] of kinds) {
   if (textish || owner || landed) console.log(`     ${k}: left alone (${r.prevented ? 'taken' : 'not taken'})`);
   else check(`focus on ${k}: Down is ours`, r.prevented, JSON.stringify(r));
   await reset();
+}
+
+// N writes a note on the picked home: its note sheet opens with the cursor in
+// it, keys typed there are text (X doesn't rule out), Esc finishes.
+{
+  await search();
+  await page.locator('body').click({ position: { x: 1420, y: 500 } });
+  await page.keyboard.press('ArrowDown');
+  await page.waitForTimeout(150);
+  const id = ((await kbd()).match(/\d+/) || [])[0];
+  // Quickly after Down, while the card is still scrolling in.
+  await page.keyboard.press('n');
+  await page.waitForTimeout(1500);
+  const dbg = await page.evaluate(() => ({ y: scrollY, kbd: document.querySelector('article[data-bb-kbd]')?.getBoundingClientRect().top, act: document.activeElement?.tagName + '.' + document.activeElement?.className }));
+  check('N opens the note sheet', (await ui.loc('.bb-pop textarea').count()) === 1, JSON.stringify({ id, ...dbg }));
+  await page.keyboard.type('Fin utsikt x');
+  await page.waitForTimeout(200);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(1200);
+  check('Esc closes the note sheet', (await ui.loc('.bb-pop').count()) === 0);
+  const l = await sw.evaluate(async (k) => (await chrome.storage.local.get(k))[k], `listing:${id}`);
+  check('the note is saved on that home, all of it, and N/X were typed as text', l?.note === 'Fin utsikt x' && !l?.rejected, JSON.stringify({ note: l?.note, rejected: l?.rejected }));
+  const list = (await ui.loc('.bb-keys-list', { host: OVER }).innerText().catch(() => '')).replace(/\n/g, ' ');
+  check('key card shows N for a note', /N\s*Skriv et notat/.test(list), list);
+  // Enter saves and closes the sheet; Shift+Enter is a new line (Lars 2026-11-23).
+  const url0 = page.url();
+  await page.keyboard.press('n');
+  await page.waitForTimeout(800);
+  await page.keyboard.press('End');
+  await page.keyboard.press('Shift+Enter');
+  await page.keyboard.type('Bratt trapp');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(800);
+  check('Enter closes the note sheet', (await ui.loc('.bb-pop').count()) === 0);
+  check('…and does not open the listing', page.url() === url0, page.url());
+  const l2 = await sw.evaluate(async (k) => (await chrome.storage.local.get(k))[k], `listing:${id}`);
+  check('Shift+Enter made a new line, Enter saved it', l2?.note === 'Fin utsikt x\nBratt trapp', JSON.stringify(l2?.note));
 }
 
 // Enter opens the listing; O no longer does (Lars 2026-11-23), and the key card says Enter.

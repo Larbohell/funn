@@ -31,6 +31,7 @@ export function SkimKeys(props: { open: boolean; jk: boolean; seen: number; tota
     [<><kbd aria-label={t('keyLeft')}>←</kbd><kbd aria-label={t('keyRight')}>→</kbd></>, t('skimPhotos')],
     [<kbd>{t('skimSpace')}</kbd>, t('skimLook')],
     [<kbd>L</kbd>, t('skimSave')],
+    [<kbd>N</kbd>, t('skimNote')],
     [<kbd>C</kbd>, t('skimCompare')],
     [<><kbd>1</kbd>–<kbd>5</kbd></>, t('skimTag')],
     [<kbd>Enter</kbd>, t('skimOpen')],

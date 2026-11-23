@@ -626,7 +626,7 @@ function HomeRowImpl(props: RowProps) {
       <td class="bb-note-col">
         {editing === 'note' ? (
           <div class="bb-note-edit" onFocusOut={(e) => !(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node) && setEditing(null)}>
-            <NoteField autoFocus kind={l.kind} value={l.note} rows={3} onSave={(note) => act.setNote(ctx, note)} />
+            <NoteField autoFocus kind={l.kind} value={l.note} rows={3} onSave={(note) => act.setNote(ctx, note)} onDone={() => setEditing(null)} />
           </div>
         ) : (
           <button type="button" class="bb-cell-btn bb-note-cell" onClick={() => setEditing('note')}>

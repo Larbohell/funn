@@ -23,6 +23,7 @@ export const DEFAULT_SETTINGS: Settings = {
   calendarAsked: false,
   tags: DEFAULT_TAGS,
   guideDone: false,
+  guideOpen: false,
   together: false,
   myName: '',
   partner: { name: '', equity: 0, incomeMonthly: 0 },

@@ -144,6 +144,43 @@ await next();
 const s4 = await settings();
 check('ownership share and split stored, rent shared equally', s4.payBy === 'ownership' && s4.ownershipPct === 60 && s4.rentPayBy === 'equal', `${s4.payBy} ${s4.ownershipPct} ${s4.rentPayBy}`);
 
+// --- Leaving half-way: still the whole page until Ferdig or Hopp over ---------
+await fresh();
+await dash.getByLabel('Vi er to').click();
+await next();
+await dash.getByLabel('Ditt navn').fill('Kari');
+await dash.getByLabel('Den andre', { exact: true }).fill('Ola');
+await next();
+await dash.getByLabel('Kari, kr').pressSequentially('600000');
+await dash.getByLabel('Ola, kr').pressSequentially('200000');
+await next();
+await dash.goto(`${D}#book`);
+await dash.waitForTimeout(500);
+await dash.goto(`${D}#money`);
+await dash.waitForTimeout(900);
+check('left half-way for another tab: still the whole page', (await guide.count()) === 1 && (await restHidden()));
+await dash.reload();
+await dash.waitForTimeout(900);
+check('left half-way and reloaded: still the whole page', (await guide.count()) === 1 && (await restHidden()));
+await next();
+await next();
+check('coming back: equity answers filled in, not grey examples', (await dash.getByLabel('Kari, kr').inputValue()).replace(/\s/g, ' ') === '600 000' && (await dash.getByLabel('Ola, kr').inputValue()).replace(/\s/g, ' ') === '200 000', await dash.getByLabel('Kari, kr').inputValue());
+await next();
+await slider.focus();
+await slider.fill('55');
+await next();
+await dash.locator('.bb-guide-top button').click();
+await dash.waitForTimeout(300);
+check('skipped after coming back: page back', (await guide.count()) === 0 && (await settings()).guideOpen === false);
+await dash.getByText('Gå gjennom økonomien steg for steg').click();
+await dash.waitForTimeout(300);
+await next();
+await next();
+await next();
+check('reopened: a share chosen before is kept when the amounts are unchanged', (await slider.inputValue()) === '55', await slider.inputValue());
+await dash.locator('.bb-guide-top button').click();
+await dash.waitForTimeout(300);
+
 // --- Skip right away ----------------------------------------------------------
 await fresh();
 await dash.locator('.bb-guide-top button').click();

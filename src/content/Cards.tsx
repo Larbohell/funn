@@ -29,6 +29,7 @@ import { release, setKeyHandler } from './keys';
 import { Peek } from './Peek';
 import { WatchAsk } from '../ui/WatchAsk';
 import { SkimKeys } from './SkimKeys';
+import { BookRibbon } from './BookRibbon';
 import { CardRelisted, useRelistedFor } from './Relisted';
 import { CardPhotos, notePointer, photoClick, stepCardPhoto } from './CardPhotos';
 import { CardViewer } from './CardViewer';
@@ -375,6 +376,22 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
     if (key === ' ') return (take(), setPeekId((x) => (x === slot.id ? undefined : slot.id)));
     if (key === 'Enter') return (take(), location.assign(slot.ctx.url));
     if (key === 'l') return (take(), toggleSave(slot, slot.article));
+    // N writes a note on the home, in the card's own note sheet.
+    if (key === 'n') {
+      take();
+      release(e);
+      const anchor = slot.mount.querySelector<HTMLElement>('[data-bb-act="note"]') ?? slot.mount;
+      // Right after next or previous the card may still be scrolling in, and
+      // a sheet whose button is off screen closes at once: wait until it shows.
+      const end = Date.now() + 1200;
+      const show = () => {
+        const r = anchor.getBoundingClientRect();
+        const seen = r.width > 0 && r.top >= finnTopInset() && r.bottom <= window.innerHeight;
+        if (seen || Date.now() > end) setPop({ kind: 'note', slot, anchor });
+        else requestAnimationFrame(show);
+      };
+      return show();
+    }
     if (key === 'c') return (take(), togglePick(slot));
     if (key === 'x') {
       take();
@@ -477,6 +494,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
                   rows={5}
                   value={book.get(pop.slot.id)?.note ?? ''}
                   onSave={(note) => (book.has(pop.slot.id) || note) && act.setNote(pop.slot.ctx, note)}
+                  onDone={() => setPop(undefined)}
                 />
               )}
               {pop.kind === 'viewings' && (
@@ -497,6 +515,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
           {peekSlot && (
             <Peek key="peek" slot={peekSlot} around={peekAround} settings={props.settings} listing={book.get(peekSlot.id)} onClose={() => setPeekId(undefined)} />
           )}
+          <BookRibbon cards={props.slots.length} />
           <SkimKeys
             open={props.settings.keysCardOpen}
             jk={props.settings.skimKeys === 'jk'}
@@ -723,6 +742,7 @@ const CardBar = memo(function CardBar(props: {
           aria-label={t('note')}
           data-bb-tip-title={t('note')}
           data-bb-tip={t('tipNote')}
+          data-bb-act="note"
           onClick={(e) => on.open('note', slot, e.currentTarget)}
         >
           <NotebookPen />
