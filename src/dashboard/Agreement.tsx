@@ -422,7 +422,28 @@ function Equity({ t, A, B, set }: { t: Terms; A: string; B: string; set: (p: Par
       </div>
       <Help who={A} name="a" help={t.helpA} set={(helpA) => set({ helpA })} />
       <Help who={B} name="b" help={t.helpB} set={(helpB) => set({ helpB })} />
+      <WhyHelp />
     </Q>
+  );
+}
+
+/** Why the agreement asks about money from family, folded until asked. */
+function WhyHelp() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div class="bb-deal-why">
+      <button type="button" class="bb-whatis bb-whatis--text" aria-expanded={open} aria-controls="bb-deal-why-help" onClick={() => setOpen(!open)}>
+        {pick(['Hvorfor spør vi om dette?', 'Why do we ask?'])}
+      </button>
+      {open && (
+        <p class="bb-explain" id="bb-deal-why-help" role="note">
+          {pick([
+            'Når familien hjelper til, er pengene som regel ment for den ene av dere. Står det i avtalen, er det ingen tvil om at de regnes som den personens egenkapital, også om dere selger eller går fra hverandre. Et lån fra familien må betales tilbake, og avtalen sier hvem av dere som skylder det.',
+            'When family helps, the money is usually meant for one of you. With it in the agreement, there is no doubt it counts as that person’s equity, also if you sell or separate. A loan from family has to be paid back, and the agreement says which of you owes it.',
+          ])}
+        </p>
+      )}
+    </div>
   );
 }
 

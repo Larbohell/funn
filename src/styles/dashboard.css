@@ -2230,3 +2230,16 @@ tr:hover .bb-row-acts,
 .bb-deal .bb-guide-fields .bb-deal-url {
   width: 340px;
 }
+
+.bb-deal-why {
+  margin-top: 14px;
+  max-width: 460px;
+}
+
+.bb-deal-why .bb-explain {
+  margin: 6px 0 0;
+}
+
+.bb-deal-why .bb-whatis--text {
+  margin-left: 0;
+}
