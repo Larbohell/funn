@@ -60,17 +60,40 @@ export async function findPhotos(page, aiKeys, { fullPage = false } = {}) {
           }
           if (!fullPage) { x0 = Math.max(x0, 0); y0 = Math.max(y0, 0); x1 = Math.min(x1, innerWidth); y1 = Math.min(y1, innerHeight); }
           if (x1 - x0 < 16 || y1 - y0 < 16) return { why: 'clipped ' + [x0, y0, x1, y1].map(Math.round), src };
+          // Pick the first corner where nothing sits on top of the photo:
+          // our toasts, Finn's buttons and icons. Same size rule as markPlace().
+          const w = x1 - x0, h = y1 - y0, short = Math.min(w, h);
+          const size = Math.round(Math.min(120, Math.max(50, short * 0.28), short * 0.42));
+          const inset = Math.round(Math.max(4, size * 0.14));
+          const root = el.getRootNode();
+          const er = el.getBoundingClientRect();
+          const clear = (hit) => !hit || hit === el || hit.contains(el)
+            // Finn's cards lay one link over the whole card.
+            || (hit.tagName === 'A' && (() => { const r = hit.getBoundingClientRect(); return r.left <= er.left + 1 && r.top <= er.top + 1 && r.right >= er.right - 1 && r.bottom >= er.bottom - 1; })());
+          const free = (mx, my) => {
+            for (const fx of [0.02, 0.5, 0.98]) for (const fy of [0.02, 0.5, 0.98]) {
+              const px = mx + size * fx, py = my + size * fy;
+              if (px < 0 || py < 0 || px >= innerWidth || py >= innerHeight) continue;
+              if (!clear(root.elementFromPoint(px, py))) return false;
+            }
+            return true;
+          };
+          const corners = [[x1 - size - inset, y1 - size - inset], [x0 + inset, y1 - size - inset], [x1 - size - inset, y0 + inset], [x0 + inset, y0 + inset]];
+          const at = corners.find(([mx, my]) => free(mx, my));
           const dx = fullPage ? scrollX : 0, dy = fullPage ? scrollY : 0;
-          return { src, x: x0 + dx, y: y0 + dy, w: x1 - x0, h: y1 - y0 };
+          const [mx, my] = at ?? corners[0];
+          return { src, x: x0 + dx, y: y0 + dy, w, h, mark: { x: mx + dx, y: my + dy, size }, covered: !at };
         }`,
       }).catch((e) => ({ result: { value: { why: String(e) } } }));
       if (res?.exceptionDetails && process.env.DEBUG_MARKS) console.log('  error', res.exceptionDetails.exception?.description?.slice(0, 200));
       let box = res?.result?.value;
       if (box?.why) { if (process.env.DEBUG_MARKS && /finncdn/.test(box.src ?? '')) console.log('  skip', box.why, (box.src ?? '').slice(0, 100)); box = null; }
       if (process.env.DEBUG_MARKS && box) console.log('  photo?', aiKeys.has(photoKey(box.src)), box.src.slice(0, 110), Math.round(box.w), Math.round(box.h));
-      if (box && aiKeys.has(photoKey(box.src))) out.push(box);
+      if (box && aiKeys.has(photoKey(box.src))) {
+        if (box.covered) console.log('WARN: every corner of an AI photo is covered; mark goes bottom-right', box.src.slice(0, 100));
+        out.push(box);
+      }
     }
-    // Nothing on top of a photo? Leave out photos covered by a dialog.
     return out;
   } finally {
     await cdp.detach().catch(() => {});
@@ -79,6 +102,7 @@ export async function findPhotos(page, aiKeys, { fullPage = false } = {}) {
 
 /** Mark size and place for a photo box, in CSS px. */
 export function markPlace(b) {
+  if (b.mark) return b.mark;
   const short = Math.min(b.w, b.h);
   // Big enough to read where the photo allows, never more than ~40% of it.
   const size = Math.round(Math.min(120, Math.max(50, short * 0.28), short * 0.42));
