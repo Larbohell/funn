@@ -154,12 +154,14 @@ async function axe(name) {
 
 // ---- Seed a household ----
 await page.goto(dash('#homes'));
-await page.evaluate(async ([loc, theme]) => {
+// Store shots: the one-time "keep an eye on prices?" question is answered up
+// front, so no toast sits at the bottom of the search shot.
+await page.evaluate(async ([loc, theme, store]) => {
   await chrome.storage.local.set({
-    settings: { locale: loc, theme, equity: 900000, incomeMonthly: 52000, budgetMonthly: 26000, guideDone: true },
+    settings: { locale: loc, theme, equity: 900000, incomeMonthly: 52000, budgetMonthly: 26000, guideDone: true, ...(store ? { autoCheck: true, autoCheckAsked: true } : {}) },
     offers: { amount: 0, offers: [{ id: 'o1', bank: 'DNB', ratePct: 5.24, feeMonthly: 50, setupFee: 0, years: 30 }, { id: 'o2', bank: 'Sbanken', ratePct: 5.09, feeMonthly: 0, setupFee: 2500, years: 30 }], selected: 'o1' },
   });
-}, [locale, process.env.THEME ?? 'system']);
+}, [locale, process.env.THEME ?? 'system', STORE]);
 await page.reload();
 await page.waitForTimeout(600);
 await shot('01-book-empty', { fullPage: true });
@@ -215,6 +217,17 @@ for (let t = 0; t < 3; t++) {
 }
 await ui.loc('.bb-card--struck').first().scrollIntoViewIfNeeded();
 await page.mouse.wheel(0, -300);
+// Store shots: let the "you ruled it out" toast go, and show the quick look
+// of the home above the struck one.
+if (STORE) {
+  await page.waitForTimeout(6800);
+  await bars.nth(strikeAt - 1).loc('[data-bb-peek-btn]').click();
+  const peek = ui.loc('.bb-panel--peek', { host: '[data-boligbok="overlay"]' });
+  const read = ui.loc('button.bb-btn', { host: '[data-boligbok="overlay"]', hasText: L('Se alle bilder', 'See all photos') });
+  for (let t = 0; t < 30 && !((await peek.count()) && (await read.count())); t++) await page.waitForTimeout(400);
+  await page.mouse.move(2, 400); // no hover state on a card
+  await page.waitForTimeout(1200);
+}
 await shot('16-search-struck');
 for (const i of [1, 2, 3]) hrefs.push(await page.locator('article a[href*="finnkode="]').nth(i).getAttribute('href').catch(() => null));
 
