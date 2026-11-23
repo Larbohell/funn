@@ -188,7 +188,7 @@ await book.goto(`chrome-extension://${extId}/dashboard.html#settings`);
 await book.waitForTimeout(500);
 await book.locator('label:has-text("Åpne Google Kalender") input').click();
 check('settings: calendar choice saves', await until(async () => (await store()).settings?.calendarLink === 'google'));
-check('settings: explains nothing is sent', (await book.locator('.bb-settings').innerText()).includes('sender ingenting'));
+check('settings: no "we send nothing there" line (removed, Lars 2026-11-23)', !(await book.locator('.bb-settings').innerText()).includes('sender ingenting'));
 await book.goto(`chrome-extension://${extId}/dashboard.html#viewings`);
 await book.waitForTimeout(500);
 const link = book.locator('[data-bb-plan-item] a[data-bb-cal="google"]').first();
