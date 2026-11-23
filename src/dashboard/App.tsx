@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { CalendarAskHost } from '../ui/CalendarAsk';
 import { browser } from 'wxt/browser';
 import { BRAND } from '../brand';
 import { t, getLocale } from '../lib/i18n';
@@ -94,6 +95,7 @@ export function App() {
 
   return (
     <div class="bb-root bb-app">
+      <CalendarAskHost inBook />
       <header class="bb-mast">
         <div class="bb-mast-inner">
           <h1 class="bb-wordmark-h">

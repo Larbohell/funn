@@ -20,6 +20,7 @@ export const DEFAULT_SETTINGS: Settings = {
   photoViewer: true,
   twinPhotos: 'ask',
   calendarLink: 'ics',
+  calendarAsked: false,
   tags: DEFAULT_TAGS,
   guideDone: false,
   together: false,

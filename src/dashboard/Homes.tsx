@@ -644,6 +644,7 @@ function HomeRowImpl(props: RowProps) {
                 ctx={ctx}
                 viewing={viewing}
                 link={settings.calendarLink}
+                asked={settings.calendarAsked}
                 note={l.note}
                 inCalendar={isInCalendar(l, viewing)}
                 onAdded={(how) => props.onToast({ message: addedMessage(how) })}

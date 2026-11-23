@@ -411,6 +411,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     photoViewer: bool(s.photoViewer, d.photoViewer),
     twinPhotos: oneOf(s.twinPhotos, ['ask', 'two', 'one'] as const) ?? d.twinPhotos,
     calendarLink: oneOf(s.calendarLink, ['ics', 'google', 'outlook', 'office'] as const) ?? d.calendarLink,
+    calendarAsked: bool(s.calendarAsked, d.calendarAsked),
     tags: tagDefs(s.tags) ?? d.tags,
     guideDone: bool(s.guideDone, d.guideDone),
     together: bool(s.together, d.together),

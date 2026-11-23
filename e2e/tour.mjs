@@ -159,7 +159,7 @@ await page.goto(dash('#homes'));
 // front, so no toast sits at the bottom of the search shot.
 await page.evaluate(async ([loc, theme, store]) => {
   await chrome.storage.local.set({
-    settings: { locale: loc, theme, equity: 900000, incomeMonthly: 52000, budgetMonthly: 26000, guideDone: true, ...(store ? { autoCheck: true, autoCheckAsked: true, twinPhotos: 'two' } : {}) },
+    settings: { locale: loc, theme, equity: 900000, incomeMonthly: 52000, budgetMonthly: 26000, guideDone: true, ...(store ? { autoCheck: true, autoCheckAsked: true, twinPhotos: 'two', calendarAsked: true } : {}) },
     offers: { amount: 0, offers: [{ id: 'o1', bank: 'DNB', ratePct: 5.24, feeMonthly: 50, setupFee: 0, years: 30 }, { id: 'o2', bank: 'Sbanken', ratePct: 5.09, feeMonthly: 0, setupFee: 2500, years: 30 }], selected: 'o1' },
   });
 }, [locale, process.env.THEME ?? 'system', STORE]);
@@ -318,7 +318,7 @@ await page.locator('.bb-kind button').nth(0).click().catch(() => {});
 if (process.env.PLACEHOLDERS) {
   await page.evaluate(async () => {
     const { settings } = await chrome.storage.local.get('settings');
-    await chrome.storage.local.set({ settings: { ...settings, autoCheck: true, autoCheckAsked: true, twinPhotos: 'two' } });
+    await chrome.storage.local.set({ settings: { ...settings, autoCheck: true, autoCheckAsked: true, twinPhotos: 'two', calendarAsked: true } });
   });
   await page.reload();
   await page.waitForTimeout(900);

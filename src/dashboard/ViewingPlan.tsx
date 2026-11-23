@@ -150,6 +150,7 @@ export function TimeCell({ it, now, settings, onToast }: { it: PlanItem; now: nu
           ctx={act.ctxOf(l)}
           viewing={it.viewing}
           link={settings.calendarLink}
+          asked={settings.calendarAsked}
           note={l.note}
           inCalendar={it.inCalendar}
           onAdded={(how) => onToast({ message: addedMessage(how) })}

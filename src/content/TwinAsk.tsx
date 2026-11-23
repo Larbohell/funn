@@ -118,8 +118,8 @@ function Ask({ slot }: { slot: CardSlot }) {
       style={pos ? { top: `${pos.top}px`, left: `${pos.left}px`, width: `${pos.width}px` } : { opacity: 0, top: 0, left: 0, width: `${WIDTH}px` }}
     >
       <div class="bb-twin-head">
-        <span class="bb-twin-brand">
-          <span class="bb-twin-mark" aria-hidden="true" dangerouslySetInnerHTML={{ __html: iconSvg }} />
+        <span class="bb-funn-brand">
+          <span class="bb-funn-mark" aria-hidden="true" dangerouslySetInnerHTML={{ __html: iconSvg }} />
           {BRAND.name}
         </span>
         <button type="button" class="bb-icon-btn" aria-label={t('twinKeep')} data-bb-twin="close" onClick={() => answer('two')}>

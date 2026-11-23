@@ -80,7 +80,7 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
           <legend>{t('calendarHow')}</legend>
           {(['ics', 'google', 'outlook', 'office'] as const).map((v) => (
             <label key={v}>
-              <input type="radio" name="calendar" checked={settings.calendarLink === v} onChange={() => set({ calendarLink: v })} />
+              <input type="radio" name="calendar" checked={settings.calendarLink === v} onChange={() => set({ calendarLink: v, calendarAsked: true })} />
               {t(v === 'ics' ? 'calIcs' : v === 'google' ? 'calGoogle' : v === 'outlook' ? 'calOutlook' : 'calOffice')}
             </label>
           ))}

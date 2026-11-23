@@ -156,7 +156,7 @@ if (want('upgrade')) {
 // ---------------------------------------------------------------- 3. Renting
 if (want('rent')) {
   const { ctx, sw, page, errors, store, until, ui } = await launch();
-  await sw.evaluate(() => chrome.storage.local.set({ settings: { guideDone: true, twinPhotos: 'two', incomeMonthly: 45000 } }));
+  await sw.evaluate(() => chrome.storage.local.set({ settings: { guideDone: true, twinPhotos: 'two', calendarAsked: true, incomeMonthly: 45000 } }));
   await page.goto('https://www.finn.no/realestate/lettings/search.html?location=0.20061', { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(3000);
   await dismissConsent(page);
@@ -197,7 +197,7 @@ if (want('rent')) {
 // ------------------------------------------- 4. English, dark, narrow window
 for (const [w, h] of want('narrow') ? [[1024, 700], [1366, 768]] : []) {
   const { ctx, sw, page, errors, base, ui } = await launch({ locale: 'en', scheme: 'dark', width: w, height: h });
-  await sw.evaluate((data) => chrome.storage.local.set({ ...data, settings: { ...data.settings, locale: 'en', guideDone: true, twinPhotos: 'two' } }), profile);
+  await sw.evaluate((data) => chrome.storage.local.set({ ...data, settings: { ...data.settings, locale: 'en', guideDone: true, twinPhotos: 'two', calendarAsked: true } }), profile);
   await page.goto('https://www.finn.no/realestate/homes/search.html?location=0.20061', { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(3000);
   await dismissConsent(page);

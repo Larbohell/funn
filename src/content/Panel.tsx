@@ -12,6 +12,7 @@ import type { ChangeEvent, Settings, TrackedListing } from '../lib/types';
 import * as act from '../ui/actions';
 import { nextViewing } from '../ui/calendar';
 import { addedMessage, CalendarAction } from '../ui/CalendarAction';
+import { CalendarAskHost } from '../ui/CalendarAsk';
 import { isInCalendar } from '../lib/viewings';
 import { WatchAsk } from '../ui/WatchAsk';
 import { NoteField, SaveToggle, StrikeForm, TagPicker, Toast, UnsaveConfirm, type ToastState } from '../ui/components';
@@ -378,6 +379,7 @@ export function Panel({ ctx, settings, gallery, peek }: { ctx: ListingContext; s
                 ctx={{ ...ctx, facts }}
                 viewing={viewing}
                 link={settings.calendarLink}
+                asked={settings.calendarAsked}
                 note={listing?.note}
                 inCalendar={!!listing && isInCalendar(listing, viewing)}
                 onAdded={(how) => setToast({ message: addedMessage(how) })}
@@ -541,6 +543,7 @@ export function Panel({ ctx, settings, gallery, peek }: { ctx: ListingContext; s
         </footer>
       )}
       <Toast toast={toast} onDone={() => setToast(undefined)} />
+      {!peek && <CalendarAskHost />}
       {galleryDialog}
     </aside>
   );

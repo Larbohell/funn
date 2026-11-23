@@ -73,7 +73,7 @@ async function hover(i) {
 }
 const photoHost = (id) => `${PHOTO}[data-id="${id}"]`;
 
-await sw.evaluate(() => chrome.storage.local.set({ settings: { guideDone: true, autoCheckAsked: true, twinPhotos: 'two', locale: 'en' } }));
+await sw.evaluate(() => chrome.storage.local.set({ settings: { guideDone: true, autoCheckAsked: true, twinPhotos: 'two', calendarAsked: true, locale: 'en' } }));
 await load();
 
 // ---- A pointer that jumps onto a photo and rests there gets arrows

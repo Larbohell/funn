@@ -26,6 +26,8 @@ const extId = new URL(sw.url()).host;
 await new Promise((r) => setTimeout(r, 1000));
 for (const p of ctx.pages()) if (p.url().startsWith('chrome-extension')) await p.close();
 const page = ctx.pages()[0] ?? (await ctx.newPage());
+// The which-calendar question is e2e/calendar-ask.mjs; here the file is already chosen.
+await sw.evaluate(() => chrome.storage.local.set({ settings: { calendarAsked: true, twinPhotos: 'two' } }));
 const errors = [];
 page.on('pageerror', (e) => errors.push(`${page.url().slice(0, 80)}: ${e.message.slice(0, 60)}`));
 const ui = await closedUI(page);

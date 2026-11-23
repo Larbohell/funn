@@ -1098,3 +1098,96 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Funn's name and key mark, so a question we ask on Finn's page is plainly ours. */
+.bb-funn-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--accent);
+}
+.bb-dark .bb-funn-brand,
+html.bb-theme-dark .bb-funn-brand {
+  color: var(--ink);
+}
+.bb-funn-mark,
+.bb-funn-mark svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+
+/* Which calendar? (CalendarAsk), asked on the first "Add to calendar". */
+.bb-cal-ask {
+  position: fixed;
+  z-index: 2147483647;
+  box-sizing: border-box;
+  width: 300px;
+  padding: 12px 14px 14px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  text-align: left;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.bb-cal-ask-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -4px -6px 6px 0;
+}
+.bb-cal-ask-tools {
+  display: inline-flex;
+  gap: 2px;
+}
+.bb-cal-ask-title {
+  margin: 0 0 6px;
+  font-family: var(--serif);
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.bb-cal-ask-list {
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+.bb-cal-ask-choice {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.bb-cal-ask-choice:hover,
+.bb-cal-ask-choice:focus-visible {
+  background: var(--paper-2);
+}
+.bb-cal-ask-choice:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.bb-cal-ask-name {
+  font-weight: 600;
+}
+.bb-cal-ask-what {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+.bb-cal-ask-foot {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
