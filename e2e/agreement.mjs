@@ -163,6 +163,8 @@ await next();
 // --- Breakup ---------------------------------------------------------------
 check('asks who takes over', (await question()).includes('hvem får overta'));
 await dash.getByLabel('Ola får velge først').check();
+check('the usual three months is said plainly', (await dash.locator('.bb-deal-deadline').innerText()).includes('tre måneder') && (await dash.getByLabel('seks måneder').count()) === 0);
+await dash.getByRole('button', { name: 'Vil dere ha en annen frist?' }).click();
 await dash.getByLabel('seks måneder').check();
 await next();
 

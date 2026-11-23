@@ -60,6 +60,8 @@ export interface AgreementDraft {
   ownershipPct?: number;
   /** When equity and ownership don't match: each gets their equity back before the rest is split. */
   equityFirst: boolean;
+  /** Equity paid back first follows the consumer price index (KPI) instead of the same kroner. */
+  inflation: boolean;
   /** How the running costs are shared. Blank = as in Finances. */
   payMode?: 'own' | 'equal' | 'other';
   /** First person's part of the running costs with payMode 'other', percent. */
@@ -89,6 +91,7 @@ export const EMPTY_DRAFT: AgreementDraft = {
   bank: '',
   loanHolder: 'both',
   equityFirst: true,
+  inflation: false,
   stays: 'lots',
   months: 3,
 };

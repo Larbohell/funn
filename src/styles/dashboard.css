@@ -2249,3 +2249,10 @@ tr:hover .bb-row-acts,
   max-width: 460px;
   margin: 0;
 }
+
+.bb-deal-deadline p {
+  margin: 0 0 8px;
+  max-width: 54ch;
+  font-size: 14px;
+  color: var(--ink-2);
+}

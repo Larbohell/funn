@@ -499,6 +499,7 @@ export function sanitizeAgreement(raw: unknown): AgreementDraft {
     loanHolder: oneOf(s.loanHolder, ['both', 'a', 'b'] as const) ?? d.loanHolder,
     ownershipPct: num(s.ownershipPct, 0, 100),
     equityFirst: typeof s.equityFirst === 'boolean' ? s.equityFirst : d.equityFirst,
+    inflation: typeof s.inflation === 'boolean' ? s.inflation : d.inflation,
     payMode: oneOf(s.payMode, ['own', 'equal', 'other'] as const),
     payPct: num(s.payPct, 0, 100),
     stays: oneOf(s.stays, ['lots', 'a', 'b'] as const) ?? d.stays,

@@ -541,6 +541,27 @@ function Shares({ t, A, B, set }: { t: Terms; A: string; B: string; set: (p: Par
           </label>
         </fieldset>
       )}
+      {t.equityFirst && (
+        <fieldset class="bb-choice bb-guide-choice bb-deal-q2">
+          <legend>
+            {pick(['Skal egenkapitalen følge prisstigningen?', 'Should the equity keep up with inflation?'])}
+            <small>
+              {pick([
+                'Gjør den det, får hver av dere tilbake omtrent like mye verdt som da dere kjøpte, regnet etter konsumprisindeksen. Ellers får dere tilbake det samme kronebeløpet.',
+                'If it does, each of you gets back about the same value as when you bought, by the consumer price index. Otherwise you get back the same amount in kroner.',
+              ])}
+            </small>
+          </legend>
+          <label>
+            <input type="radio" name="bb-deal-kpi" checked={!t.inflation} onChange={() => set({ inflation: false })} />
+            {pick(['Nei, det samme kronebeløpet', 'No, the same amount in kroner'])}
+          </label>
+          <label>
+            <input type="radio" name="bb-deal-kpi" checked={t.inflation} onChange={() => set({ inflation: true })} />
+            {pick(['Ja, justert etter prisstigningen', 'Yes, adjusted for inflation'])}
+          </label>
+        </fieldset>
+      )}
     </Q>
   );
 }
@@ -599,21 +620,43 @@ function Breakup({ t, A, B, set }: { t: Terms; A: string; B: string; set: (p: Pa
           </label>
         ))}
       </fieldset>
-      <fieldset class="bb-choice bb-guide-choice bb-deal-q2">
-        <legend>
-          {pick(['Hvor lang tid får den som overtar til å ordne lånet og betale?', 'How long does whoever takes over get to sort out the loan and pay?'])}
-          <small>{pick(['Banken må godta at lånet flyttes over på én av dere. Klarer dere det ikke i tide, selges boligen.', 'The bank must agree to move the loan to one of you. If that isn’t done in time, the home is sold.'])}</small>
-        </legend>
-        {[2, 3, 6].map((m) => (
-          <label key={m}>
-            <input type="radio" name="bb-deal-months" checked={t.months === m} onChange={() => set({ months: m })} />
-            {pick([`${countWord(m)} måneder`, `${countWord(m)} months`])}
-          </label>
-        ))}
-      </fieldset>
+      <Deadline months={t.months} set={(months) => set({ months })} />
     </Q>
   );
 }
+
+/** The usual three months, said plainly; another length only if they ask for it. */
+function Deadline({ months, set }: { months: number; set: (m: number) => void }) {
+  const [open, setOpen] = useState(months !== DEFAULT_MONTHS);
+  const len = (m: number) => pick([`${countWord(m)} måneder`, `${countWord(m)} months`]);
+  return (
+    <div class="bb-deal-q2 bb-deal-deadline">
+      <p>
+        {pick([
+          `Den som overtar, får ${len(months)} til å ordne lånet og betale den andre.${months === DEFAULT_MONTHS ? ' Det er vanlig, og gir tid til verdivurdering og banken.' : ''} Betales det for sent, kommer det rente på, og den andre kan kreve boligen solgt.`,
+          `Whoever takes over gets ${len(months)} to sort out the loan and pay the other.${months === DEFAULT_MONTHS ? ' That is usual, and leaves time for the valuation and the bank.' : ''} If the payment is late, interest is added, and the other can ask for the home to be sold.`,
+        ])}
+      </p>
+      {!open ? (
+        <button type="button" class="bb-link bb-small" onClick={() => setOpen(true)}>
+          {pick(['Vil dere ha en annen frist?', 'Want a different deadline?'])}
+        </button>
+      ) : (
+        <fieldset class="bb-choice bb-choice--inline">
+          <legend>{pick(['Fristen', 'The deadline'])}</legend>
+          {[2, 3, 6].map((m) => (
+            <label key={m}>
+              <input type="radio" name="bb-deal-months" checked={months === m} onChange={() => set(m)} />
+              {len(m)}
+            </label>
+          ))}
+        </fieldset>
+      )}
+    </div>
+  );
+}
+
+const DEFAULT_MONTHS = 3;
 
 function Review({ doc, lang, set, onEdit, back }: { doc: AgreementDoc; lang: Lang; set: (p: Partial<AgreementDraft>) => void; onEdit: (p: Part) => void; back: () => void }) {
   const blanks = countBlanks(doc);

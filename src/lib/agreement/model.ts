@@ -45,6 +45,8 @@ export interface Terms {
   mismatch: boolean;
   /** Each gets their equity back before the rest is split. Only meaningful with a mismatch. */
   equityFirst: boolean;
+  /** The equity paid back first follows KPI. Only with equityFirst. */
+  inflation: boolean;
   stays: AgreementDraft['stays'];
   months: number;
 }
@@ -136,6 +138,7 @@ export function terms(d: AgreementDraft, s: Settings, offers: OffersState | unde
     equityShareA,
     mismatch,
     equityFirst: mismatch && d.equityFirst,
+    inflation: mismatch && d.equityFirst && d.inflation,
     stays: d.stays,
     months: d.months,
   };

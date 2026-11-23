@@ -140,7 +140,7 @@ describe('agreement text', () => {
 
   it('only asks to release the other from the loan if they are on it', () => {
     const en = JSON.stringify(agreementDoc(terms({ ...draft, loanHolder: 'a' }, settings, offers), 'en').body);
-    expect(en).toContain('If the other is on the loan');
+    expect(en).toContain('If the other is also a borrower');
   });
 
   it('has an English version with the same parts', () => {
@@ -170,3 +170,26 @@ describe('agreement PDF', () => {
     expect(measure('A', 'R', 1000)).toBe(722);
   });
 });
+
+describe('late payment and inflation', () => {
+  it('adds late-payment interest to a buy-out', () => {
+    const all = JSON.stringify(agreementDoc(terms(draft, settings, offers), 'nb').body);
+    expect(all).toContain('forsinkelsesrente etter forsinkelsesrenteloven');
+    expect(all).toContain('senest tre måneder');
+  });
+
+  it('adjusts the equity by KPI only when asked, and only with equity first', () => {
+    const plain = JSON.stringify(agreementDoc(terms(draft, settings, offers), 'nb').body);
+    expect(plain).toContain('uten rente eller prisjustering');
+    expect(plain).not.toContain('konsumprisindeksen');
+    const kpi = terms({ ...draft, inflation: true }, settings, offers);
+    expect(kpi.inflation).toBe(true);
+    const text = JSON.stringify(agreementDoc(kpi, 'nb').body);
+    expect(text).toContain('konsumprisindeksen (KPI)');
+    expect(text).toContain('Eksempel, uten prisstigning');
+    expect(JSON.stringify(agreementDoc(kpi, 'en').body)).toContain('consumer price index');
+    // Ownership following equity: nothing is paid back first, so no KPI.
+    expect(terms({ ...draft, inflation: true, ownershipPct: 75 }, settings, offers).inflation).toBe(false);
+  });
+});
+

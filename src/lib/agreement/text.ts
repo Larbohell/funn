@@ -331,8 +331,14 @@ export function agreementDoc(t: Terms, lang: Lang): AgreementDoc {
     runs: [
       t.equityFirst
         ? w(
-            'Er det for lite til å betale tilbake alt i punkt 1 og 2, eller for lite til å betale lånet, deler vi det som mangler etter eierandelene. Det kan bety at en av oss må betale den andre. Beløpene betales tilbake i kroner, uten rente eller prisjustering.',
-            'If there is too little to pay back everything in points 1 and 2, or too little to pay off the loan, we share the shortfall by the ownership shares. That can mean one of us has to pay the other. Amounts are paid back in kroner, without interest or adjustment for inflation.',
+            'Er det for lite til å betale tilbake alt i punkt 1 og 2, eller for lite til å betale lånet, deler vi det som mangler etter eierandelene. Det kan bety at en av oss må betale den andre. ' +
+              (t.inflation
+                ? 'Egenkapitalen i punkt 2 justeres etter endringen i konsumprisindeksen (KPI) fra Statistisk sentralbyrå, fra måneden vi overtok boligen til måneden vi gjør opp. Senere innskudd betales tilbake i kroner. Ingen beløp får rente.'
+                : 'Beløpene betales tilbake i kroner, uten rente eller prisjustering.'),
+            'If there is too little to pay back everything in points 1 and 2, or too little to pay off the loan, we share the shortfall by the ownership shares. That can mean one of us has to pay the other. ' +
+              (t.inflation
+                ? 'The equity in point 2 is adjusted by the change in the consumer price index (KPI) from Statistics Norway, from the month we took over the home to the month we settle. Later contributions are paid back in kroner. No amount earns interest.'
+                : 'Amounts are paid back in kroner, without interest or adjustment for inflation.'),
           )
         : w(
             'Er det for lite til å betale tilbake alt i punkt 1, eller for lite til å betale lånet, deler vi det som mangler etter eierandelene. Det kan bety at en av oss må betale den andre. Beløpene betales tilbake i kroner, uten rente eller prisjustering.',
@@ -364,8 +370,8 @@ export function agreementDoc(t: Terms, lang: Lang): AgreementDoc {
       quiet: true,
       runs: [
         w(
-          `Eksempel: Er det ${kr(net)} igjen, og ingen har gjort senere innskudd, får ${A} først ${kr(t.equityA)} og ${B} ${kr(t.equityB)}. De ${kr(rest)} som er igjen, deles etter eierandelene. ${A} får da ${kr(ea)} i alt, og ${B} ${kr(eb)}.`,
-          `Example: if ${kr(net)} is left and nobody has made later contributions, ${A} first gets ${kr(t.equityA)} and ${B} ${kr(t.equityB)}. The remaining ${kr(rest)} is shared by the ownership shares, so ${A} gets ${kr(ea)} in all and ${B} ${kr(eb)}.`,
+          `Eksempel${t.inflation ? ', uten prisstigning' : ''}: Er det ${kr(net)} igjen, og ingen har gjort senere innskudd, får ${A} først ${kr(t.equityA)} og ${B} ${kr(t.equityB)}. De ${kr(rest)} som er igjen, deles etter eierandelene. ${A} får da ${kr(ea)} i alt, og ${B} ${kr(eb)}.`,
+          `Example${t.inflation ? ', leaving out inflation' : ''}: if ${kr(net)} is left and nobody has made later contributions, ${A} first gets ${kr(t.equityA)} and ${B} ${kr(t.equityB)}. The remaining ${kr(rest)} is shared by the ownership shares, so ${A} gets ${kr(ea)} in all and ${B} ${kr(eb)}.`,
         ),
       ],
     });
@@ -402,8 +408,8 @@ export function agreementDoc(t: Terms, lang: Lang): AgreementDoc {
     ],
     [
       w(
-        `Er ikke oppgjøret gjort innen ${months} måneder etter at markedsverdien er satt, selger vi boligen gjennom en eiendomsmegler. Vi samarbeider om salget, og ingen av oss skal uten god grunn hindre det.`,
-        `If the payment has not been made within ${months} months after the market value was set, we sell the home through an estate agent. We work together on the sale, and neither of us may stand in its way without good reason.`,
+        `Oppgjøret skal være betalt senest ${months} måneder etter at markedsverdien er satt. Betales det senere, betaler den som overtar forsinkelsesrente etter forsinkelsesrenteloven fra fristen til beløpet er betalt. Er oppgjøret ikke betalt innen fristen, kan den andre kreve at vi selger boligen gjennom en eiendomsmegler. Vi samarbeider om salget, og ingen av oss skal uten god grunn hindre det.`,
+        `The payment must be made no later than ${months} months after the market value was set. If it is paid later, whoever takes over pays late-payment interest under the Late Payment Interest Act (forsinkelsesrenteloven) from the deadline until the amount is paid. If the payment has not been made by the deadline, the other can require that we sell the home through an estate agent. We work together on the sale, and neither of us may stand in its way without good reason.`,
       ),
     ],
     [
