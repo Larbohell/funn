@@ -45,7 +45,8 @@ if (STORE) process.env.PLACEHOLDERS ||= '1';
 const fake = STORE ? await fakeFinn(ctx, { photos: process.env.PHOTOS ?? 'store/listing-images', log: process.env.VERBOSE ? console.log : undefined }) : null;
 const storeOut = resolve(process.env.STORE_OUT ?? `store/screenshots/${locale}`);
 if (STORE) mkdirSync(storeOut, { recursive: true });
-const STORE_SHOTS = { '20-listing': '1-listing', '16-search-struck': '2-search', '46-money': '3-finances', '45-viewings': '4-viewings', '40-homes': '5-book', '43-compare': '6-compare', '44-map': '7-map' };
+// Lars's pick and order for the stores (2026-11-23).
+const STORE_SHOTS = { '16-search-struck': '1-search', '20-listing': '2-listing', '40-homes': '3-book', '43-compare': '4-compare', '46-money': '5-finances' };
 const leaksFound = [];
 
 // PLACEHOLDERS=1: Finn's and the agents' photos and logos are not ours to

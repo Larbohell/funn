@@ -7,6 +7,7 @@
 // then crops and scales a screenshot to the store's 1280x800 and stamps the
 // mark into the bottom-right corner of every photo, white on dark corners,
 // black on light ones, the black disc on busy mid-tones.
+import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { photoKey } from './fake-homes.mjs';
@@ -153,4 +154,8 @@ export async function composeStore(browserCtx, { pngPath, outPath, boxes, scale 
     return o.toDataURL('image/png').split(',')[1];
   }, { src, marks, MARKS, scale, frame, out, crop });
   writeFileSync(outPath, Buffer.from(data, 'base64'));
+  // The stores want 24-bit PNG without alpha; a canvas always writes alpha.
+  try {
+    execFileSync('python3', ['-I', '-c', 'import sys\nfrom PIL import Image\nImage.open(sys.argv[1]).convert("RGB").save(sys.argv[1])', outPath]);
+  } catch { console.log('NOTE: python3 with Pillow not found; the store shot keeps its alpha channel'); }
 }

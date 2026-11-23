@@ -42,7 +42,7 @@ Use the language menu at the top. The default is **English** (because `default_l
 | Category | **Lifestyle › Household** if the menu has it, otherwise **Productivity › Workflow & Planning** (same for both languages) | |
 | Language | English | Norsk (bokmål) |
 | Store icon 128×128 | `public/icon/128.png` (from the final icon) | (global) |
-| Screenshots 1280×800, max 5 | `screenshots/en/1-listing … 5-book.png`, in that order | `screenshots/nb/1 … 5` (localised screenshots) |
+| Screenshots 1280×800, max 5 | `screenshots/en/1-search … 5-finances.png`, in that order | `screenshots/nb/1 … 5` (localised screenshots) |
 | Small promo tile 440×280 | `promo/small-tile-nb.png`. Chrome **can't localise tiles**, so pick one. I'd use the Norwegian one, because the audience is Norwegian | (global) |
 | Marquee 1400×560 | `promo/marquee-nb.png` (optional, only used if Google features it) | (global) |
 | YouTube video | Leave empty | |
@@ -147,7 +147,7 @@ Log in or register with a Mozilla account, and accept the developer agreement. A
 
 Listed add-ons are usually **signed and public within minutes to a few hours** after the automatic checks. A human reviewer may still look later, and you'll get an email if they want changes. Then add the rest in **Edit Product Page**:
 
-- **Screenshots**: all seven from `screenshots/en/` (1-listing … 7-map). AMO accepts any size, and 1280×800 is ideal. Add a caption to each if you like.
+- **Screenshots**: all five from `screenshots/en/` (1-search … 5-finances). AMO accepts any size, and 1280×800 is ideal. Add a caption to each if you like.
 - **Norwegian listing**: switch the locale menu to **Norsk bokmål** and paste name, summary and description from `listing.nb.md`, and the Norwegian half of `PRIVACY.md` as its privacy policy. (AMO screenshots aren't per language. Use the English ones, or the Norwegian ones if Norway is the main audience.)
 - **Version notes** for 1.2.0: `store/release-notes.json`.
 
