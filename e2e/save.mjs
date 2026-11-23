@@ -176,7 +176,7 @@ await dash.waitForTimeout(800);
 const rows = dash.locator('.bb-table tbody tr');
 const n = await rows.count();
 check('book: untagged saved homes leave the tag cell blank', (await dash.locator('.bb-not-judged').count()) === 0 && (await dash.locator('.bb-tags-btn .bb-placeholder').count()) >= 4);
-check('book: the filter is called "Ikke vurdert ennå"', (await dash.locator('.bb-tf', { hasText: 'Ikke vurdert ennå' }).count()) === 1);
+check('book: the filter is called "Uten merkelapp"', (await dash.locator('.bb-tf', { hasText: 'Uten merkelapp' }).count()) === 1);
 // Last row's tag picker must be fully on screen, not cut off by the table.
 const last = rows.nth(n - 1);
 await last.locator('.bb-tags-btn').click();
