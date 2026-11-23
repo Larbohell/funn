@@ -32,7 +32,7 @@ await new Promise((r) => setTimeout(r, 1000));
 for (const p of ctx.pages()) if (p.url().startsWith('chrome-extension')) await p.close();
 const page = ctx.pages()[0] ?? (await ctx.newPage());
 const errors = [];
-page.on('pageerror', (e) => errors.push(e.message));
+page.on('pageerror', (e) => errors.push(`${e.message} @ ${(e.stack || '').split('\n').slice(1, 3).join(' ').trim().slice(0, 160)}`));
 const ui = await closedUI(page);
 let failed = 0;
 const check = (name, ok, detail = '') => {
@@ -84,7 +84,7 @@ const txt = await ask().innerText().catch(() => '');
 check('it is clearly Funn\'s', /^Funn/.test(txt.trim()) && (await ui.loc('[data-bb-cal-ask] .bb-funn-mark svg', { host: OVERLAY }).count()) === 1, txt.slice(0, 30));
 check('it asks which calendar you use', txt.includes('Hvilken kalender bruker du?'));
 const picks = await ui.loc('[data-bb-cal-ask]', { host: OVERLAY }).evaluate((el) => [...el.querySelectorAll('[data-bb-cal-pick]')].map((b) => b.dataset.bbCalPick).join(','));
-check('four choices: file, Google, Outlook.com, Microsoft 365', picks === 'ics,google,outlook,office', picks);
+check('four choices: Google, Outlook.com, Microsoft 365, file last', picks === 'google,outlook,office,ics', picks);
 check('a settings icon is there', (await ui.loc('[data-bb-cal-ask-settings]', { host: OVERLAY }).count()) === 1);
 check('nothing is added before an answer', downloads.length === 0 && !(await sw.evaluate(() => chrome.storage.local.get(null))).listing);
 const b = await calBtn().boundingBox();
@@ -168,8 +168,9 @@ if (await bbtn.count()) {
 } else console.log('FAIL the book has no calendar button (the home should be saved by now)'), failed++;
 await book.close();
 
-// Finn's own listing page throws pageStateTracker errors now and then, extension or not.
-const ours = errors.filter((e) => !/pageStateTracker/.test(e));
+// Finn's own scripts throw now and then (pageStateTracker, tracking 'update'/'track'),
+// extension or not; only errors raised in our code count.
+const ours = errors.filter((e) => /chrome-extension:/.test(e));
 check('no page errors from us', ours.length === 0, ours.join(' | ').slice(0, 300));
 await ctx.close();
 console.log(failed ? `\n${failed} failed` : '\nall passed');
