@@ -396,6 +396,9 @@ const STRINGS = {
   importFailed: ['Filen kunne ikke leses.', 'The file could not be read.'],
   clearData: ['Slett alt', 'Delete everything'],
   clearConfirm: ['Slette alle boliger, notater og innstillinger? Dette kan ikke angres.', 'Delete all homes, notes and settings? This cannot be undone.'],
+  madeByBefore: ['Laget med ', 'Made with '],
+  madeByLove: ['kjærlighet', 'love'],
+  madeByAfter: [' av Lars, etter mange boligjakter og excelark', ' by Lars, after many home hunts and spreadsheets'],
   about: ['Om {app}', 'About {app}'],
   aboutBody: [
     '{app} er ikke tilknyttet FINN.no. Utvidelsen leser boligannonsene du ser på, og lagrer notatene dine lokalt. Ingenting sendes til noen server, med mindre du slår på reisetid, som spør Entur.',
