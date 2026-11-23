@@ -41,12 +41,26 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
   return (
     <section class="bb-settings">
       <div class="bb-set-group">
+        <h2 class="bb-serif">{t('aimGroup')}</h2>
+        <fieldset class="bb-choice">
+          <legend class="bb-sr">{t('aimGroup')}</legend>
+          {(['buy', 'rent'] as const).map((v) => (
+            <label key={v}>
+              <input type="radio" name="aim" checked={settings.aim === v} onChange={() => set({ aim: v })} />
+              {t(v === 'buy' ? 'aimBuy' : 'aimRent')}
+            </label>
+          ))}
+        </fieldset>
+        <p class="bb-small bb-muted">{t('aimHint')}</p>
+      </div>
+
+      <div class="bb-set-group">
         <h2 class="bb-serif">{t('tracking')}</h2>
         <label class="bb-check">
           <input type="checkbox" checked={settings.autoCheck} onChange={(e) => set({ autoCheck: (e.target as HTMLInputElement).checked, autoCheckAsked: true })} />
           {t('autoCheck')}
         </label>
-        <p class="bb-small bb-muted">{t('autoCheckHint')}</p>
+        <p class="bb-small bb-muted">{t(settings.aim === 'rent' ? 'autoCheckHintRent' : 'autoCheckHint')}</p>
       </div>
 
       <div class="bb-set-group">

@@ -14,6 +14,7 @@
  */
 import { browser } from 'wxt/browser';
 import { DEFAULT_OFFERS, DEFAULT_SETTINGS } from './defaults';
+import { countKinds, guessAim } from './aim';
 import { migrateLegacyLoan } from './finance';
 import { ALL_STRINGS, resolveLocale } from './i18n';
 import { mergeFacts } from './tracking';
@@ -207,10 +208,22 @@ export async function editListing(
   ctx: ListingContext,
   edit: (l: TrackedListing) => TrackedListing,
 ): Promise<TrackedListing> {
-  const current = (await getListing(ctx.id)) ?? newListing(ctx);
+  const existing = await getListing(ctx.id);
+  const current = existing ?? newListing(ctx);
   const next = { ...edit(current), updatedAt: Date.now() };
   await putListing(next);
+  if (!existing) await settleAim();
   return next;
+}
+
+/**
+ * Buying or renting not said yet: once the saved homes are all of one kind,
+ * that is the answer. Mixed homes leave it to the user.
+ */
+export async function settleAim(): Promise<void> {
+  if ((await getSettings()).aim !== 'ask') return;
+  const guess = guessAim(countKinds((await getListings()).values()));
+  if (guess && (await getSettings()).aim === 'ask') await saveSettings({ aim: guess });
 }
 
 /**

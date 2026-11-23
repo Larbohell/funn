@@ -1,4 +1,4 @@
-// Nothing in the book moves sideways when you switch buy/rent, a tag filter,
+// Nothing in the book moves sideways when you show the homes saved the other way, a tag filter,
 // a view (list, viewings, map) or a tab, even when the switch makes the page
 // short enough to lose its scrollbar (Lars, 2026-11-20). Production build,
 // real clicks, real scrollbars (Playwright hides them by default in headless).
@@ -34,7 +34,7 @@ await sw.evaluate(async () => {
     if (l.kind === 'buy' && !l.rejected && l.facts.status === 'active' && n < 2) (patch[k] = { ...l, tags: ['balcony'] }), n++;
   }
   const s = all.settings ?? {};
-  patch.settings = { ...s, guideDone: true, twinPhotos: 'two', calendarAsked: true, watchAsked: true, tags: [{ id: 'strong', color: 'green', builtIn: 'strong' }, { id: 'maybe', color: 'yellow', builtIn: 'maybe' }, { id: 'balcony', color: 'blue', label: 'Stor balkong' }] };
+  patch.settings = { ...s, aim: 'buy', guideDone: true, twinPhotos: 'two', calendarAsked: true, watchAsked: true, tags: [{ id: 'strong', color: 'green', builtIn: 'strong' }, { id: 'maybe', color: 'yellow', builtIn: 'maybe' }, { id: 'balcony', color: 'blue', label: 'Stor balkong' }] };
   await chrome.storage.local.set(patch);
 });
 await new Promise((r) => setTimeout(r, 1000));
@@ -50,7 +50,7 @@ const check = (name, ok, detail = '') => {
 };
 
 // Elements that stay on screen through a switch, keyed by what they say.
-const SEL = ['.bb-wordmark', '.bb-nav a', '.bb-kind button', '.bb-groups button', '.bb-views button', '.bb-search', '.bb-tf', '.bb-table thead th'];
+const SEL = ['.bb-wordmark', '.bb-nav a', '.bb-groups button', '.bb-views button', '.bb-search', '.bb-tf', '.bb-table thead th'];
 const lefts = (sels = SEL) =>
   page.evaluate((sels) => {
     const out = {};
@@ -80,13 +80,13 @@ async function guard(name, act, sels = SEL) {
 await page.goto(`chrome-extension://${extId}/dashboard.html#homes`);
 await page.waitForSelector('.bb-table tbody tr');
 await settle();
-const kindBtn = (i) => page.locator('.bb-kind button').nth(i);
 // Tag filters differ between buying and renting, so they're left out there.
 const FURNITURE = SEL.filter((s) => s !== '.bb-tf');
 
 let barFlipped = false;
-barFlipped = (await guard('buy → rent', () => kindBtn(1).click(), FURNITURE)) || barFlipped;
-barFlipped = (await guard('rent → buy', () => kindBtn(0).click(), FURNITURE)) || barFlipped;
+check('no buy/rent tabs in Boliger', (await page.locator('.bb-kind').count()) === 0);
+barFlipped = (await guard('buy → saved rentals', () => page.locator('[data-bb-other="show"]').click(), FURNITURE)) || barFlipped;
+barFlipped = (await guard('saved rentals → buy', () => page.locator('[data-bb-other="back"]').click(), FURNITURE)) || barFlipped;
 const tf = (label) => page.locator('.bb-tf', { hasText: label });
 barFlipped = (await guard('tag filter Sterk kandidat', () => tf('Sterk kandidat').click(), SEL)) || barFlipped;
 barFlipped = (await guard('tag filter Sterk kandidat → Stor balkong', () => tf('Stor balkong').click(), SEL)) || barFlipped;

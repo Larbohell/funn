@@ -11,10 +11,11 @@ import { useOffers } from '../ui/state';
 import { Buyers } from './Buyers';
 import { Guide, guideFirst } from './Guide';
 import { Offers } from './Offers';
+import { aimKind } from '../lib/aim';
 
 /**
  * Your own numbers: what you bring to the purchase, your budget and the loan
- * offers you have. All of it feeds the monthly cost of every
+ * offers you have; renting, only who pays and the budget. All of it feeds the monthly cost of every
  * home, so it lives together and apart from the extension's settings.
  */
 export function Money({ book, settings }: { book: Map<string, TrackedListing>; settings: Settings }) {
@@ -34,6 +35,7 @@ export function Money({ book, settings }: { book: Map<string, TrackedListing>; s
   // Until the offers have loaded we don't know yet; show nothing rather than
   // flash the page and then swap it for the guide.
   if (guide === undefined) return <section class="bb-money" />;
+  const rent = aimKind(settings) === 'rent';
   // While the walk-through is open it is the whole page, so nothing competes
   // with the one question in front of you.
   if (guide && offers)
@@ -53,26 +55,33 @@ export function Money({ book, settings }: { book: Map<string, TrackedListing>; s
       <div class="bb-money-grid">
         <div class="bb-set-group">
           <h2 class="bb-serif">{t('financing')}</h2>
-          <p class="bb-muted">{t('financingHint')}</p>
+          {!rent && <p class="bb-muted">{t('financingHint')}</p>}
           <dl class="bb-set-list">
-            <Row label={settings.together ? pick(['Egenkapital, sammen', 'Equity, together']) : t('equity')} k="equity" x={x} why={why.equity(settings.loan?.ratePct, settings.loan?.years)}>
+            {!rent && <Row label={settings.together ? pick(['Egenkapital, sammen', 'Equity, together']) : t('equity')} k="equity" x={x} why={why.equity(settings.loan?.ratePct, settings.loan?.years)}>
               {settings.together ? (
                 kr(settings.household?.equity ?? settings.equity)
               ) : (
                 <Editable label={t('equity')} value={settings.equity} format={(n) => kr(n)} onSave={(n) => n != null && set({ equity: n })} />
               )}
-            </Row>
-            <Row label={pick(['Budsjett i måneden', 'Monthly budget'])} hint={pick(['det meste du vil bruke på boligen', 'the most you want to spend on the home'])} k="budget" x={x}>
+            </Row>}
+            <Row
+              label={pick(['Budsjett i måneden', 'Monthly budget'])}
+              hint={rent ? pick(['det meste du vil bruke på husleie', 'the most you want to spend on rent']) : pick(['det meste du vil bruke på boligen', 'the most you want to spend on the home'])}
+              k={rent ? undefined : 'budget'}
+              x={x}
+            >
               <Editable label={pick(['Budsjett i måneden', 'Monthly budget'])} value={settings.budgetMonthly} format={(n) => (n ? kr(n) : '')} onSave={(n) => set({ budgetMonthly: n ?? 0 })} />
             </Row>
           </dl>
         </div>
       </div>
 
-      <div class="bb-money-offers" id="offers">
-        <h2 class="bb-serif">{t('offers')}</h2>
-        <Offers settings={settings} />
-      </div>
+      {!rent && (
+        <div class="bb-money-offers" id="offers">
+          <h2 class="bb-serif">{t('offers')}</h2>
+          <Offers settings={settings} />
+        </div>
+      )}
     </section>
   );
 }

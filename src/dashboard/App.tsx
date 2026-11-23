@@ -4,8 +4,10 @@ import { CalendarAskHost } from '../ui/CalendarAsk';
 import { browser } from 'wxt/browser';
 import { BRAND } from '../brand';
 import { t, getLocale } from '../lib/i18n';
-import type { ListingKind } from '../lib/types';
+import { aimKind, countKinds, guessAim, otherKind } from '../lib/aim';
+import { settleAim } from '../lib/store';
 import { useAllListings, useSettings } from '../ui/state';
+import { AimAsk, OtherKind } from './Aim';
 import { Changes } from './Changes';
 import { Compare } from './Compare';
 import { Homes } from './Homes';
@@ -47,7 +49,9 @@ export function App() {
   const settings = useSettings();
   const book = useAllListings();
   const [route, setRoute] = useState(parseHash);
-  const [kind, setKind] = useState<ListingKind>(() => (sessionStorageGet('bb-kind') as ListingKind) || 'buy');
+  // Homes saved while hunting the other way (to rent while buying, or the
+  // other way round) stay in the book, one quiet link away.
+  const [showOther, setShowOther] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
 
   useEffect(() => {
@@ -56,20 +60,15 @@ export function App() {
     return () => window.removeEventListener('hashchange', on);
   }, []);
 
+  // Not said yet whether buying or renting: homes all of one kind answer it.
   useEffect(() => {
-    try {
-      sessionStorage.setItem('bb-kind', kind);
-    } catch {
-      /* private mode */
-    }
-  }, [kind]);
+    if (book && settings?.aim === 'ask' && guessAim(countKinds(book.values()))) void settleAim();
+  }, [book, settings?.aim]);
 
-  // Open on the side that actually has homes.
   useEffect(() => {
-    if (!book) return;
-    const counts = countKinds(book);
-    if (counts[kind] === 0 && counts[kind === 'buy' ? 'rent' : 'buy'] > 0) setKind(kind === 'buy' ? 'rent' : 'buy');
-  }, [book === undefined]);
+    setShowOther(false);
+    setSelected([]);
+  }, [settings?.aim]);
 
   useEffect(() => {
     if (settings) applyBookTheme(settings.theme);
@@ -87,7 +86,10 @@ export function App() {
   }, []);
 
   if (!settings || !book) return null;
-  const counts = countKinds(book);
+  const counts = countKinds(book.values());
+  const aim = aimKind(settings);
+  const other = otherKind(aim);
+  const kind = showOther && counts[other] > 0 ? other : aim;
   const onHomes = route.view === 'homes' || route.view === 'viewings' || route.view === 'map';
 
   const nav: [View, string][] = [
@@ -131,26 +133,10 @@ export function App() {
           </div>
         )}
         {onHomes && <Changes book={book} settings={settings} />}
-        {onHomes && book.size > 0 && (
-          <div class="bb-kind" role="tablist" aria-label={`${t('buy')} / ${t('rent')}`}>
-            {(['buy', 'rent'] as const).map((k) => (
-              <button
-                key={k}
-                type="button"
-                role="tab"
-                aria-selected={kind === k}
-                onClick={() => {
-                  setKind(k);
-                  setSelected([]);
-                }}
-              >
-                {t(k === 'buy' ? 'kindBuy' : 'kindRent')}
-                <span class="bb-kind-n bb-num">{counts[k]}</span>
-              </button>
-            ))}
-          </div>
-        )}
+        {onHomes && settings.aim === 'ask' && counts.buy > 0 && counts.rent > 0 && <AimAsk />}
+        {onHomes && kind !== aim && <OtherKind kind={kind} n={counts[kind]} showing onToggle={() => (setShowOther(false), setSelected([]))} />}
         {onHomes && <Homes book={book} settings={settings} kind={kind} selected={selected} setSelected={setSelected} mode={route.view === 'viewings' ? 'viewings' : route.view === 'map' ? 'map' : 'list'} />}
+        {onHomes && kind === aim && settings.aim !== 'ask' && counts[other] > 0 && <OtherKind kind={other} n={counts[other]} onToggle={() => (setShowOther(true), setSelected([]))} />}
         {route.view === 'compare' && (
           <Compare book={book} settings={settings} ids={route.ids.length ? route.ids : selected.length <= 5 ? selected : []} tooMany={route.ids.length ? 0 : selected.length > 5 ? selected.length : 0} kind={kind} />
         )}
@@ -160,31 +146,18 @@ export function App() {
       </main>
       <BookPhotosHost />
       <footer class="bb-foot">
-        <p>{t('aboutBody')}</p>
-        <p class="bb-made">
-          {t('madeByBefore')}
-          <Heart class="bb-made-heart" aria-label={t('madeByLove')} role="img" />
-          {t('madeByAfter')}
-          <span class="bb-made-sep" aria-hidden="true"> · </span>
+        <p class="bb-foot-about">
+          {t('aboutBody')}{' '}
           <a class="bb-link" href={`mailto:funn@larshellesy.lt?subject=${encodeURIComponent(`${BRAND.name} ${browser.runtime.getManifest().version}`)}`}>
             {t('feedback')}
           </a>
         </p>
+        <p class="bb-made">
+          {t('madeByBefore')}
+          <Heart class="bb-made-heart" fill="currentColor" aria-label={t('madeByLove')} role="img" />
+          {t('madeByAfter')}
+        </p>
       </footer>
     </div>
   );
-}
-
-function countKinds(book: Map<string, { kind: ListingKind }>) {
-  const c = { buy: 0, rent: 0 };
-  for (const l of book.values()) c[l.kind]++;
-  return c;
-}
-
-function sessionStorageGet(k: string): string | null {
-  try {
-    return sessionStorage.getItem(k);
-  } catch {
-    return null;
-  }
 }
