@@ -42,7 +42,7 @@ const STRINGS = {
   tagStrong: ['Sterk kandidat', 'Strong candidate'],
   tagMaybe: ['Kanskje', 'Maybe'],
   newTag: ['Ny merkelapp', 'New tag'],
-  newTagPlaceholder: ['F.eks. «Nær skolen»', 'E.g. “Near the school”'],
+  newTagPlaceholder: ['F.eks. «Stor balkong»', 'E.g. “Big balcony”'],
   tagColor: ['Farge', 'Colour'],
   deleteTag: ['Slett merkelapp', 'Delete tag'],
   deleteTagConfirm: ['Slette «{tag}»? Den fjernes fra {nw} boliger.', 'Delete “{tag}”? It will be removed from {nw} homes.'],
