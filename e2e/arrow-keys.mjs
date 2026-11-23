@@ -20,6 +20,8 @@ const ctx = await chromium.launchPersistentContext('', {
   timezoneId: 'Europe/Oslo',
 });
 const sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent('serviceworker'));
+// Keep the one-time two-photo question off the cards these checks use.
+await sw.evaluate(() => chrome.storage.local.set({ settings: { twinPhotos: 'two' } }));
 await new Promise((r) => setTimeout(r, 1000));
 for (const p of ctx.pages()) if (p.url().startsWith('chrome-extension')) await p.close();
 const page = ctx.pages()[0] ?? (await ctx.newPage());
@@ -187,7 +189,14 @@ for (const e of list) {
   if (!kinds.has(k)) kinds.set(k, e);
 }
 for (const [k, e] of kinds) {
-  await page.evaluate((i) => document.querySelector(`[data-bb-arrow-probe="${i}"]`)?.focus({ preventScroll: true }), e.i);
+  const took = await page.evaluate((i) => {
+    (document.activeElement)?.blur?.();
+    const el = document.querySelector(`[data-bb-arrow-probe="${i}"]`);
+    el?.focus({ preventScroll: true });
+    return !!el && document.activeElement === el;
+  }, e.i);
+  // Some of Finn's custom elements (w-button) take no focus themselves.
+  if (!took) { console.log(`     ${k}: takes no focus, skipped`); continue; }
   const r = await press('ArrowDown');
   const textish = /^(INPUT|TEXTAREA|SELECT)$/.test(e.tag) && !/^(checkbox|radio|button|submit|reset)$/.test(e.type);
   const owner = /listbox|menu|combobox|slider|spinbutton|radiogroup|tablist|tree|grid/.test(e.role + e.in) || e.type === 'radio' || e.type === 'range';

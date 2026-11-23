@@ -22,6 +22,8 @@ const ctx = await chromium.launchPersistentContext('', {
   timezoneId: 'Europe/Oslo',
 });
 const sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent('serviceworker'));
+// Keep the one-time two-photo question off the cards these checks use.
+await sw.evaluate(() => chrome.storage.local.set({ settings: { twinPhotos: 'two' } }));
 const extId = new URL(sw.url()).host;
 await new Promise((r) => setTimeout(r, 1000));
 for (const p of ctx.pages()) if (p.url().startsWith('chrome-extension')) await p.close();
