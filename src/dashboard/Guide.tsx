@@ -1,41 +1,70 @@
 import { ArrowLeft, ArrowRight, Check } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { DEFAULT_YEARS } from '../lib/defaults';
+import { DEFAULT_SETTINGS, DEFAULT_YEARS } from '../lib/defaults';
 import { explain, pick } from '../lib/explain';
 import { newOfferId } from '../lib/finance';
 import { amount, parseInput } from '../lib/format';
 import { NumberInput } from '../ui/NumberInput';
-import { getOffers, saveOffers, saveSettings } from '../lib/store';
+import { getOffers, getSettings, saveOffers, saveSettings } from '../lib/store';
 import { countWord } from '../lib/i18n';
+import { meLabel, partnerLabel } from '../ui/names';
 import type { OffersState, Settings } from '../lib/types';
 
 const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 
+type Step = 'who' | 'names' | 'equity' | 'split' | 'income' | 'offer';
+type PayBy = Settings['payBy'];
+
 /**
- * A short first-visit walk-through of Finances: one plain question per step,
- * written like a friend who knows banking. Every answer is saved as you go,
- * and it can be skipped or reopened at any time.
+ * Should Finances open on the walk-through by itself? Only for someone who
+ * hasn't been through it, skipped it, or set anything up already: no loan
+ * offer, buying alone and the equity still at the starting value.
+ */
+export function guideFirst(s: Settings, o: OffersState): boolean {
+  return !s.guideDone && o.offers.length === 0 && !s.together && s.equity === DEFAULT_SETTINGS.equity;
+}
+
+/**
+ * The walk-through of Finances: one plain question at a time, written like a
+ * friend who knows banking. While it is open it is all the page shows. Every
+ * answer is saved when you go on, so leaving half-way keeps what you said.
+ * Buying together adds the questions only a pair has: names, what each of
+ * you brings and how you split the monthly cost.
  */
 export function Guide(props: { settings: Settings; offers: OffersState; onClose: () => void }) {
   const { settings, offers } = props;
-  const hasOffer = offers.offers.length > 0;
   // Fixed when the guide opens, so adding an offer mid-way doesn't shift the steps.
-  const [steps] = useState(() => (['equity', 'offer'] as const).filter((s) => s !== 'offer' || !hasOffer));
+  const [askOffer] = useState(() => offers.offers.length === 0);
+  const [together, setTogether] = useState(settings.together);
+  const [payBy, setPayBy] = useState<PayBy>(settings.payBy);
   const [i, setI] = useState(0);
+  const [myName, setMyName] = useState(settings.myName);
+  const [partnerName, setPartnerName] = useState(settings.partner.name);
   const [equity, setEquity] = useState('');
+  const [partnerEquity, setPartnerEquity] = useState('');
+  const [own, setOwn] = useState(settings.ownershipPct);
+  const [ownTouched, setOwnTouched] = useState(false);
+  const [income, setIncome] = useState(settings.incomeMonthly ? String(settings.incomeMonthly) : '');
+  const [partnerIncome, setPartnerIncome] = useState(settings.partner.incomeMonthly ? String(settings.partner.incomeMonthly) : '');
   const [bank, setBank] = useState('');
   const [rate, setRate] = useState('');
   const [years, setYears] = useState('');
-  const step = steps[i];
-  const last = i === steps.length - 1;
+
+  const steps: Step[] = [
+    'who',
+    ...(together ? (['names', 'equity', 'split'] as Step[]) : (['equity'] as Step[])),
+    ...(together && payBy === 'income' ? (['income'] as Step[]) : []),
+    ...(askOffer ? (['offer'] as Step[]) : []),
+  ];
+  const step = steps[Math.min(i, steps.length - 1)];
+  const last = i >= steps.length - 1;
+  const me = myName.trim() || meLabel();
+  const other = partnerName.trim() || partnerLabel();
 
   const L = {
     estimate: pick(['Mitt anslag', 'My estimate']),
     // "Spørsmål" is neuter: one is "ett", not "én".
-    title:
-      steps.length === 1
-        ? pick(['Ett spørsmål, så regner vi riktig', 'One question, and the numbers add up'])
-        : pick([`${cap(countWord(steps.length))} spørsmål, så regner vi riktig`, `${cap(countWord(steps.length))} questions, and the numbers add up`]),
+    title: pick([`${cap(countWord(steps.length))} spørsmål, så regner vi riktig`, `${cap(countWord(steps.length))} questions, and the numbers add up`]),
     of: pick([`${i + 1} av ${steps.length}`, `${i + 1} of ${steps.length}`]),
     skip: pick(['Hopp over', 'Skip']),
     back: pick(['Tilbake', 'Back']),
@@ -48,10 +77,44 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
     props.onClose();
   };
 
+  const num = (s: string) => {
+    const n = parseInput(s);
+    return n != null && n >= 0 ? n : undefined;
+  };
+
   const saveStep = async () => {
+    if (step === 'who') await saveSettings({ together });
+    if (step === 'names')
+      await saveSettings({
+        myName: myName.trim(),
+        partner: { ...(await getSettings()).partner, name: partnerName.trim() },
+      });
     if (step === 'equity') {
-      const n = parseInput(equity);
-      if (n != null && n >= 0) await saveSettings({ equity: n });
+      const a = num(equity);
+      if (a != null) await saveSettings({ equity: a });
+      const b = num(partnerEquity);
+      if (together && b != null)
+        await saveSettings({
+          partner: { ...(await getSettings()).partner, equity: b },
+        });
+    }
+    if (step === 'split') {
+      // Nobody owns a rental, so the rent follows income when the monthly
+      // cost does, and is otherwise shared equally.
+      await saveSettings({
+        payBy,
+        rentPayBy: payBy === 'income' ? 'income' : 'equal',
+        ...(payBy === 'ownership' ? { ownershipPct: own } : {}),
+      });
+    }
+    if (step === 'income') {
+      const cur = await getSettings();
+      const a = num(income);
+      const b = num(partnerIncome);
+      await saveSettings({
+        ...(a != null ? { incomeMonthly: a } : {}),
+        partner: { ...cur.partner, ...(b != null ? { incomeMonthly: b } : {}) },
+      });
     }
     if (step === 'offer') {
       const r = parseInput(rate);
@@ -61,7 +124,17 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
         const cur = await getOffers();
         await saveOffers({
           ...cur,
-          offers: [...cur.offers, { id, bank: bank.trim() || L.estimate, ratePct: r, years: y && y > 0 && y <= 50 ? y : DEFAULT_YEARS, feeMonthly: 0, setupFee: 0 }],
+          offers: [
+            ...cur.offers,
+            {
+              id,
+              bank: bank.trim() || L.estimate,
+              ratePct: r,
+              years: y && y > 0 && y <= 50 ? y : DEFAULT_YEARS,
+              feeMonthly: 0,
+              setupFee: 0,
+            },
+          ],
           selected: cur.selected ?? id,
         });
       }
@@ -71,10 +144,15 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
   const next = async (e: Event) => {
     e.preventDefault();
     await saveStep();
+    if (step === 'equity' && together && !ownTouched) {
+      // Whoever puts in more usually owns more: start the share there.
+      const a = num(equity) ?? settings.equity;
+      const b = num(partnerEquity) ?? settings.partner.equity;
+      if (a > 0 && b > 0) setOwn(Math.round((a / (a + b)) * 20) * 5);
+    }
     if (last) await finish();
     else setI(i + 1);
   };
-
 
   return (
     <section class="bb-guide" aria-labelledby="bb-guide-q">
@@ -86,18 +164,139 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
         </button>
       </div>
       <form onSubmit={next}>
-        {step === 'equity' && (
-          <Q q={pick(['Hvor mye har du spart opp til boligen?', 'How much have you saved for the home?'])} note={explain('equity')}>
+        {step === 'who' && (
+          <Q
+            key="who"
+            q={pick(['Kjøper eller leier du alene, eller er dere to?', 'Are you buying or renting on your own, or are there two of you?'])}
+            note={pick([
+              'Er dere to, regner vi med det dere har sammen, og viser hva hver av dere betaler.',
+              'If there are two of you, we count what you have together and show what each of you pays.',
+            ])}
+          >
+            <fieldset class="bb-choice bb-guide-choice">
+              <legend class="bb-sr">{pick(['Alene eller sammen', 'On your own or together'])}</legend>
+              <label>
+                <input type="radio" name="bb-guide-who" checked={!together} onChange={() => setTogether(false)} />
+                {pick(['Bare meg', 'Just me'])}
+              </label>
+              <label>
+                <input type="radio" name="bb-guide-who" checked={together} onChange={() => setTogether(true)} />
+                {pick(['Vi er to', 'Two of us'])}
+              </label>
+            </fieldset>
+          </Q>
+        )}
+        {step === 'names' && (
+          <Q
+            key="names"
+            q={pick(['Hva heter dere?', 'What are your names?'])}
+            note={pick(['Så står det hvem som betaler hva, i stedet for «du» og «den andre».', 'Then it says who pays what, instead of “you” and “the other buyer”.'])}
+          >
+            <div class="bb-guide-fields">
+              <Input label={pick(['Ditt navn', 'Your name'])} value={myName} set={setMyName} placeholder={meLabel()} text />
+              <Input label={pick(['Den andre', 'The other buyer'])} value={partnerName} set={setPartnerName} placeholder={partnerLabel()} text />
+            </div>
+          </Q>
+        )}
+        {step === 'equity' && !together && (
+          <Q key="equity" q={pick(['Hvor mye har du spart opp til boligen?', 'How much have you saved for the home?'])} note={explain('equity')}>
             <Input label="kr" value={equity} set={setEquity} placeholder={amount(settings.equity)} />
+          </Q>
+        )}
+        {step === 'equity' && together && (
+          <Q
+            key="equity2"
+            q={pick(['Hvor mye har hver av dere spart opp?', 'How much has each of you saved?'])}
+            note={pick([
+              'Pengene hver av dere legger i kjøpet: sparepenger, BSU og det familien eventuelt gir. Banken vil at dere til sammen har minst 10 % av prisen selv, og omkostningene kommer i tillegg. En gave teller som egenkapital, et lån fra familien teller som gjeld.',
+              'The money each of you puts into the purchase: savings, BSU and anything family gives you. Banks want at least 10 % of the price from the two of you, with purchase costs on top. A gift counts as equity; a loan from family counts as debt.',
+            ])}
+          >
+            <div class="bb-guide-fields">
+              <Input label={`${me}, kr`} value={equity} set={setEquity} placeholder={amount(settings.equity)} />
+              <Input label={`${other}, kr`} value={partnerEquity} set={setPartnerEquity} placeholder={settings.partner.equity ? amount(settings.partner.equity) : '0'} />
+            </div>
+          </Q>
+        )}
+        {step === 'split' && (
+          <Q
+            key="split"
+            q={pick(['Hvordan deler dere det som skal betales hver måned?', 'How do you split what has to be paid each month?'])}
+            note={pick([
+              'Det vanlige er at den som legger inn mer egenkapital, eier mer, og betaler etter det. Skriv ned avtalen deres, for eksempel i en samboeravtale.',
+              'Usually whoever puts in more equity owns more, and pays by that. Write down what you agree, for example in a cohabitation agreement.',
+            ])}
+          >
+            <fieldset class="bb-choice bb-guide-choice">
+              <legend class="bb-sr">{pick(['Slik deles månedskostnaden', 'How the monthly cost is split'])}</legend>
+              {(['ownership', 'income', 'equal'] as const).map((v) => (
+                <label key={v}>
+                  <input type="radio" name="bb-guide-pay" checked={payBy === v} onChange={() => setPayBy(v)} />
+                  {v === 'ownership'
+                    ? pick(['Etter hvor mye hver eier', 'By how much each of you owns'])
+                    : v === 'income'
+                      ? pick(['Etter hva hver får utbetalt', 'By what each of you takes home'])
+                      : pick(['Likt', 'Equally'])}
+                </label>
+              ))}
+            </fieldset>
+            {payBy === 'ownership' && (
+              <div class="bb-split-own bb-guide-own">
+                <label for="bb-guide-own">{pick(['Hvem eier hvor mye', 'Who owns how much'])}</label>
+                <input
+                  id="bb-guide-own"
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={own}
+                  aria-valuetext={`${me} ${own} %, ${other} ${100 - own} %`}
+                  onInput={(e) => {
+                    setOwn(Number((e.target as HTMLInputElement).value));
+                    setOwnTouched(true);
+                  }}
+                />
+                <span class="bb-num">
+                  {me} {own} % · {other} {100 - own} %
+                </span>
+              </div>
+            )}
+          </Q>
+        )}
+        {step === 'income' && (
+          <Q
+            key="income"
+            q={pick(['Hvor mye får hver av dere utbetalt i måneden?', 'How much does each of you take home a month?'])}
+            note={pick([
+              'Etter skatt, slik det står på lønnsslippen. Vi bruker det bare til å dele kostnaden mellom dere.',
+              'After tax, as on your payslip. We only use it to split the cost between you.',
+            ])}
+          >
+            <div class="bb-guide-fields">
+              <Input label={`${me}, kr`} value={income} set={setIncome} placeholder="40 000" />
+              <Input label={`${other}, kr`} value={partnerIncome} set={setPartnerIncome} placeholder="40 000" />
+            </div>
           </Q>
         )}
         {step === 'offer' && (
           <Q
-            q={pick(['Hvilken rente har banken tilbudt deg?', 'What interest rate did the bank offer you?'])}
-            note={pick([
-              'Står i lånetilbudet, som nominell rente. Har du ikke snakket med banken ennå, skriv inn et anslag. Du kan bytte det ut når tilbudet kommer.',
-              'It’s in the loan offer, as the nominal rate. If you haven’t talked to a bank yet, put in a guess. You can swap it for the real offer later.',
-            ])}
+            key="offer"
+            q={
+              together
+                ? pick(['Hvilken rente har banken tilbudt dere?', 'What interest rate did the bank offer you?'])
+                : pick(['Hvilken rente har banken tilbudt deg?', 'What interest rate did the bank offer you?'])
+            }
+            note={
+              together
+                ? pick([
+                    'Står i lånetilbudet, som nominell rente. Har dere ikke snakket med banken ennå, skriv inn et anslag. Dere kan bytte det ut når tilbudet kommer.',
+                    'It’s in the loan offer, as the nominal rate. If you haven’t talked to a bank yet, put in a guess. You can swap it for the real offer later.',
+                  ])
+                : pick([
+                    'Står i lånetilbudet, som nominell rente. Har du ikke snakket med banken ennå, skriv inn et anslag. Du kan bytte det ut når tilbudet kommer.',
+                    'It’s in the loan offer, as the nominal rate. If you haven’t talked to a bank yet, put in a guess. You can swap it for the real offer later.',
+                  ])
+            }
           >
             <div class="bb-guide-fields">
               <Input label={pick(['Bank', 'Bank'])} value={bank} set={setBank} placeholder={L.estimate} wide text />
@@ -127,7 +326,10 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
 function Q(props: { q: string; note: string; children: preact.ComponentChildren }) {
   const ref = useRef<HTMLDivElement>(null);
   // Each question takes the cursor, so the guide can be answered by keyboard.
-  useEffect(() => ref.current?.querySelector('input')?.focus(), []);
+  useEffect(() => {
+    const el = ref.current?.querySelector<HTMLInputElement>('input:checked, input:not([type=radio])');
+    el?.focus();
+  }, []);
   return (
     <div class="bb-guide-step" ref={ref}>
       <h2 id="bb-guide-q" class="bb-serif">
@@ -144,7 +346,7 @@ function Input(props: { label: string; value: string; set: (v: string) => void; 
     <label class={`bb-field${props.wide ? ' bb-field--wide' : ''}`}>
       <span>{props.label}</span>
       {props.text ? (
-        <input class="bb-line-input" value={props.value} placeholder={props.placeholder} onInput={(e) => props.set((e.target as HTMLInputElement).value)} />
+        <input class="bb-line-input" value={props.value} placeholder={props.placeholder} maxLength={40} onInput={(e) => props.set((e.target as HTMLInputElement).value)} />
       ) : (
         <NumberInput class="bb-line-input" value={props.value} placeholder={props.placeholder} decimals={props.decimals} onText={props.set} />
       )}

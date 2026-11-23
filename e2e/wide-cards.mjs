@@ -96,7 +96,12 @@ check('a new user has not been asked', (await settings()).twinPhotos === undefin
 await load();
 
 // ---- Card bar order (Lars): Forhåndsvis, Lagre, Sammenlign, Merkelapper, Notat, Visning, Velg bort
-const labels = await ui.loc('.bb-card-tools', { host: '[data-boligbok="card"]' }).first().evaluate((el) => [...el.querySelectorAll('button')].map((b) => b.getAttribute('aria-label')));
+// The first card host on Finn's page is not always a full card (it can be a
+// folded or empty one), so take the first that has the tool row.
+let labels = [];
+for (let i = 0; i < 6 && !labels.length; i++) {
+  labels = await ui.loc('.bb-card-tools', { host: '[data-boligbok="card"]', hostIndex: i }).evaluate((el) => [...el.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))).catch(() => []);
+}
 const want = ['Forhåndsvis', 'Lagre', 'Sammenlign', 'Merkelapper', 'Notat'];
 check('card bar starts Forhåndsvis, Lagre, Sammenlign, Merkelapper, Notat', want.every((w, i) => (labels[i] || '').startsWith(w)), labels.join(' | '));
 check('rule-out cross stays last', /Velg bort/i.test(labels.at(-1) || ''), labels.at(-1));
@@ -122,7 +127,7 @@ check('two photos side by side to start with', before.length === 2 && before.eve
 await until(() => ask().count(), 5000);
 check('the question shows once the card is in view', (await ask().count()) === 1);
 const txt = await ask().innerText().catch(() => '');
-check('it is clearly Funn\'s (name and mark in its head)', /^Funn/.test(txt.trim()) && (await ui.loc('[data-bb-twin-ask] .bb-twin-mark svg', { host: '[data-boligbok="overlay"]' }).count()) === 1, txt.slice(0, 40));
+check('it is clearly Funn\'s (name and mark in its head)', /^Funn/.test(txt.trim()) && (await ui.loc('[data-bb-twin-ask] .bb-funn-mark svg', { host: '[data-boligbok="overlay"]' }).count()) === 1, txt.slice(0, 40));
 check('it asks one big photo instead of two', txt.includes('Ett stort bilde i stedet for to?'));
 check('the variants are named Original and Funns variant', txt.includes('Original') && txt.includes('Funns variant'));
 check('it says it can be changed in settings', /endre det i innstillingene til Funn\./.test(txt));

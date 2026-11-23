@@ -1383,6 +1383,23 @@ tr:hover .bb-row-acts,
   max-width: 260px;
 }
 
+.bb-guide-choice {
+  gap: 10px;
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 18px;
+}
+
+.bb-guide-choice input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+.bb-guide-own {
+  margin-top: 18px;
+}
+
 .bb-guide-nav {
   display: flex;
   gap: 10px;

@@ -376,6 +376,22 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
     if (key === ' ') return (take(), setPeekId((x) => (x === slot.id ? undefined : slot.id)));
     if (key === 'Enter') return (take(), location.assign(slot.ctx.url));
     if (key === 'l') return (take(), toggleSave(slot, slot.article));
+    // N writes a note on the home, in the card's own note sheet.
+    if (key === 'n') {
+      take();
+      release(e);
+      const anchor = slot.mount.querySelector<HTMLElement>('[data-bb-act="note"]') ?? slot.mount;
+      // Right after next or previous the card may still be scrolling in, and
+      // a sheet whose button is off screen closes at once: wait until it shows.
+      const end = Date.now() + 1200;
+      const show = () => {
+        const r = anchor.getBoundingClientRect();
+        const seen = r.width > 0 && r.top >= finnTopInset() && r.bottom <= window.innerHeight;
+        if (seen || Date.now() > end) setPop({ kind: 'note', slot, anchor });
+        else requestAnimationFrame(show);
+      };
+      return show();
+    }
     if (key === 'c') return (take(), togglePick(slot));
     if (key === 'x') {
       take();
@@ -725,6 +741,7 @@ const CardBar = memo(function CardBar(props: {
           aria-label={t('note')}
           data-bb-tip-title={t('note')}
           data-bb-tip={t('tipNote')}
+          data-bb-act="note"
           onClick={(e) => on.open('note', slot, e.currentTarget)}
         >
           <NotebookPen />
