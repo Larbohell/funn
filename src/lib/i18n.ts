@@ -720,7 +720,6 @@ const STRINGS = {
   skimUndo: ['Angre', 'Undo'],
   skimTag: ['Merkelapp', 'Tag'],
   skimCompare: ['Sammenlign', 'Compare'],
-  skimStop: ['Slutt å bla', 'Stop browsing'],
   skimProgress: ['Du har sett {nw} av {total} på denne siden', "You've looked at {nw} of {total} on this page"],
   skimSpace: ['Mellomrom', 'Space'],
   skimNothingToUndo: ['Ingenting å angre', 'Nothing to undo'],

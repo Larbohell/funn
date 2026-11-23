@@ -211,6 +211,7 @@ for (const [k, e] of kinds) {
 {
   const list = (await ui.loc('.bb-keys-list', { host: OVER }).innerText().catch(() => '')).replace(/\n/g, ' ');
   check('key card shows Enter for opening the listing', /Enter\s*Åpne annonsen/.test(list) && !/\bO\s*Åpne annonsen/.test(list), list);
+  check('key card has no Esc row', !/Esc/.test(list), list);
   await page.locator('body').click({ position: { x: 1420, y: 500 } });
   await press('ArrowDown');
   const url0 = page.url();

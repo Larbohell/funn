@@ -36,7 +36,6 @@ export function SkimKeys(props: { open: boolean; jk: boolean; seen: number; tota
     [<kbd>Enter</kbd>, t('skimOpen')],
     [<kbd>X</kbd>, t('skimRuleOut')],
     [<><kbd>{onMac() ? '⌘' : 'Ctrl'}</kbd><kbd>Z</kbd></>, t('skimUndo')],
-    [<kbd>Esc</kbd>, t('skimStop')],
   ];
   const pct = props.total ? Math.min(100, (props.seen / props.total) * 100) : 0;
   return (
