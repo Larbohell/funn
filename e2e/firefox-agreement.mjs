@@ -136,6 +136,8 @@ try {
   await sleep(200);
   check('the home is chosen', (await $$('.bb-deal-home[aria-checked=true]')).length === 1);
   check('the preview shows the address', (await paper()).includes('Sannergata 3, 0560 Oslo'));
+  const congrats = async () => (await (await $('.bb-deal-congrats')).getText()).replace(/\u00a0/g, ' ');
+  check('congratulates them on the home, by first name', (await congrats()) === 'Gratulerer med Sannergata 3, Åse og Bjørn! Håper dere får det godt der.', await congrats());
 
   // --- Manual entry --------------------------------------------------------
   await (await button('Skriv inn selv')).click();
@@ -145,6 +147,7 @@ try {
   await typeInto(await byLabel('Sted'), 'Lillehammer');
   check('a typed home fills the preview', (await paper()).includes('Hytteveien 4, 2609 Lillehammer'));
   check('no saved home stays chosen', (await $$('.bb-deal-home[aria-checked=true]')).length === 0);
+  check('a typed home is congratulated too', (await congrats()).startsWith('Gratulerer med Hytteveien 4, Åse og Bjørn!'), await congrats());
 
   // --- Paste a live Finn link ----------------------------------------------
   await (await button('Lim inn lenken fra Finn')).click();
@@ -160,6 +163,7 @@ try {
   const picked = got ? await (await $('.bb-deal-picked')).getText() : '';
   check('a live Finn link fills the home', got && (await paper()).includes(picked.split(',')[0]), picked);
   const reg = (await store()).agreement;
+  check('a pasted home is congratulated too', (await congrats()).startsWith(`Gratulerer med ${picked.split(',')[0]}, Åse og Bjørn!`), await congrats());
   check('and its register numbers', !!(reg.company && reg.orgNo) || !!(reg.gnr && /^\d{4}$/.test(reg.kommune ?? '')), JSON.stringify({ g: reg.gnr, b: reg.bnr, n: reg.snr, k: reg.kommune, c: reg.company, s: reg.shareNo, o: reg.orgNo }));
   // Back to the saved co-op, by keyboard.
   await typeInto(await $('.bb-deal-search input'), 'sanner');
@@ -189,16 +193,28 @@ try {
   check('bank from the loan offer', (await (await byLabel('Bank')).getAttribute('value')) === 'Sparebanken Øst');
   await next();
   check('shares step', (await question()).includes('Hvor mye eier'));
+  check('unequal equity, paid back first: asks about inflation', (await $$('input[name=bb-deal-kpi]')).length === 2);
+  await (await byLabel('Ja, justert etter prisstigningen')).click();
+  await sleep(250);
+  check('the preview follows KPI', (await paper()).includes('konsumprisindeksen'));
   await next();
   check('costs step', (await question()).includes('faste utgiftene'));
   await next();
   check('breakup step', (await question()).includes('hvem får overta'));
+  const deadline = (await (await $('.bb-deal-deadline')).getText()).replace(/\u00a0/g, ' ');
+  check('the usual three months is said plainly', deadline.includes('tre måneder') && (await $$('input[name=bb-deal-months]')).length === 0, deadline);
+  await (await button('Vil dere ha en annen frist?')).click();
+  await sleep(200);
+  check('another deadline offers two, three and six months', (await $$('input[name=bb-deal-months]')).length === 3);
+  await (await byLabel('seks måneder')).click();
+  await sleep(200);
+  check('the sentence follows the choice', (await (await $('.bb-deal-deadline')).getText()).includes('seks måneder'));
   await next();
 
   // --- Review and PDFs -----------------------------------------------------
   const full = (await (await $('.bb-paper--full')).getText()).replace(/ /g, ' ');
   check('review shows the whole agreement', full.includes('§ 11') && full.includes('Vedlegg'));
-  check('the answers are in it', ['Åse Ødegård', '01.02.1990', 'Sannergata Borettslag', 'Sparebanken Øst', 'Vi har barn sammen'].every((s) => full.includes(s)));
+  check('the answers are in it', ['Åse Ødegård', '01.02.1990', 'Sannergata Borettslag', 'Sparebanken Øst', 'Vi har barn sammen', 'konsumprisindeksen', 'forsinkelsesrente', 'seks måneder'].every((s) => full.includes(s)));
   await (await button('Last ned PDF')).click();
   check('nb PDF downloads', await waitFor(async () => pdfs().length === 1, 10000), pdfs().join(', '));
   await (await button('English')).click();
@@ -212,6 +228,23 @@ try {
   }
   check('files are named after the home', pdfs().sort().join(',') === 'cohabitation-agreement-sannergata-3.pdf,samboeravtale-sannergata-3.pdf', pdfs().join(', '));
   await (await button('Norsk')).click();
+
+  // --- English UI: the congratulation line ------------------------------------
+  await exec(async () => {
+    const { settings } = await browser.storage.local.get('settings');
+    await browser.storage.local.set({ settings: { ...settings, locale: 'en' } });
+  });
+  await driver.get(D + '#money');
+  await driver.get(D + '#agreement');
+  await driver.navigate().refresh();
+  await sleep(800);
+  await next();
+  const enLine = await congrats();
+  check('English congratulation', enLine === 'Congratulations on Sannergata 3, Åse and Bjørn! We hope you’ll be happy there.', enLine);
+  await exec(async () => {
+    const { settings } = await browser.storage.local.get('settings');
+    await browser.storage.local.set({ settings: { ...settings, locale: 'nb' } });
+  });
 
   // --- Narrow window ---------------------------------------------------------
   await driver.manage().window().setRect({ width: 420, height: 900 });

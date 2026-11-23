@@ -7,6 +7,7 @@
 //   npm run build && node e2e/agreement-live.mjs
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -123,6 +124,35 @@ const answered = [];
 for (let n = 0; n < 8 && !(await dash.locator('.bb-paper--full').count()); n++) {
   answered.push((await question()).slice(0, 40));
   await dash.screenshot({ path: resolve(SHOTS, `step-${n + 3}-light.png`), fullPage: true });
+  const q = await question();
+  if (q.includes('Hvor mye eier')) {
+    // Unequal equity, each gets it back first (the default): the KPI question shows.
+    const kpi = dash.getByLabel('Ja, justert etter prisstigningen');
+    check('equity-first asks about inflation', (await kpi.count()) === 1);
+    await kpi.focus();
+    await dash.keyboard.press('Space');
+    await dash.waitForTimeout(200);
+    check('choosing inflation shows in the preview', (await paper()).includes('konsumprisindeksen'));
+    await dash.getByLabel('Alt deles etter eierandelene').check();
+    await dash.waitForTimeout(200);
+    check('sharing all by ownership drops the inflation question', (await dash.getByLabel('Ja, justert etter prisstigningen').count()) === 0 && !(await paper()).includes('konsumprisindeksen'));
+    await dash.getByLabel(/egenkapitalen sin tilbake først/).check();
+    await dash.waitForTimeout(200);
+    check('and back again, the inflation answer is kept', await dash.getByLabel('Ja, justert etter prisstigningen').isChecked());
+  }
+  if (q.includes('går fra hverandre')) {
+    const deadline = (await dash.locator('.bb-deal-deadline').innerText()).replace(/\u00a0/g, ' ');
+    check('the usual three months is said plainly', deadline.includes('tre måneder') && deadline.includes('rente') && (await dash.getByLabel('seks måneder').count()) === 0, deadline);
+    await dash.getByRole('button', { name: 'Vil dere ha en annen frist?' }).focus();
+    await dash.keyboard.press('Enter');
+    await dash.waitForTimeout(200);
+    const six = dash.getByLabel('seks måneder');
+    check('another deadline opens two, three and six months', (await dash.locator('input[name=bb-deal-months]').count()) === 3 && (await dash.getByLabel('tre måneder').isChecked()));
+    await six.focus();
+    await dash.keyboard.press('Space');
+    await dash.waitForTimeout(200);
+    check('the plain sentence follows the choice', (await dash.locator('.bb-deal-deadline').innerText()).includes('seks måneder'));
+  }
   await dash.locator('.bb-guide-nav button[type=submit]').focus();
   await dash.keyboard.press('Enter');
   await dash.waitForTimeout(300);
@@ -130,6 +160,7 @@ for (let n = 0; n < 8 && !(await dash.locator('.bb-paper--full').count()); n++) 
 check('the questions can all be passed by keyboard', (await dash.locator('.bb-paper--full').count()) === 1, answered.join(' | '));
 const full = (await dash.locator('.bb-paper--full').innerText()).replace(/ /g, ' ');
 check('the review has the pasted home', full.includes(address));
+check('the review has the inflation clause and six months', full.includes('konsumprisindeksen') && full.includes('forsinkelsesrente') && /seks måneder|6 måneder/.test(full));
 check('and the bank with æøå', full.includes('Sparebanken Øst'));
 await dash.screenshot({ path: resolve(SHOTS, 'review-light.png'), fullPage: true });
 
@@ -146,11 +177,28 @@ async function savePdf(lang) {
   return pdf;
 }
 const nb = await savePdf('nb');
+// The PDF's words as a reader sees them (poppler's pdftotext).
+const words = (lang) => {
+  try {
+    return execFileSync('pdftotext', [resolve(SHOTS, `agreement-${lang}.pdf`), '-'], { encoding: 'utf8' }).replace(/\s+/g, ' ');
+  } catch {
+    return undefined;
+  }
+};
+const nbWords = words('nb');
+if (nbWords == null) console.log('skip PDF wording checks (no pdftotext)');
+else {
+  check('nb PDF: equity follows KPI', nbWords.includes('konsumprisindeksen'));
+  check('nb PDF: six months and late-payment interest', nbWords.includes('seks måneder') && nbWords.includes('forsinkelsesrente'));
+  check('nb PDF: æøå, «», § come out as written', ['Åse Ødegård', 'Bjørn Ærø', '«Senere innskudd»', '§ 6'].every((w) => nbWords.includes(w)));
+}
 check('nb PDF carries æøå as WinAnsi', nb.includes('(\xc5se \xd8deg\xe5rd)') || nb.includes('\xc5se \xd8deg\xe5rd'));
 await dash.getByRole('button', { name: 'English' }).click();
 await dash.waitForTimeout(200);
 await dash.screenshot({ path: resolve(SHOTS, 'review-en-light.png'), fullPage: true });
-await savePdf('en');
+const en = await savePdf('en');
+const enWords = words('en');
+if (enWords != null) check('en PDF: KPI and late-payment interest', enWords.includes('consumer price index') && enWords.includes('late-payment interest'));
 await dash.getByRole('button', { name: 'Norsk' }).click();
 
 // --- Dark mode and narrow windows ------------------------------------------
