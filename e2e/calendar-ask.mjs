@@ -32,7 +32,7 @@ await new Promise((r) => setTimeout(r, 1000));
 for (const p of ctx.pages()) if (p.url().startsWith('chrome-extension')) await p.close();
 const page = ctx.pages()[0] ?? (await ctx.newPage());
 const errors = [];
-page.on('pageerror', (e) => errors.push(e.message));
+page.on('pageerror', (e) => errors.push(`${e.message} @ ${(e.stack || '').split('\n').slice(1, 3).join(' ').trim().slice(0, 160)}`));
 const ui = await closedUI(page);
 let failed = 0;
 const check = (name, ok, detail = '') => {
@@ -168,8 +168,9 @@ if (await bbtn.count()) {
 } else console.log('FAIL the book has no calendar button (the home should be saved by now)'), failed++;
 await book.close();
 
-// Finn's own listing page throws pageStateTracker errors now and then, extension or not.
-const ours = errors.filter((e) => !/pageStateTracker/.test(e));
+// Finn's own scripts throw now and then (pageStateTracker, tracking 'update'/'track'),
+// extension or not; only errors raised in our code count.
+const ours = errors.filter((e) => /chrome-extension:/.test(e));
 check('no page errors from us', ours.length === 0, ours.join(' | ').slice(0, 300));
 await ctx.close();
 console.log(failed ? `\n${failed} failed` : '\nall passed');
