@@ -23,6 +23,8 @@ const ctx = await chromium.launchPersistentContext('', {
 const sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent('serviceworker'));
 await new Promise((r) => setTimeout(r, 1000));
 for (const p of ctx.pages()) if (p.url().startsWith('chrome-extension')) await p.close();
+// Keep the one-time two-photo question off the cards these checks hover.
+await sw.evaluate(() => chrome.storage.local.set({ settings: { twinPhotos: 'two' } }));
 const page = ctx.pages()[0] ?? (await ctx.newPage());
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
