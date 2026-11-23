@@ -151,9 +151,12 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
   };
 
   // On a first visit neither tile looks chosen; once answered, the answer shows.
-  const known = settings.guideDone || settings.together;
+  // Picked in this round (seen again after Tilbake), or answered before.
+  const [picked, setPicked] = useState(false);
+  const known = picked || settings.guideDone || settings.together;
   // A tile is the answer: one click saves it and moves on.
   const choose = async (v: boolean) => {
+    setPicked(true);
     setTogether(v);
     await saveSettings({ together: v });
     setI(1);
