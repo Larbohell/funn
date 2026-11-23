@@ -99,7 +99,6 @@ export function SettingsView({ book, settings }: { book: Map<string, TrackedList
             </label>
           ))}
         </fieldset>
-        {settings.calendarLink !== 'ics' && <p class="bb-small bb-muted">{t('calHint')}</p>}
       </div>
 
       <div class="bb-set-group">

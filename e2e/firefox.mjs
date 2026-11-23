@@ -156,6 +156,8 @@ try {
   check('facts parsed (price)', saved?.facts?.askingPrice > 0, JSON.stringify({ price: saved?.facts?.askingPrice, addr: saved?.facts?.address }));
 
   // Buy search: card bars, tag via popover, strike.
+  // The one-time two-photo and calendar questions are tested elsewhere; answer them here.
+  await inBook(() => browser.storage.local.get('settings').then((r) => browser.storage.local.set({ settings: { ...(r.settings ?? {}), twinPhotos: 'two', calendarAsked: true } })));
   await go('https://www.finn.no/realestate/homes/search.html?location=0.20061', 5000);
   await sleep(1500);
   const bars = await driver.findElements(By.css('[data-boligbok="card"]'));

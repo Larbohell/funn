@@ -42,7 +42,7 @@ const STRINGS = {
   tagStrong: ['Sterk kandidat', 'Strong candidate'],
   tagMaybe: ['Kanskje', 'Maybe'],
   newTag: ['Ny merkelapp', 'New tag'],
-  newTagPlaceholder: ['F.eks. «Nær skolen»', 'E.g. “Near the school”'],
+  newTagPlaceholder: ['F.eks. «Stor balkong»', 'E.g. “Big balcony”'],
   tagColor: ['Farge', 'Colour'],
   deleteTag: ['Slett merkelapp', 'Delete tag'],
   deleteTagConfirm: ['Slette «{tag}»? Den fjernes fra {nw} boliger.', 'Delete “{tag}”? It will be removed from {nw} homes.'],
@@ -271,7 +271,6 @@ const STRINGS = {
   calGoogle: ['Åpne Google Kalender', 'Open Google Calendar'],
   calOutlook: ['Åpne Outlook.com (privat konto)', 'Open Outlook.com (personal account)'],
   calOffice: ['Åpne Outlook for jobb eller skole (Microsoft 365)', 'Open Outlook for work or school (Microsoft 365)'],
-  calHint: ['Du lagrer visningen selv i kalenderen. Vi sender ingenting dit.', 'You save the viewing in your calendar yourself. We send nothing there.'],
   map: ['Kart', 'Map'],
   openOnFinn: ['Åpne annonsen', 'Open listing'],
 
@@ -402,8 +401,8 @@ const STRINGS = {
   feedback: ['Tilbakemeldinger?', 'Feedback?'],
   about: ['Om {app}', 'About {app}'],
   aboutBody: [
-    '{app} er ikke tilknyttet FINN.no. Utvidelsen leser boligannonsene du ser på, og lagrer notatene dine lokalt. Ingenting sendes til noen server, med mindre du slår på reisetid, som spør Entur.',
-    '{app} is not affiliated with FINN.no. The extension reads the listings you look at and keeps your notes locally. Nothing is sent to any server unless you turn on travel time, which asks Entur.',
+    '{app} er ikke tilknyttet FINN.no. Utvidelsen leser boligannonsene du ser på, og lagrer notatene dine lokalt. Ingenting sendes til noen server, med mindre du slår på reisetid, da spør vi Entur.',
+    '{app} is not affiliated with FINN.no. The extension reads the listings you look at and keeps your notes locally. Nothing is sent to any server unless you turn on travel time; then we ask Entur.',
   ],
 
   // Added with the v1 UI
