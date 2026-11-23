@@ -15,6 +15,7 @@ import { BRAND } from '../brand';
 import { t } from '../lib/i18n';
 import { safeImageUrl } from '../lib/sanitize';
 import { saveSettings } from '../lib/store';
+import { openDashboard } from '../ui/actions';
 import { PHOTO_BOX } from '../lib/wide';
 import { srcsetFor } from './CardPhotos';
 import type { CardSlot } from './Cards';
@@ -157,7 +158,21 @@ function Ask({ slot }: { slot: CardSlot }) {
           <span class="bb-twin-what">{t('twinOursWhat')}</span>
         </button>
       </div>
-      <p class="bb-twin-foot">{t('twinFoot', { app: BRAND.name })}</p>
+      <p class="bb-twin-foot">
+        {t('twinFoot')}
+        <a
+          class="bb-link"
+          href="#settings"
+          data-bb-twin="settings"
+          onClick={(e) => {
+            e.preventDefault();
+            openDashboard('settings');
+          }}
+        >
+          {t('twinFootLink')}
+        </a>
+        .
+      </p>
     </div>
   );
 }
