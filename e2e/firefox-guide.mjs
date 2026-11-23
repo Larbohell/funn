@@ -36,7 +36,10 @@ const settings = async () => (await exec(() => browser.storage.local.get('settin
 async function fresh(seed) {
   await driver.get(D);
   await sleep(600);
-  await exec((s) => browser.storage.local.clear().then(() => s && browser.storage.local.set(s)), seed ?? null);
+  // Buying is already known here (from a saved home or the empty overview);
+  // the buy-or-rent first question is covered by e2e/aim.mjs.
+  seed = { ...seed, settings: { aim: 'buy', ...(seed?.settings ?? {}) } };
+  await exec((s) => browser.storage.local.clear().then(() => s && browser.storage.local.set(s)), seed);
   await driver.get(D + '#money');
   await driver.navigate().refresh();
   await sleep(1200);

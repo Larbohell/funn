@@ -155,9 +155,10 @@ export function Buyers({ settings }: { settings: Settings }) {
           </p>
           {!rent && (
             <p class="bb-deal-entry">
+              <FileSignature aria-hidden="true" />
+              {pick(['Har dere kjøpt sammen? Da er det lurt med en samboeravtale. ', 'Bought together? Then a cohabitation agreement is a good idea. '])}
               <a class="bb-link" href="#agreement">
-                <FileSignature aria-hidden="true" />
-                {pick(['Lag en samboeravtale for boligen dere kjøpte', 'Make a cohabitation agreement for the home you bought'])}
+                {pick(['Lag den enkelt her.', 'Make one easily here.'])}
               </a>
             </p>
           )}

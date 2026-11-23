@@ -206,6 +206,9 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
     else setI(i + 1);
   };
 
+  // Said once, on the first question.
+  const calm = pick(['Alt dette kan du endre senere, så ingen stress.', 'You can change all of this later, no stress.']);
+
   return (
     <section class="bb-guide" aria-labelledby="bb-guide-q">
       <div class="bb-guide-top">
@@ -217,13 +220,14 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
       </div>
       <form onSubmit={next}>
         {step === 'aim' && (
-          <Q key="aim" q={pick(['Skal du kjøpe eller leie?', 'Are you buying or renting?'])}>
+          <Q key="aim" q={pick(['Skal du kjøpe eller leie?', 'Are you buying or renting?'])} note={i === 0 ? calm : undefined}>
             <AimTiles value={aimPicked} onPick={chooseAim} />
           </Q>
         )}
         {step === 'who' && (
           <Q
             key="who"
+            note={i === 0 ? calm : undefined}
             q={rent ? pick(['Leier du alene, eller er dere to?', 'Are you renting on your own, or are there two of you?']) : pick(['Kjøper du alene, eller er dere to?', 'Are you buying on your own, or are there two of you?'])}
           >
             <div class="bb-guide-tiles" role="group" aria-label={pick(['Alene eller sammen', 'On your own or together'])}>
@@ -293,10 +297,10 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
         {step === 'split' && !rent && (
           <Q
             key="split"
-            q={pick(['Hvordan deler dere det som skal betales hver måned?', 'How do you split what has to be paid each month?'])}
+            q={pick(['Hvordan deler dere boligkostnadene hver måned?', 'How do you split the monthly cost of the home?'])}
             note={pick([
-              'Det vanlige er at den som legger inn mer egenkapital, eier mer, og betaler etter det. Skriv ned avtalen deres, for eksempel i en samboeravtale.',
-              'Usually whoever puts in more equity owns more, and pays by that. Write down what you agree, for example in a cohabitation agreement.',
+              'Det er lånet, felleskostnadene og de kommunale avgiftene. Strøm, internett og forsikring er ikke med. Det vanlige er at den som legger inn mer egenkapital, eier mer, og betaler etter det.',
+              'That’s the loan, the shared costs and the municipal fees. Power, internet and insurance aren’t included. Usually whoever puts in more equity owns more, and pays by that.',
             ])}
           >
             <fieldset class="bb-choice bb-guide-choice">

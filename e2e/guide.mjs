@@ -37,10 +37,13 @@ const store = () => dash.evaluate(() => chrome.storage.local.get(null));
 const settings = async () => (await store()).settings ?? {};
 async function fresh(seed) {
   await dash.goto(D);
+  // Buying is already known here (from a saved home or the empty overview);
+  // the buy-or-rent first question is covered by e2e/aim.mjs.
+  seed = { ...seed, settings: { aim: 'buy', ...(seed?.settings ?? {}) } };
   await dash.evaluate(async (s) => {
     await chrome.storage.local.clear();
-    await chrome.storage.local.set(s);
-  }, { ...seed, settings: { aim: 'buy', ...seed?.settings } }); // buy or rent is asked first and tested in aim.mjs
+    if (s) await chrome.storage.local.set(s);
+  }, seed);
   await dash.goto(`${D}#money`);
   await dash.reload();
   await dash.waitForTimeout(900);
@@ -58,7 +61,7 @@ check('new user: nothing else on the page while it is open', await restHidden())
 check('first question is alone or together', (await question()).includes('alene, eller er dere to'), await question());
 check('alone path counts three questions', (await count()) === '1 av 3' && (await dash.locator('.bb-guide-title').innerText()).startsWith('Tre spørsmål'), await count());
 check('first visit: neither tile looks chosen', (await dash.locator('.bb-guide-tile[aria-pressed=true]').count()) === 0);
-check('one click answers it: no Neste, no line above or below, no note', (await dash.locator('.bb-guide-nav').count()) === 0 && (await dash.locator('.bb-guide-step .bb-explain').count()) === 0 && (await dash.locator('.bb-guide').evaluate((e) => getComputedStyle(e).borderTopStyle + getComputedStyle(e).borderBottomStyle)) === 'nonenone');
+check('one click answers it: no Neste, no line above or below, only the calm note', (await dash.locator('.bb-guide-nav').count()) === 0 && (await dash.locator('.bb-guide-step .bb-explain').innerText()) === 'Alt dette kan du endre senere, så ingen stress.' && (await dash.locator('.bb-guide').evaluate((e) => getComputedStyle(e).borderTopStyle + getComputedStyle(e).borderBottomStyle)) === 'nonenone');
 check('tiles carry an icon each', (await dash.locator('.bb-guide-tile svg').count()) === 2);
 await dash.getByRole('button', { name: 'Vi er to' }).click();
 await dash.waitForTimeout(300);
@@ -78,7 +81,7 @@ check('amounts group while typing', (await dash.getByLabel('Kari, kr').inputValu
 await next();
 const s1 = await settings();
 check('both equities stored', s1.equity === 600000 && s1.partner?.equity === 200000, `${s1.equity} / ${s1.partner?.equity}`);
-check('split question', (await question()).includes('deler dere'), await question());
+check('split question names what is split', (await question()).includes('boligkostnadene') && (await dash.locator('.bb-guide-step .bb-explain').innerText()).includes('Strøm, internett og forsikring er ikke med'), await question());
 const slider = dash.locator('#bb-guide-own');
 check('ownership starts where the equity is (75 / 25)', (await slider.inputValue()) === '75' && (await dash.locator('.bb-guide-own .bb-num').innerText()).includes('Kari 75 % · Ola 25 %'));
 await dash.getByLabel('Etter hva hver får utbetalt').click();

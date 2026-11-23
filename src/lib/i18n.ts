@@ -62,7 +62,7 @@ const STRINGS = {
 
   // Rejection
   notInterested: ['Velg bort', 'Rule out'],
-  strikeHint: ['Vi gjør den liten i søkeresultatene dine. Du kan alltid ta den tilbake.', 'We make it small in your search results. You can always bring it back.'],
+  strikeHint: ['Vi komprimerer den i søkeresultatene dine. Du kan alltid velge den tilbake.', 'We shrink it in your search results. You can always bring it back.'],
   struck: ['Du har valgt bort denne', 'You ruled this out'],
   struckOn: ['Du valgte bort denne {date}', 'You ruled this out on {date}'],
   why: ['Hvorfor? (valgfritt)', 'Why? (optional)'],
@@ -309,7 +309,7 @@ const STRINGS = {
   goToFinnRent: ['Boliger til leie', 'Homes for rent'],
   search: ['Søk i adresse, notat …', 'Search address, notes…'],
   filterAllTags: ['Alle', 'All'],
-  untagged: ['Ikke vurdert ennå', 'Not judged yet'],
+  untagged: ['Uten merkelapp', 'No tag'],
   untaggedPlain: ['Uten merkelapp', 'Untagged'],
   moreTags: ['Flere merkelapper', 'More tags'],
   gone: ['Solgt eller fjernet', 'Sold or removed'],
@@ -660,7 +660,7 @@ const STRINGS = {
   colorPink: ['Rosa', 'Pink'],
   colorOrange: ['Oransje', 'Orange'],
   colorGrey: ['Grå', 'Grey'],
-  tipRuleOutSelected: ['Vi gjør dem små i søkeresultatene dine. Du kan alltid ta dem tilbake.', 'We make them small in your search results. You can always bring them back.'],
+  tipRuleOutSelected: ['Vi komprimerer dem i søkeresultatene dine. Du kan alltid velge dem tilbake.', 'We shrink them in your search results. You can always bring them back.'],
   tipRestoreSelected: ['Boligene du har valgt ut kommer tilbake i søkene dine.', 'The homes you picked come back in your searches.'],
   tipRemoveSelected: ['Alt du har lagret om boligene du har valgt ut, slettes. Du kan angre rett etterpå.', 'Everything you saved about the homes you picked is deleted. You can undo right after.'],
   tipBest: ['Best av boligene du sammenligner', 'The best of the homes you compare'],

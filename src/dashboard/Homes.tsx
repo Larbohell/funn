@@ -1,6 +1,6 @@
 import { listingUrl } from '../lib/finn/url';
 import { finnImage, safeLinkUrl } from '../lib/sanitize';
-import { ArrowDown, ArrowUp, CalendarDays, ExternalLink, FileText, House, KeyRound, List, MapIcon, Plus, Search, Trash2, Undo2, X } from 'lucide-preact';
+import { ArrowDown, ArrowUp, CalendarDays, FileText, House, KeyRound, List, MapIcon, Plus, Search, Trash2, Undo2, X } from 'lucide-preact';
 import { Component } from 'preact';
 import { useCallback, useMemo, useRef, useState, useEffect, useLayoutEffect } from 'preact/hooks';
 import { monthlyCost, pricePerSqm, type MonthlyCost } from '../lib/cost';
@@ -656,9 +656,6 @@ function HomeRowImpl(props: RowProps) {
       </td>}
       <td class="bb-act-col">
         <div class="bb-row-acts">
-          <a class="bb-icon-btn" href={listingUrl(l.id, l.url)} target="_blank" rel="noopener" data-bb-tip={t('openOnFinn')} aria-label={t('openOnFinn')}>
-            <ExternalLink />
-          </a>
           {safeLinkUrl(f.prospectusUrl) && (
             <a
               class="bb-icon-btn"
