@@ -138,6 +138,8 @@ export default defineBackground(() => {
   browser.runtime.onInstalled.addListener((details) => {
     ensureAlarm();
     if (details.reason === 'install') openDashboard('welcome');
+    // Per-home photo layout from a build that never reached the stores; now one setting.
+    if (details.reason === 'update') browser.storage.local.remove('wideCards').catch(() => {});
   });
   browser.runtime.onStartup.addListener(() => ensureAlarm());
   browser.alarms.onAlarm.addListener((a) => {

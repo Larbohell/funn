@@ -1139,3 +1139,151 @@
   font: 600 11px/1 var(--sans);
   text-align: center;
 }
+
+/* ---------- One big photo or two? (TwinAsk), asked once ---------- */
+
+.bb-twin {
+  position: fixed;
+  z-index: 2147483500;
+  box-sizing: border-box;
+  padding: 14px 18px 16px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  animation: bb-pop 0.16s var(--ease);
+}
+/* A notch pointing at the card's photos. */
+.bb-twin::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -7px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  background: var(--paper);
+  border-left: 1px solid var(--rule);
+  border-top: 1px solid var(--rule);
+  transform: rotate(45deg);
+}
+.bb-twin--above::before {
+  top: auto;
+  bottom: -7px;
+  transform: rotate(225deg);
+}
+.bb-twin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -4px -8px 6px 0;
+}
+.bb-twin-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--accent);
+}
+.bb-dark .bb-twin-brand {
+  color: var(--ink);
+}
+.bb-twin-mark,
+.bb-twin-mark svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+.bb-twin-title {
+  margin: 0 0 4px;
+  font-family: var(--serif);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.bb-twin-text {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.bb-twin-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+.bb-twin-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* A small picture of the card: its photos over two grey text lines. */
+.bb-twin-card {
+  display: block;
+  margin-bottom: 8px;
+  padding-bottom: 10px;
+  background: var(--paper-2);
+  border-radius: 4px;
+  overflow: hidden;
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+  transition: outline-color 0.14s ease;
+}
+.bb-twin-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+}
+.bb-twin-pair img,
+.bb-twin-big {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+.bb-twin-lines {
+  display: block;
+  height: 26px;
+  margin: 10px 10px 0;
+  background:
+    linear-gradient(var(--rule-strong), var(--rule-strong)) 0 0 / 80% 7px no-repeat,
+    linear-gradient(var(--rule), var(--rule)) 0 14px / 55% 6px no-repeat;
+}
+.bb-twin-choice:hover .bb-twin-card {
+  outline-color: var(--rule-strong);
+}
+.bb-twin-choice:focus-visible {
+  outline: none;
+}
+.bb-twin-choice:focus-visible .bb-twin-card {
+  outline-color: var(--ink);
+}
+.bb-twin-name {
+  font-weight: 600;
+  font-size: 14px;
+}
+.bb-twin-choice:hover .bb-twin-name {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.bb-twin-what {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--ink-3);
+}
+.bb-twin-foot {
+  margin: 14px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}

@@ -18,6 +18,7 @@ export const DEFAULT_SETTINGS: Settings = {
   panelOpen: true,
   ledgerOpen: false,
   photoViewer: true,
+  twinPhotos: 'ask',
   calendarLink: 'ics',
   tags: DEFAULT_TAGS,
   guideDone: false,

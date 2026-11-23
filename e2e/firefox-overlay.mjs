@@ -43,7 +43,7 @@ try {
   await driver.switchTo().newWindow('tab'); book = await driver.getWindowHandle();
   await driver.get(D); await sleep(800);
   await exec(() => browser.storage.local.set({
-    settings: { equity: 1200000, budgetMonthly: 40000, guideDone: true },
+    settings: { equity: 1200000, budgetMonthly: 40000, guideDone: true, twinPhotos: 'two' },
     offers: { amount: 0, offers: [{ bank: 'DNB', feeMonthly: 50, id: 'x1', ratePct: 5.2, setupFee: 0, years: 25 }], selected: 'x1' },
   }));
   await driver.switchTo().window(main);

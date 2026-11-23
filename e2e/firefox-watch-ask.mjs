@@ -44,7 +44,7 @@ try {
   await driver.get(D); await sleep(800);
   let s = await settings();
   check('fresh install: background checks off and not asked', s.autoCheck !== true && s.autoCheckAsked !== true, JSON.stringify(s));
-  await setSettings({ guideDone: true });
+  await setSettings({ guideDone: true, twinPhotos: 'two' });
   await driver.switchTo().window(main);
   await driver.get('https://www.finn.no/realestate/homes/search.html?location=0.20061'); await sleep(4500); await dismiss(); await sleep(2500);
 

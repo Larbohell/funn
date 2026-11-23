@@ -23,7 +23,7 @@ try {
   await driver.installAddon(ext, true); await sleep(2500);
   const hs = await driver.getAllWindowHandles(); for (const h of hs.slice(1)) { await driver.switchTo().window(h); await driver.close(); } await driver.switchTo().window(hs[0]);
   await driver.get(D); await sleep(800);
-  await exec(() => browser.storage.local.set({ settings: { guideDone: true } }));
+  await exec(() => browser.storage.local.set({ settings: { guideDone: true, twinPhotos: 'two' } }));
   await driver.get(D + '#money'); await sleep(1200);
   await driver.findElement(By.css('.bb-set-list button.bb-editable[data-bb-label="Egenkapital"]')).click(); await sleep(300);
   await press(Key.chord(Key.CONTROL, 'a'), Key.BACK_SPACE);

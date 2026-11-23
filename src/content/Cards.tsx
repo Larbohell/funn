@@ -32,6 +32,7 @@ import { SkimKeys } from './SkimKeys';
 import { CardRelisted, useRelistedFor } from './Relisted';
 import { CardPhotos, notePointer, photoClick, stepCardPhoto } from './CardPhotos';
 import { CardViewer } from './CardViewer';
+import { TwinAsk } from './TwinAsk';
 
 /**
  * The cards whose photo arrows are set up: each card the first time the
@@ -451,7 +452,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
         ),
       )}
       {photos.map(([slot, mount]) =>
-        createPortal(<CardPhotos key={slot.id} slot={slot} picks={book.get(slot.id)?.photos} keys={focusId === slot.id} onOpen={props.settings.photoViewer ? openViewer : undefined} />, mount),
+        createPortal(<CardPhotos key={slot.id} slot={slot} picks={book.get(slot.id)?.photos} keys={focusId === slot.id} wide={props.settings.twinPhotos === 'one'} onOpen={props.settings.photoViewer ? openViewer : undefined} />, mount),
       )}
       {createPortal(
         <>
@@ -516,6 +517,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
               act.openDashboard(`compare=${ids.join(',')}`);
             }}
           />
+          {props.settings.twinPhotos === 'ask' && <TwinAsk slots={props.slots.filter((s) => !book.get(s.id)?.rejected)} paused={!!peekSlot || !!pop} />}
           {askWatch && !asked && !peekSlot && <WatchAsk variant="toast" onAnswered={(message) => setToast({ message })} />}
           <Toast toast={toast} onDone={() => setToast(undefined)} />
         </>,

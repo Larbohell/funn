@@ -43,7 +43,7 @@ const dash = await ctx.newPage();
 watch(dash);
 const store = () => dash.evaluate(() => chrome.storage.local.get(null));
 await dash.goto(D);
-await dash.evaluate(() => chrome.storage.local.get('settings').then(({ settings }) => chrome.storage.local.set({ settings: { ...(settings ?? {}), guideDone: true } })));
+await dash.evaluate(() => chrome.storage.local.get('settings').then(({ settings }) => chrome.storage.local.set({ settings: { ...(settings ?? {}), guideDone: true, twinPhotos: 'two' } })));
 await dash.goto(`${D}#money`);
 await dash.waitForTimeout(800);
 

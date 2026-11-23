@@ -1,10 +1,12 @@
-// Cards Finn draws with two photos side by side can be shown as a regular
-// card. Production build, real mouse. Checks: the toggle shows over either
-// photo; one click makes the card one photo as wide as a regular card's,
-// sharp, remembered for that home; photo arrows and the counter still work;
-// after a reload the card is regular from the very first frame, with no
-// error from Finn's page; back to two photos restores Finn's own; nothing
-// scrolls sideways and the cards above don't move. Also the card bar order.
+// Cards Finn draws with two small photos side by side: on the first one the
+// user meets, Funn asks once whether to show one big photo instead, showing
+// both with that home's own photos. Production build, real mouse.
+// Checks: the question shows (Funn-branded, both variants from the card's
+// photos, under the card, nothing of Finn's moved); picking Funn's variant
+// widens every two-photo card at once, sharp, arrows still step; it is never
+// asked again; after a reload the cards are wide from the very first frame
+// with no error from Finn's page; the setting in Settings turns it back;
+// closing the question keeps Finn's way and also ends it. Also the card bar order.
 //
 //   npm run build && node e2e/wide-cards.mjs
 import { createRequire } from 'node:module';
@@ -22,10 +24,12 @@ const ctx = await chromium.launchPersistentContext('', {
   args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, '--lang=nb-NO'],
   ignoreDefaultArgs: ['--hide-scrollbars'],
   viewport: { width: 1440, height: 900 },
+  deviceScaleFactor: 2,
   locale: 'nb-NO',
   timezoneId: 'Europe/Oslo',
 });
 const sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent('serviceworker'));
+const extId = sw.url().split('/')[2];
 await new Promise((r) => setTimeout(r, 1000));
 for (const p of ctx.pages()) if (p.url().startsWith('chrome-extension')) await p.close();
 const page = ctx.pages()[0] ?? (await ctx.newPage());
@@ -46,10 +50,10 @@ async function until(fn, ms = 6000) {
     await page.waitForTimeout(100);
   }
 }
-const store = () => sw.evaluate(() => chrome.storage.local.get(null));
+const settings = async () => (await sw.evaluate(() => chrome.storage.local.get('settings'))).settings ?? {};
+const setSettings = (patch) => sw.evaluate(async (p) => { const s = (await chrome.storage.local.get('settings')).settings ?? {}; await chrome.storage.local.set({ settings: { ...s, ...p } }); }, patch);
 
-// Records, from the first frame on, whether the watched home's card is laid
-// out as a regular card (its second photo box not drawn).
+// From the first frame on: is the watched home's card drawn with two photos?
 await page.addInitScript(() => {
   const want = sessionStorage.getItem('bb-watch');
   if (!want) return;
@@ -77,137 +81,157 @@ const CARD = 'article:has(> [data-boligbok="card"])';
 const art = (id) => page.locator(`${CARD}:has(> a.sf-search-ad-link[href$="finnkode=${id}"])`).first();
 const photoHost = (id) => `[data-boligbok="photo"][data-id="${id}"]`;
 const boxes = (id) =>
-  art(id).evaluate((a) => [...a.querySelectorAll(':scope > div:has(> img)')].map((b) => { const r = b.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), x: Math.round(r.left), y: Math.round(r.top), shown: b.getClientRects().length > 0 }; }));
+  art(id).evaluate((a) => [...a.querySelectorAll(':scope > div:has(> img)')].map((b) => { const r = b.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), x: Math.round(r.left), y: Math.round(r.top), b: Math.round(r.bottom), shown: b.getClientRects().length > 0, src: (b.querySelector('img').currentSrc || b.querySelector('img').src).split('?')[0] }; }));
 const sideways = () => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+const twins = () => page.evaluate(() => [...document.querySelectorAll('article:has(> [data-boligbok="card"])')].filter((a) => a.querySelectorAll(':scope > div:has(> img)').length > 1).map((a) => (a.querySelector(':scope > a.sf-search-ad-link')?.getAttribute('href') || '').match(/finnkode=(\d+)/)?.[1]));
+const shownPhotos = (id) => boxes(id).then((b) => b.filter((x) => x.shown).length);
+const ask = () => ui.loc('[data-bb-twin-ask]', { host: '[data-boligbok="overlay"]' });
+const centre = async (id) => {
+  await art(id).evaluate((a) => a.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(700);
+};
 
 await sw.evaluate(() => chrome.storage.local.set({ settings: { guideDone: true, autoCheckAsked: true, locale: 'nb' } }));
+check('a new user has not been asked', (await settings()).twinPhotos === undefined || (await settings()).twinPhotos === 'ask');
 await load();
 
 // ---- Card bar order (Lars): Forhåndsvis, Lagre, Sammenlign, Merkelapper, Notat, Visning, Velg bort
 const labels = await ui.loc('.bb-card-tools', { host: '[data-boligbok="card"]' }).first().evaluate((el) => [...el.querySelectorAll('button')].map((b) => b.getAttribute('aria-label')));
 const want = ['Forhåndsvis', 'Lagre', 'Sammenlign', 'Merkelapper', 'Notat'];
 check('card bar starts Forhåndsvis, Lagre, Sammenlign, Merkelapper, Notat', want.every((w, i) => (labels[i] || '').startsWith(w)), labels.join(' | '));
-check('rule-out cross stays last', /Ikke interessert|Velg bort/i.test(labels.at(-1) || ''), labels.at(-1));
+check('rule-out cross stays last', /Velg bort/i.test(labels.at(-1) || ''), labels.at(-1));
 
-// ---- Find a two-photo card
-const twinId = await page.evaluate(() => {
-  for (const a of document.querySelectorAll('article:has(> [data-boligbok="card"])')) {
-    if (a.querySelectorAll(':scope > div:has(> img)').length > 1) return (a.querySelector(':scope > a.sf-search-ad-link')?.getAttribute('href') || '').match(/finnkode=(\d+)/)?.[1];
-  }
-});
+// ---- The question on the first two-photo card
+const ids = await twins();
+if (!ids.length) {
+  console.log('FAIL no two-photo card on this search');
+  process.exit(1);
+}
+const id = ids[0];
 const singleW = await page.evaluate(() => {
   for (const a of document.querySelectorAll('article:has(> [data-boligbok="card"])')) {
     const b = a.querySelectorAll(':scope > div:has(> img)');
     if (b.length === 1 && !a.querySelector('.sf-ad-carousel-desktop-wrapper')) return Math.round(b[0].getBoundingClientRect().width);
   }
 });
-if (!twinId) {
-  console.log('FAIL no two-photo card on this search');
-  process.exit(1);
-}
-console.log(`two-photo card ${twinId}, regular photo width ${singleW}`);
-const before = await boxes(twinId);
-check('two photos side by side to start with', before.length === 2 && before.every((b) => b.shown), JSON.stringify(before));
-
-// The cards above the twin card, to prove they don't move.
-const aboveY = () => art(twinId).evaluate((a) => { const prev = a.parentElement?.previousElementSibling ?? a.previousElementSibling; return prev ? Math.round(prev.getBoundingClientRect().top + scrollY) : null; });
-
-// ---- Hover the second photo: the toggle shows
-await art(twinId).scrollIntoViewIfNeeded();
-await page.waitForTimeout(500);
-const b2 = (await boxes(twinId))[1];
-await page.mouse.move(b2.x + b2.w / 2, b2.y + b2.h / 2);
-await page.waitForTimeout(600);
-const toggle = ui.loc('[data-bb-wide-btn]', { host: photoHost(twinId) });
-await until(() => toggle.count(), 4000);
-const vis = await toggle.evaluate((b) => getComputedStyle(b).opacity).catch(() => '0');
-check('toggle shows over the second photo too', vis === '1', `opacity ${vis}`);
-check('toggle says "Vis som vanlig kort"', (await toggle.getAttribute('aria-label').catch(() => '')) === 'Vis som vanlig kort');
-const tb = await toggle.boundingBox();
-check('toggle sits top left in the first photo', tb && tb.x - before[0].x < 30 && tb.y - before[0].y < 30, JSON.stringify(tb));
-await art(twinId).screenshot({ path: `${out}/twin-hover.png` });
-
-// ---- Widen
-const y0 = await aboveY();
-const docY0 = await art(twinId).evaluate((a) => Math.round(a.getBoundingClientRect().top + scrollY));
-await toggle.click();
-await page.waitForTimeout(800);
-const after = await boxes(twinId);
-check('one photo after the click', after.filter((b) => b.shown).length === 1, JSON.stringify(after));
-check('the photo is as wide as a regular card\'s', Math.abs(after[0].w - singleW) <= 2, `${after[0].w} vs ${singleW}`);
-check('and 16:9 like theirs', Math.abs(after[0].h - Math.round(singleW * 9 / 16)) <= 3, `${after[0].h}`);
-check('remembered for that home', (await store()).wideCards?.includes(twinId), JSON.stringify((await store()).wideCards));
+console.log(`${ids.length} two-photo cards, first ${id}; regular photo width ${singleW}`);
+check('no per-card widen icon any more', (await ui.loc('[data-bb-wide-btn]').count()) === 0);
+await centre(id);
+const before = await boxes(id);
+check('two photos side by side to start with', before.length === 2 && before.every((b) => b.shown), JSON.stringify(before.map(({ src, ...b }) => b)));
+await until(() => ask().count(), 5000);
+check('the question shows once the card is in view', (await ask().count()) === 1);
+const txt = await ask().innerText().catch(() => '');
+check('it is clearly Funn\'s (name and mark in its head)', /^Funn/.test(txt.trim()) && (await ui.loc('[data-bb-twin-ask] .bb-twin-mark svg', { host: '[data-boligbok="overlay"]' }).count()) === 1, txt.slice(0, 40));
+check('it asks one big photo instead of two', txt.includes('Ett stort bilde i stedet for to?'));
+check('the variants are named Original and Funns variant', txt.includes('Original') && txt.includes('Funns variant'));
+check('it says it can be changed in settings', /endre det i innstillingene/.test(txt));
+const previews = await ui.loc('[data-bb-twin-ask]', { host: '[data-boligbok="overlay"]' }).evaluate((el) => ({
+  two: [...el.querySelectorAll('[data-bb-twin="two"] img')].map((i) => i.src.split('?')[0]),
+  one: [...el.querySelectorAll('[data-bb-twin="one"] img')].map((i) => (i.currentSrc || i.src).split('?')[0]),
+}));
+const file = (u) => (u || '').split('/').pop();
+check('the original shows this home\'s two photos side by side', previews.two.length === 2 && file(previews.two[0]) === file(before[0].src) && file(previews.two[1]) === file(before[1].src), JSON.stringify(previews.two.map(file)));
+check('Funn\'s variant shows its first photo big', previews.one.length === 1 && file(previews.one[0]) === file(before[0].src), JSON.stringify(previews.one.map(file)));
+const box = await ask().boundingBox();
+const card = await art(id).boundingBox();
+check('it sits right under the card\'s photos, within the card', box && Math.abs(box.y - before[0].b - 10) <= 2 && box.x >= card.x - 1 && box.x + box.width <= card.x + card.width + 1, JSON.stringify({ box, photosBottom: before[0].b }));
+check('nothing of Finn\'s moved while it shows', JSON.stringify((await boxes(id)).map((b) => [b.x, b.y, b.w])) === JSON.stringify(before.map((b) => [b.x, b.y, b.w])));
 check('nothing scrolls sideways', !(await sideways()));
-check('cards above did not move', (await aboveY()) === y0, `${y0} -> ${await aboveY()}`);
-check('the card itself did not move', (await art(twinId).evaluate((a) => Math.round(a.getBoundingClientRect().top + scrollY))) === docY0);
-const sizes = await art(twinId).evaluate((a) => a.querySelector(':scope > div:has(> img) > img').getAttribute('sizes'));
+await page.screenshot({ path: `${out}/ask.png`, clip: { x: card.x - 20, y: before[0].y - 20, width: card.width + 40, height: box.y + box.height - before[0].y + 40 } });
+// It follows the card when the page scrolls.
+await page.mouse.wheel(0, 120);
+await page.waitForTimeout(400);
+const after = await boxes(id);
+const box2 = await ask().boundingBox();
+check('it follows the card when scrolling', box2 && Math.abs(box2.y - after[0].b - 10) <= 2, `${box2?.y} vs ${after[0].b}`);
+
+// ---- Pick Funn's variant
+await ui.loc('[data-bb-twin="one"]', { host: '[data-boligbok="overlay"]' }).click();
+await page.waitForTimeout(800);
+check('the choice is stored', (await settings()).twinPhotos === 'one', (await settings()).twinPhotos);
+check('the question is gone', (await ask().count()) === 0);
+const wide = await boxes(id);
+check('the card now shows one photo', wide.filter((b) => b.shown).length === 1, JSON.stringify(wide.map(({ src, ...b }) => b)));
+check('as wide as a regular card\'s', Math.abs(wide[0].w - singleW) <= 2 && Math.abs(wide[0].h - Math.round((singleW * 9) / 16)) <= 3, `${wide[0].w}x${wide[0].h}`);
+const allWide = await Promise.all(ids.map(shownPhotos));
+check('every two-photo card on the page changed with it', allWide.every((n) => n === 1), allWide.join(','));
+check('nothing scrolls sideways', !(await sideways()));
+const sizes = await art(id).evaluate((a) => a.querySelector(':scope > div:has(> img) > img').getAttribute('sizes'));
 check('Finn\'s photo gets the regular card sizes, so it is sharp', /625px/.test(sizes || ''), sizes);
 await page.waitForTimeout(1500);
-const cur = await art(twinId).evaluate((a) => a.querySelector(':scope > div:has(> img) > img').currentSrc);
-check('a large enough file is drawn', /\/(640|960)w\//.test(cur), cur);
-check('toggle now says "Vis to bilder igjen"', (await toggle.getAttribute('aria-label').catch(() => '')) === 'Vis to bilder igjen');
-await art(twinId).screenshot({ path: `${out}/wide.png` });
+const cur = await art(id).evaluate((a) => a.querySelector(':scope > div:has(> img) > img').currentSrc);
+check('a large enough file is drawn', /\/(960|1280|1600)w\//.test(cur), cur);
 
-// ---- Arrows still step and fill the wide photo
-const a0 = (await boxes(twinId))[0];
+// Arrows step and fill the wide photo.
+await centre(id);
+const a0 = (await boxes(id))[0];
 await page.mouse.move(a0.x + a0.w / 2, a0.y + a0.h / 2);
 await page.waitForTimeout(500);
-await ui.loc('.bb-cp-next', { host: photoHost(twinId) }).click();
-const img = await until(() => ui.loc('.bb-cp-img', { host: photoHost(twinId) }).boundingBox(), 10000);
+await ui.loc('.bb-cp-next', { host: photoHost(id) }).click();
+const img = await until(() => ui.loc('.bb-cp-img', { host: photoHost(id) }).boundingBox(), 10000);
 check('next arrow shows another photo, filling the wide photo', img && Math.abs(img.width - a0.w) <= 2 && Math.abs(img.height - a0.h) <= 2, JSON.stringify(img));
-const count = await ui.loc('.bb-cp-all', { host: photoHost(twinId) }).innerText().catch(() => '');
+const count = await ui.loc('.bb-cp-all', { host: photoHost(id) }).innerText().catch(() => '');
 check('counter shows "2 av N"', /^2 av \d+/.test(count.trim()), count);
-const imgSizes = await ui.loc('.bb-cp-img', { host: photoHost(twinId) }).getAttribute('sizes').catch(() => '');
-check('our photo uses the regular card sizes too', /625px/.test(imgSizes || ''), imgSizes);
-await art(twinId).screenshot({ path: `${out}/wide-stepped.png` });
+await art(id).screenshot({ path: `${out}/wide.png` });
 
-// ---- Reload: regular from the first frame
-await page.evaluate((id) => sessionStorage.setItem('bb-watch', id), twinId);
+// ---- Reload: wide from the first frame, and not asked again
+await page.evaluate((id) => sessionStorage.setItem('bb-watch', id), id);
 errors.length = 0;
 await load();
 const first = await page.evaluate(() => window.__bbFirst);
-check('after a reload the card is regular from the first frame', first && first.twoDrawn === false, JSON.stringify(first));
+check('after a reload the card is wide from the first frame', first && first.twoDrawn === false, JSON.stringify(first));
 check('no error from Finn\'s page (hydration)', errors.length === 0, errors.join(' | ').slice(0, 300));
-const reloaded = await boxes(twinId);
-check('still one wide photo after the page settles', reloaded.filter((b) => b.shown).length === 1 && Math.abs(reloaded[0].w - singleW) <= 2, JSON.stringify(reloaded));
 await page.evaluate(() => sessionStorage.removeItem('bb-watch'));
+await centre(id);
+await page.waitForTimeout(1200);
+check('never asked again', (await ask().count()) === 0);
 
-// ---- Back to two photos
-await art(twinId).scrollIntoViewIfNeeded();
-await page.waitForTimeout(400);
-const r0 = (await boxes(twinId))[0];
-await page.mouse.move(r0.x + r0.w / 2, r0.y + r0.h / 2);
+// ---- The setting turns it back
+const book = await ctx.newPage();
+await book.goto(`chrome-extension://${extId}/dashboard.html#settings`);
+const box3 = book.locator('label.bb-check', { hasText: 'Vis ett stort bilde på annonser med to små bilder' });
+check('Settings has the switch, on', (await box3.count()) === 1 && (await box3.locator('input').isChecked()));
+await box3.locator('input').click();
+await book.waitForTimeout(400);
+check('turning it off stores "two"', (await settings()).twinPhotos === 'two');
+await page.bringToFront();
 await page.waitForTimeout(600);
-await toggle.click();
-await page.waitForTimeout(800);
-const back = await boxes(twinId);
-check('back to two photos side by side', back.length === 2 && back.every((b) => b.shown) && Math.abs(back[0].w - before[0].w) <= 2, JSON.stringify(back));
-check('forgotten for that home', !(await store()).wideCards?.includes(twinId));
-const sizesBack = await art(twinId).evaluate((a) => a.querySelector(':scope > div:has(> img) > img').getAttribute('sizes'));
+check('the open search page goes back to two photos at once', (await shownPhotos(id)) === 2);
+const sizesBack = await art(id).evaluate((a) => a.querySelector(':scope > div:has(> img) > img').getAttribute('sizes'));
 check('Finn\'s own sizes are back', /310px/.test(sizesBack || ''), sizesBack);
-check('nothing scrolls sideways', !(await sideways()));
+await book.bringToFront();
+await box3.locator('input').click();
+await book.waitForTimeout(400);
+check('turning it on again stores "one"', (await settings()).twinPhotos === 'one');
+await book.close();
 
-// ---- Keyboard: the toggle is reachable and works with Enter
-await toggle.focus();
-await page.keyboard.press('Enter');
-await page.waitForTimeout(600);
-check('Enter on the focused toggle widens too', (await boxes(twinId)).filter((b) => b.shown).length === 1);
-await toggle.focus();
-await page.keyboard.press('Enter');
-await page.waitForTimeout(600);
-
-// ---- Regular cards get no toggle
-const plainId = await page.evaluate(() => {
-  for (const a of document.querySelectorAll('article:has(> [data-boligbok="card"])')) if (a.querySelectorAll(':scope > div:has(> img)').length === 1 && !a.querySelector('.sf-ad-carousel-desktop-wrapper')) return (a.querySelector(':scope > a.sf-search-ad-link')?.getAttribute('href') || '').match(/finnkode=(\d+)/)?.[1];
-});
-if (plainId) {
-  await art(plainId).scrollIntoViewIfNeeded();
-  await page.waitForTimeout(400);
-  const p = (await boxes(plainId))[0];
-  await page.mouse.move(p.x + p.w / 2, p.y + p.h / 2);
-  await page.waitForTimeout(600);
-  check('a regular card has no toggle', (await ui.loc('[data-bb-wide-btn]', { host: photoHost(plainId) }).count()) === 0);
+// ---- Closing the question keeps Finn's way, and ends it too
+await setSettings({ twinPhotos: 'ask' });
+await load();
+await centre(id);
+await until(() => ask().count(), 5000);
+check('asked again only because the test reset it', (await ask().count()) === 1);
+await ui.loc('[data-bb-twin="close"]', { host: '[data-boligbok="overlay"]' }).click();
+await page.waitForTimeout(500);
+check('the close button stores "two"', (await settings()).twinPhotos === 'two');
+check('the question is gone', (await ask().count()) === 0);
+check('the cards keep two photos', (await shownPhotos(id)) === 2);
+if (ids[1]) {
+  await centre(ids[1]);
+  await page.waitForTimeout(1000);
+  check('the next two-photo card does not ask', (await ask().count()) === 0);
 }
+
+// ---- Picking the original also ends it
+await setSettings({ twinPhotos: 'ask' });
+await load();
+await centre(id);
+await until(() => ask().count(), 5000);
+await ui.loc('[data-bb-twin="two"]', { host: '[data-boligbok="overlay"]' }).click();
+await page.waitForTimeout(500);
+check('picking the original stores "two"', (await settings()).twinPhotos === 'two');
+check('…and the question is gone', (await ask().count()) === 0);
 
 check('no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
 await ctx.close();

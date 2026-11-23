@@ -409,6 +409,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     panelOpen: bool(s.panelOpen, d.panelOpen),
     ledgerOpen: bool(s.ledgerOpen, d.ledgerOpen),
     photoViewer: bool(s.photoViewer, d.photoViewer),
+    twinPhotos: oneOf(s.twinPhotos, ['ask', 'two', 'one'] as const) ?? d.twinPhotos,
     calendarLink: oneOf(s.calendarLink, ['ics', 'google', 'outlook', 'office'] as const) ?? d.calendarLink,
     tags: tagDefs(s.tags) ?? d.tags,
     guideDone: bool(s.guideDone, d.guideDone),

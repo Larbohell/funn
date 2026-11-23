@@ -56,7 +56,7 @@ const readCodes = () => listingReads.map(code);
 const pathOf = (id) => `/${id.slice(0, -6)}/${id.slice(-6, -3)}/${id.slice(-3)}_`;
 const photoName = (u) => (u ? u.replace(/\/dynamic\/[a-z0-9]+\//, '/dynamic/x/').split('/').pop() : u);
 
-await sw.evaluate(() => chrome.storage.local.set({ settings: { guideDone: true, autoCheckAsked: true } }));
+await sw.evaluate(() => chrome.storage.local.set({ settings: { guideDone: true, autoCheckAsked: true, twinPhotos: 'two' } }));
 await page.goto('https://www.finn.no/realestate/homes/search.html?location=0.20061', { waitUntil: 'domcontentloaded' });
 await page.waitForTimeout(3000);
 // Finn's cookie dialog would take every pointer event; take it away.

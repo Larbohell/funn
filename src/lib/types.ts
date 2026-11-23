@@ -244,6 +244,12 @@ export interface Settings {
   /** How "Add to calendar" works: download an .ics file, or open a web calendar. */
   /** Clicks on the photos in Finn's listing open our own viewer. */
   photoViewer: boolean;
+  /**
+   * Search cards Finn draws with two small photos side by side: show them
+   * that way ('two') or with one big photo like the others ('one'). 'ask'
+   * until the user has answered the question on the first such card.
+   */
+  twinPhotos: 'ask' | 'two' | 'one';
   calendarLink: CalendarLink;
   tags: TagDef[];
   /** The walk-through in Finances was finished or skipped. */

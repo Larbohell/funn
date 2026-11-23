@@ -132,20 +132,3 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
-/* On a card Finn draws with two photos side by side: show it as a regular
-   card, and back. Top left, clear of Finn's heart on the right. */
-.bb-cp-wide {
-  top: 12px;
-  left: 12px;
-  width: 32px;
-  height: 32px;
-  margin-top: 0;
-}
-.bb-cp-wide svg {
-  width: 18px;
-  height: 18px;
-}
-.bb-cp-wide--on {
-  opacity: 1;
-  pointer-events: auto;
-}

@@ -157,7 +157,7 @@ check('listing page: no title tooltips left in our UI', (await titlesLeft()).len
 await sw.evaluate(() =>
   chrome.storage.local.get('settings').then(({ settings }) =>
     chrome.storage.local.set({
-      settings: { ...(settings ?? {}), equity: 50000, guideDone: true },
+      settings: { ...(settings ?? {}), equity: 50000, guideDone: true, twinPhotos: 'two' },
       offers: { amount: 0, offers: [{ bank: 'Testbank', feeMonthly: 50, id: 'eq1', ratePct: 5, setupFee: 0, years: 30 }], selected: 'eq1' },
     }),
   ),

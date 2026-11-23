@@ -84,7 +84,7 @@ async function pickCard() {
 }
 const cursorAt = (x, y) => page.evaluate(([x, y]) => getComputedStyle(document.elementFromPoint(x, y)).cursor, [x, y]);
 
-await sw.evaluate(() => chrome.storage.local.set({ settings: { guideDone: true, autoCheckAsked: true } }));
+await sw.evaluate(() => chrome.storage.local.set({ settings: { guideDone: true, autoCheckAsked: true, twinPhotos: 'two' } }));
 
 // ------------------------------------------------------------ Card photo click
 await search();
@@ -267,7 +267,7 @@ const old = {
   app: 'boligbok',
   version: 1,
   exportedAt: Date.now() - 86_400_000,
-  settings: { guideDone: true, equity: 777_000, wantBedrooms: 3, wantArea: 80, rejectedInResults: 'hide', showCardCost: false, keyboardSkim: false, markSeen: false, grossIncomeYearly: 900000, otherDebt: 10000 },
+  settings: { guideDone: true, twinPhotos: 'two', equity: 777_000, wantBedrooms: 3, wantArea: 80, rejectedInResults: 'hide', showCardCost: false, keyboardSkim: false, markSeen: false, grossIncomeYearly: 900000, otherDebt: 10000 },
   listings: [],
 };
 await dash.locator('input[type=file]').setInputFiles({ name: 'old.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(old)) });
