@@ -136,7 +136,7 @@ await book.hover();
 await page.waitForTimeout(700);
 n = await finnNote();
 const bb = await book.boundingBox();
-check('panel: book button explains itself', !!n && n.text.includes('Alle boligene du følger'), n?.text);
+check('panel: book button explains itself', !!n && n.text.includes('Alle boligene du har lagret'), n?.text);
 check('panel: note inside the viewport', inView(n?.box), JSON.stringify(n?.box));
 check('panel: note does not run off the right edge', !!n && n.box.x + n.box.width <= 1440 - 7);
 await page.screenshot({ path: 'e2e/out/tips/panel.png', clip: { x: 1440 - 420, y: Math.max(0, bb.y - 90), width: 420, height: 220 } });

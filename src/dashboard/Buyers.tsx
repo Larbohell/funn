@@ -58,12 +58,12 @@ export function Buyers({ settings }: { settings: Settings }) {
             // Renting and sharing equally: only the names to fill in.
             <div class="bb-guide-fields bb-people-names">
               <label class="bb-field">
-                <span>{pick(['Ditt navn', 'Your name'])}</span>
-                <NameInput value={settings.myName} placeholder={meLabel()} label={pick(['Ditt navn', 'Your name'])} onSave={(v) => set({ myName: v })} />
+                <span>{pick(['Ditt fornavn', 'Your first name'])}</span>
+                <NameInput value={settings.myName} placeholder={meLabel()} label={pick(['Ditt fornavn', 'Your first name'])} onSave={(v) => set({ myName: v })} />
               </label>
               <label class="bb-field">
-                <span>{pick(['Navnet til den andre', 'The other person’s name'])}</span>
-                <NameInput value={settings.partner.name} placeholder={partnerLabel()} label={pick(['Navnet til den andre', 'The other person’s name'])} onSave={(v) => setPartner({ name: v })} />
+                <span>{pick(['Den andres', 'Theirs'])}</span>
+                <NameInput value={settings.partner.name} placeholder={partnerLabel()} label={pick(['Den andres fornavn', 'Their first name'])} onSave={(v) => setPartner({ name: v })} />
               </label>
             </div>
           ) : (
@@ -75,10 +75,10 @@ export function Buyers({ settings }: { settings: Settings }) {
                     <span class="bb-sr">{pick(['Hva', 'What'])}</span>
                   </th>
                   <th scope="col" class="bb-num-col">
-                    <NameInput value={settings.myName} placeholder={meLabel()} label={pick(['Ditt navn', 'Your name'])} onSave={(v) => set({ myName: v })} />
+                    <NameInput value={settings.myName} placeholder={meLabel()} label={pick(['Ditt fornavn', 'Your first name'])} onSave={(v) => set({ myName: v })} />
                   </th>
                   <th scope="col" class="bb-num-col">
-                    <NameInput value={settings.partner.name} placeholder={partnerLabel()} label={pick(['Navnet til den andre', 'The other person’s name'])} onSave={(v) => setPartner({ name: v })} />
+                    <NameInput value={settings.partner.name} placeholder={partnerLabel()} label={pick(['Den andres fornavn', 'Their first name'])} onSave={(v) => setPartner({ name: v })} />
                   </th>
                   {rows.length > 0 && <th scope="col" class="bb-num-col">{pick(['Sammen', 'Together'])}</th>}
                 </tr>

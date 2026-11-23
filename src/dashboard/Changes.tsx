@@ -44,7 +44,8 @@ export function Changes({ book, settings }: { book: Map<string, TrackedListing>;
 
   const status = (
     <span class="bb-check-status">
-      {last ? t('lastChecked', { date: date(last.at, true) }) : settings.autoCheck ? t('checkSoon') : t('autoCheckOff')}
+      {/* While the question above is unanswered, "off" would only repeat it. */}
+      {last ? t('lastChecked', { date: date(last.at, true) }) : settings.autoCheck ? t('checkSoon') : settings.autoCheckAsked ? t('autoCheckOff') : null}
       <button type="button" class="bb-btn bb-btn--quiet bb-btn--small" onClick={checkNow} disabled={checking || book.size === 0}>
         <RefreshCw aria-hidden="true" class={checking ? 'bb-spin' : undefined} />
         {checking ? t('checking') : t('checkNow')}

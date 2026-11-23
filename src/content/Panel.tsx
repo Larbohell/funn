@@ -284,7 +284,7 @@ export function Panel({ ctx, settings, gallery, peek }: { ctx: ListingContext; s
       )}
       {listing && !struck && !settings.autoCheckAsked && (
         <div class="bb-p-unsave">
-          <WatchAsk variant="band" onAnswered={(message) => setToast({ message })} />
+          <WatchAsk variant="band" kind={ctx.kind} onAnswered={(message) => setToast({ message })} />
         </div>
       )}
 

@@ -32,7 +32,7 @@ export function AimAsk() {
       </h2>
       <p class="bb-muted">
         {pick([
-          'Du har lagret boliger både til salgs og til leie. Du kan bytte senere i Innstillinger.',
+          'Du har lagret boliger både til salgs og til leie. Du kan bytte senere i innstillingene.',
           'You have saved homes both for sale and for rent. You can switch later in Settings.',
         ])}
       </p>

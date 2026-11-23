@@ -68,8 +68,8 @@ export function Offers(props: { settings: Settings }) {
         </a>
         <span class="bb-muted">
           {pick([
-            ' Finansportalen drives av Forbrukerrådet, og alle bankene må melde inn prisene sine der. Mange andre «sammenlign lån»-sider får betalt av bankene eller selger kontaktinformasjonen din videre.',
-            ' Finansportalen is run by the Norwegian Consumer Council, and every bank must report its prices there. Many other “compare loans” sites are paid by the banks or sell your contact details.',
+            ' Finansportalen drives av Forbrukerrådet, og alle bankene må melde inn prisene sine der.',
+            ' Finansportalen is run by the Norwegian Consumer Council, and every bank must report its prices there.',
           ])}
         </span>
       </p>
@@ -196,7 +196,6 @@ export function Offers(props: { settings: Settings }) {
           </button>
         </div>
       </form>
-      {rows.length > 1 && <p class="bb-small bb-muted">{t('offersExplained', { amount: kr(loan) })}</p>}
     </section>
   );
 }

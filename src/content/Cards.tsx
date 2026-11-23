@@ -539,7 +539,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
           />
           <CalendarAskHost />
           {props.settings.twinPhotos === 'ask' && <TwinAsk slots={props.slots.filter((s) => !book.get(s.id)?.rejected)} paused={!!peekSlot || !!pop} />}
-          {askWatch && !asked && !peekSlot && <WatchAsk variant="toast" onAnswered={(message) => setToast({ message })} />}
+          {askWatch && !asked && !peekSlot && <WatchAsk variant="toast" kind={props.slots[0]?.ctx.kind} onAnswered={(message) => setToast({ message })} />}
           <Toast toast={toast} onDone={() => setToast(undefined)} />
         </>,
         props.overlay,
@@ -779,7 +779,7 @@ const CardBar = memo(function CardBar(props: {
       {notes.length > 0 && (
         <ul class="bb-card-fit" role="list">
           {notes.map((n) => (
-            <FitLine key={n.kind} note={n} />
+            <FitLine key={n.kind} note={n} rent={slot.ctx.kind === 'rent'} />
           ))}
         </ul>
       )}
@@ -809,7 +809,7 @@ function BudgetScale({ monthly, budget, muted, together }: { monthly: number; bu
   );
 }
 
-function FitLine({ note: n }: { note: FitNote }) {
+function FitLine({ note: n, rent }: { note: FitNote; rent: boolean }) {
   switch (n.kind) {
     case 'clash': {
       const address = n.with.facts.address || n.with.facts.title || n.with.id;
@@ -822,9 +822,16 @@ function FitLine({ note: n }: { note: FitNote }) {
     }
     case 'drop':
       return (
-        <li class="bb-card-drop" data-bb-tip={pick([`Prisen har gått ned ${kr(n.by)} siden du begynte å følge boligen`, `The price has dropped ${kr(n.by)} since you started following this home`])}>
+        <li
+          class="bb-card-drop"
+          data-bb-tip={
+            rent
+              ? pick([`Husleien har gått ned ${kr(n.by)} siden du lagret boligen`, `The rent has dropped ${kr(n.by)} since you saved this home`])
+              : pick([`Prisen har gått ned ${kr(n.by)} siden du lagret boligen`, `The price has dropped ${kr(n.by)} since you saved this home`])
+          }
+        >
           <TrendingDown aria-hidden="true" />
-          {pick([`${kr(n.by)} lavere enn da du fulgte den`, `${kr(n.by)} lower than when you followed it`])}
+          {pick([`${kr(n.by)} lavere enn da du lagret den`, `${kr(n.by)} lower than when you saved it`])}
         </li>
       );
     case 'seen':

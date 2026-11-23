@@ -213,7 +213,7 @@ const STRINGS = {
   calTitleIcs: ['Last ned visningen {when} som kalenderfil', 'Download the viewing on {when} as a calendar file'],
   calTitleGoogle: ['Legg visningen {when} i Google Kalender', 'Add the viewing on {when} to Google Calendar'],
   calTitleOutlook: ['Legg visningen {when} i Outlook', 'Add the viewing on {when} to Outlook'],
-  calAddedIcs: ['Kalenderfilen er lastet ned. Åpne den, så legger kalenderen din inn visningen. Bruker du Google Kalender eller Outlook på nett, kan du velge det i Innstillinger.', 'Calendar file downloaded. Open it and your calendar adds the viewing. If you use Google Calendar or Outlook on the web, you can choose that in Settings.'],
+  calAddedIcs: ['Kalenderfilen er lastet ned. Åpne den, så legger kalenderen din inn visningen.', 'Calendar file downloaded. Open it and your calendar adds the viewing.'],
   calAddedIcsMany: [
     'Kalenderfilen med {nw} visninger er lastet ned. Åpne den, så legger kalenderen din inn alle sammen.',
     'Calendar file with {nw} viewings downloaded. Open it and your calendar adds them all.',
@@ -253,8 +253,6 @@ const STRINGS = {
   countViewings: ['{nw} visninger', '{nw} viewings'],
   planExportAll: ['Last ned alle som én kalenderfil', 'Download all as one calendar file'],
   planExportBoth: ['Last ned begge som én kalenderfil', 'Download both as one calendar file'],
-  planExportHint: ['Åpne filen, så legger kalenderen inn alle {nw} visningene på en gang.', 'Open the file and your calendar adds all {nw} viewings at once.'],
-  planExportHintTwo: ['Åpne filen, så legger kalenderen inn begge visningene på en gang.', 'Open the file and your calendar adds both viewings at once.'],
   planEmptyTitle: ['Ingen visninger de neste ukene', 'No viewings in the coming weeks'],
   planEmptyBody: [
     'Når en lagret bolig får visning på Finn, kommer den her. Trykk på kalenderknappen på et søkeresultat, så lagres boligen og visningen havner i kalenderen din.',
@@ -271,7 +269,7 @@ const STRINGS = {
   planNoneFiltered: ['Ingen av boligene du har filtrert fram har visning satt opp.', 'None of the homes your filter shows has a viewing scheduled.'],
   calendar: ['Kalender', 'Calendar'],
   calendarHow: ['Når du trykker «Legg i kalenderen»', 'When you press “Add to calendar”'],
-  calIcs: ['Last ned en kalenderfil (Apple Kalender, Outlook og de fleste andre)', 'Download a calendar file (Apple Calendar, Outlook and most others)'],
+  calIcs: ['Last ned en kalenderfil (Apple Kalender, Outlook-appen og de fleste andre)', 'Download a calendar file (Apple Calendar, the Outlook app and most others)'],
   calGoogle: ['Åpne Google Kalender', 'Open Google Calendar'],
   calOutlook: ['Åpne Outlook.com (privat konto)', 'Open Outlook.com (personal account)'],
   calOffice: ['Åpne Outlook for jobb eller skole (Microsoft 365)', 'Open Outlook for work or school (Microsoft 365)'],
@@ -306,8 +304,8 @@ const STRINGS = {
     'Tip: pin {app} to the toolbar from the extensions button (the puzzle piece) at the top of the browser, so your finds are one click away.',
   ],
   emptyBody: [
-    'Lagre en bolig på finn.no, merk den eller skriv et notat. Den havner her, med pris, månedskostnad og notatene dine.',
-    'Save a home on finn.no, tag it or write a note. It lands here, with price, monthly cost and your notes.',
+    'Boligene du lagrer på finn.no havner her, med pris, månedskostnad og notatene dine.',
+    'The homes you save on finn.no land here, with price, monthly cost and your notes.',
   ],
   goToFinnBuy: ['Boliger til salgs', 'Homes for sale'],
   goToFinnRent: ['Boliger til leie', 'Homes for rent'],
@@ -384,8 +382,8 @@ const STRINGS = {
   language: ['Språk', 'Language'],
   financing: ['Pengene dine', 'Your money', 'Pengene deres'],
   financingHint: [
-    'Det du selv legger i kjøpet, og hva du har å rutte med. Renten, nedbetalingstiden og termingebyret kommer fra lånetilbudet du har valgt.',
-    'What you bring to the purchase, and what you have to live on. Interest, repayment period and loan fee come from the loan offer you chose.', 'Det dere selv legger i kjøpet, og hva dere har å rutte med. Renten, nedbetalingstiden og termingebyret kommer fra lånetilbudet dere har valgt.',
+    'Det du selv legger i kjøpet, og hva du har å rutte med.',
+    'What you bring to the purchase, and what you have to live on.', 'Det dere selv legger i kjøpet, og hva dere har å rutte med.',
   ],
   yourData: ['Dataene dine', 'Your data'],
   yourDataHint: [
@@ -453,10 +451,6 @@ const STRINGS = {
   chooseOffer: ['Velg tilbudet fra {bank}', 'Choose the offer from {bank}'],
   tipOfferChosen: ['Valgt. Alle månedskostnadene regnes med dette tilbudet.', 'Chosen. Every monthly cost uses this offer.'],
   tipOfferChoose: ['Velg dette tilbudet, så regnes alle månedskostnadene med det.', 'Choose this offer to use it for every monthly cost.'],
-  offersExplained: [
-    'Kostnad over lånetiden er alle renter og gebyrer for et lån på {amount}, om renten holder seg som nå. Den blir høyere jo lengre lånetid, så sammenlign tilbudene på effektiv rente.',
-    'Cost over the loan is all interest and fees for a loan of {amount}, if the rate stays where it is. It grows with a longer term, so compare offers on the effective rate.',
-  ],
   usedOn: ['på {nw} boliger', 'on {nw} homes'],
   usedOnOne: ['på én bolig', 'on one home'],
   usedOnNone: ['ikke brukt ennå', 'not used yet'],
@@ -593,7 +587,7 @@ const STRINGS = {
 
   // Relisted homes (an earlier Finn listing of the same home)
   relistTitle: ['Du har sett denne boligen før', 'You have seen this home before'],
-  relistFollowed: ['Du fulgte den i en tidligere annonse, i {month}.', 'You followed it in an earlier listing, in {month}.'],
+  relistFollowed: ['Du lagret den fra en tidligere annonse, i {month}.', 'You saved it from an earlier listing, in {month}.'],
   relistRuledOut: ['Du valgte den bort i en tidligere annonse, i {month}.', 'You ruled it out in an earlier listing, in {month}.'],
   relistReason: ['Grunnen du ga:', 'Your reason:'],
   relistPrice: ['Prisantydning da: {then}. Nå: {now}.', 'Asking price then: {then}. Now: {now}.'],
@@ -605,11 +599,11 @@ const STRINGS = {
   relistNotSame: ['Ikke samme bolig', 'Not the same home'],
   relistOldAd: ['Se den tidligere annonsen', 'See the earlier listing'],
   relistMoved: ['Notatene og historikken er flyttet hit', 'Your notes and history are here now'],
-  relistedFrom: ['Lagt ut på nytt. Du fulgte boligen første gang i {month}.', 'Listed again. You first followed this home in {month}.'],
+  relistedFrom: ['Lagt ut på nytt. Du lagret boligen første gang i {month}.', 'Listed again. You first saved this home in {month}.'],
   relistedRuledOut: ['I den tidligere annonsen valgte du den bort', 'In the earlier listing, you ruled it out'],
   relistedPrice: ['Prisantydning i den tidligere annonsen: {then}', 'Asking price in the earlier listing: {then}'],
   relistedRent: ['Leie i den tidligere annonsen: {then}', 'Rent in the earlier listing: {then}'],
-  cardFollowedBefore: ['Du fulgte denne i en tidligere annonse', 'You followed this in an earlier listing'],
+  cardFollowedBefore: ['Du lagret denne fra en tidligere annonse', 'You saved this from an earlier listing'],
   cardRuledOutBefore: ['Du valgte bort denne i en tidligere annonse', 'You ruled this out in an earlier listing'],
 
   // Shared costs ahead (read from the listing's description)
@@ -643,7 +637,7 @@ const STRINGS = {
   savedHomesOne: ['Én lagret bolig', 'One saved home'],
   savedHomesMany: ['{nw} lagrede boliger', '{nw} saved homes'],
   tipOpenPanel: ['Se hva boligen koster i måneden, notatene dine og visningene.', 'See what the home costs a month, your notes and the viewings.'],
-  tipOpenBook: ['Alle boligene du følger, med notater, kostnader og visninger.', 'All the homes you follow, with notes, costs and viewings.'],
+  tipOpenBook: ['Alle boligene du har lagret, med notater, kostnader og visninger.', 'All the homes you have saved, with notes, costs and viewings.'],
   tipTuckAway: ['Du finner det igjen i kanten av siden.', 'You’ll find it again at the edge of the page.'],
   tipRestore: ['Boligen kommer tilbake i søkene dine.', 'The home comes back in your searches.'],
   tipTags: ['Gi boligen en merkelapp. Da lagres den også.', 'Give the home a tag. That saves it too.'],

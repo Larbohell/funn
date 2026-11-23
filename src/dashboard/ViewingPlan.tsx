@@ -99,7 +99,6 @@ export function PlanExport({ items, book, onToast }: { items: PlanItem[]; book: 
         <Download aria-hidden="true" />
         {two ? t('planExportBoth') : t('planExportAll')}
       </button>
-      <p class="bb-small bb-muted">{two ? t('planExportHintTwo') : t('planExportHint', { n: items.length })}</p>
     </div>
   );
 }

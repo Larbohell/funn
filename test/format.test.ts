@@ -17,12 +17,12 @@ describe('counts in sentences', () => {
     expect(countWord(3)).toBe('tre');
     expect(countWord(12)).toBe('tolv');
     expect(countWord(13)).toBe('13');
-    expect(t('planExportHint', { n: 3 })).toContain('alle tre visningene');
+    expect(t('countViewings', { n: 3 })).toBe('Tre visninger');
     expect(t('planNoViewing', { n: 4 })).toMatch(/^Fire av boligene/);
     expect(t('planNoViewing', { n: 20 })).toMatch(/^20 av boligene/);
-    expect(t('planExportHintTwo')).toContain('begge visningene');
+    expect(t('planExportBoth')).toContain('begge');
     setLocale('en');
-    expect(t('planExportHint', { n: 5 })).toContain('all five viewings');
+    expect(t('countViewings', { n: 5 })).toBe('Five viewings');
     setLocale('nb');
   });
 });

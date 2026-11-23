@@ -414,7 +414,7 @@ const indexOf = async (id) => { for (let i = 0; i < 20; i++) if ((await cardId(i
 const si = await indexOf(seenId);
 const di = await indexOf(dropId);
 check('card: a listing you opened says you looked at it', si >= 0 && (await until(async () => (await ui.loc('.bb-card-seen', { host: CARD, hostIndex: si }).innerText()).includes('Du så på den'), 4000)), `card ${si}`);
-check('card: a followed home that got cheaper says by how much', di >= 0 && (await until(async () => /lavere enn da du fulgte den/.test(await ui.loc('.bb-card-drop', { host: CARD, hostIndex: di }).innerText()), 4000)), `card ${di}`);
+check('card: a followed home that got cheaper says by how much', di >= 0 && (await until(async () => /lavere enn da du lagret den/.test(await ui.loc('.bb-card-drop', { host: CARD, hostIndex: di }).innerText()), 4000)), `card ${di}`);
 await setS({ markSeen: false, markPriceDrop: false });
 await page.waitForTimeout(800);
 check('card: seen and price-drop marks stay with an old "off"', (await ui.loc('.bb-card-seen', { host: CARD, hostIndex: si }).count()) === 1 && (await ui.loc('.bb-card-drop', { host: CARD, hostIndex: di }).count()) === 1);
