@@ -200,7 +200,7 @@ await dash.waitForLoadState('domcontentloaded');
 await dash.waitForTimeout(800);
 check('panel: nudge opens Finances', dash.url().includes('#money'), dash.url());
 check('book: first visit to Finances opens the guide', (await dash.locator('.bb-guide').count()) === 1);
-check('book: the guide asks two questions, none about income', (await dash.locator('.bb-guide-count').innerText().catch(() => '')) === '1 av 2' && !(await dash.locator('.bb-guide').innerText()).includes('utbetalt'));
+check('book: the guide asks three questions (alone or together first), none about income', (await dash.locator('.bb-guide-count').innerText().catch(() => '')) === '1 av 3' && !(await dash.locator('.bb-guide').innerText()).includes('utbetalt'));
 await dash.locator('.bb-guide-top button').click();
 await dash.waitForTimeout(300);
 check('book: guide can be skipped, and stays skipped', (await dash.locator('.bb-guide').count()) === 0 && (await store()).settings?.guideDone === true);

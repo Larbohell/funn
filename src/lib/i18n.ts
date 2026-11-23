@@ -715,6 +715,7 @@ const STRINGS = {
   twinPhotosSetting: ['Vis ett stort bilde på annonser med to små bilder side om side', 'Show one big photo on listings with two small photos side by side'],
   cardPhotoFailed: ['Fikk ikke hentet bildene', 'Couldn’t get the photos'],
   skimOpen: ['Åpne annonsen', 'Open the listing'],
+  skimNote: ['Skriv et notat', 'Write a note'],
   skimSave: ['Lagre', 'Save'],
   skimRuleOut: ['Velg bort', 'Rule out'],
   skimUndo: ['Angre', 'Undo'],
