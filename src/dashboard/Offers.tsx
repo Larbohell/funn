@@ -185,7 +185,7 @@ export function Offers(props: { settings: Settings }) {
       <form class="bb-offer-form" onSubmit={add}>
         <h3 class="bb-h">{t('addOffer')}</h3>
         <div class="bb-fields">
-          <Field label={t('bank')} hint={pick(['Banken, eller «Mitt anslag» om du gjetter', 'The bank, or “My estimate” if guessing'])} value={draft.bank} placeholder={t('bankPlaceholder')} onInput={(v) => setDraft({ ...draft, bank: v })} wide required />
+          <Field label={t('bank')} hint={pick(['Banken, eller «Mitt anslag» om du gjetter', 'The bank, or “My estimate” if guessing', 'Banken, eller «Mitt anslag» om dere gjetter'])} value={draft.bank} placeholder={t('bankPlaceholder')} onInput={(v) => setDraft({ ...draft, bank: v })} wide required />
           <Field label={`${t('nominalRate')} (%)`} hint={pick(['Står i tilbudet, før gebyrer', 'In the offer, before fees'])} value={draft.rate} placeholder={pick(['4,89', '4.89'])} onInput={(v) => setDraft({ ...draft, rate: v })} numeric decimals={2} required pattern="\s*\d+([.,]\d+)?\s*" />
           <Field label={`${t('loanFee')} (${pick(['kr', 'NOK'])})`} hint={pick(['Fast gebyr hver måned', 'Fixed fee each month'])} value={draft.fee} placeholder="50" onInput={(v) => setDraft({ ...draft, fee: v })} numeric />
           <Field label={`${t('setupFee')} (${pick(['kr', 'NOK'])})`} hint={pick(['Én gang, når lånet opprettes', 'Once, when the loan is set up'])} value={draft.setup} placeholder="0" onInput={(v) => setDraft({ ...draft, setup: v })} numeric />

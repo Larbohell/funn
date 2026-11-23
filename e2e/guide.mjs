@@ -235,6 +235,15 @@ if (process.env.SHOTS) {
   await dash.screenshot({ path: `${process.env.SHOTS}/guide-who-light.png` });
 }
 
+// --- Two together: the money copy says "dere", alone it says "du" -----------
+await fresh({ settings: { locale: 'nb', guideDone: true, together: true } });
+const pairText = await dash.locator('main').innerText();
+check('together: offers and bank amount say "dere"', pairText.includes('Legg inn tilbudene dere har fått') && pairText.includes('Banken låner dere opptil') && pairText.includes('Pengene deres'), '');
+await dash.evaluate(() => chrome.storage.local.get('settings').then(({ settings }) => chrome.storage.local.set({ settings: { ...settings, together: false } })));
+await dash.waitForTimeout(500);
+const aloneText = await dash.locator('main').innerText();
+check('alone again: back to "du", without a reload', aloneText.includes('Legg inn tilbudene du har fått') && aloneText.includes('Banken låner deg opptil'));
+
 check('no page errors', errors.length === 0, errors.join(' | '));
 await ctx.close();
 console.log(failed ? `\n${failed} failed` : '\nall passed');

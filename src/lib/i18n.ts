@@ -1,7 +1,11 @@
 import { BRAND } from '../brand';
 import type { Locale, Settings } from './types';
 
-/** Each entry: [Norwegian bokmål, English]. Use {name} for variables. */
+/**
+ * Each entry: [Norwegian bokmål, English], and where the text speaks to the
+ * user about money, a third: bokmål for two buying or renting together
+ * ("dere" for "du"). Use {name} for variables.
+ */
 const STRINGS = {
   // General
   appName: [BRAND.name, BRAND.name],
@@ -78,7 +82,7 @@ const STRINGS = {
   // Cost
   monthlyCost: ['Månedskostnad', 'Monthly cost'],
   monthlyShort: ['Per måned', 'Per month'],
-  expectedPrice: ['Pris du regner med', 'Price you expect'],
+  expectedPrice: ['Pris du regner med', 'Price you expect', 'Pris dere regner med'],
   askingPrice: ['Prisantydning', 'Asking price'],
   totalPrice: ['Totalpris', 'Total price'],
   salesCosts: ['Omkostninger', 'Purchase costs'],
@@ -95,7 +99,7 @@ const STRINGS = {
   afterTax: ['Etter rentefradrag', 'After interest deduction'],
   afterTaxTipText: [
     'Du får 22 % av rentene og termingebyret tilbake i lavere skatt. Hele beløpet går likevel fra kontoen hver måned. Tallene gjelder første måned, da er fradraget størst.',
-    'You get 22 % of the interest and loan fee back as lower tax. The full amount still leaves your account each month. These are the first month’s figures, when the deduction is largest.',
+    'You get 22 % of the interest and loan fee back as lower tax. The full amount still leaves your account each month. These are the first month’s figures, when the deduction is largest.', 'Dere får 22 % av rentene og termingebyret tilbake i lavere skatt. Hele beløpet går likevel fra kontoen hver måned. Tallene gjelder første måned, da er fradraget størst.',
   ],
   afterTaxTipTextTogether: [
     'Dere får 22 % av rentene og termingebyret tilbake i lavere skatt. Hele beløpet går likevel fra kontoen hver måned. Tallene gjelder første måned, da er fradraget størst.',
@@ -104,8 +108,8 @@ const STRINGS = {
   afterTaxTipMonthly: ['I måneden', 'Each month'],
   afterTaxTipInterest: ['Av dette renter og termingebyr', 'Of which interest and loan fee'],
   afterTaxTipBack: ['Tilbake i lavere skatt', 'Back as lower tax'],
-  equityShort: ['Du mangler {amount} i egenkapital', 'You are {amount} short on equity'],
-  equityOk: ['Egenkapitalen din holder', 'Your equity covers it'],
+  equityShort: ['Du mangler {amount} i egenkapital', 'You are {amount} short on equity', 'Dere mangler {amount} i egenkapital'],
+  equityOk: ['Egenkapitalen din holder', 'Your equity covers it', 'Egenkapitalen deres holder'],
   equityShortTogether: ['Dere mangler {amount} i egenkapital', 'You are {amount} short on equity'],
   equityOkTogether: ['Egenkapitalen deres holder', 'Your equity covers it'],
   equityTogether: ['Egenkapital, sammen', 'Equity, together'],
@@ -125,7 +129,7 @@ const STRINGS = {
   sourceMissing: ['mangler', 'missing'],
   // Read out for a field nothing has been entered in yet; on screen it is a blank line.
   notSet: ['ikke satt', 'not set'],
-  missingPrice: ['Annonsen mangler pris. Fyll inn det du regner med å betale.', 'The listing has no price. Fill in what you expect to pay.'],
+  missingPrice: ['Annonsen mangler pris. Fyll inn det du regner med å betale.', 'The listing has no price. Fill in what you expect to pay.', 'Annonsen mangler pris. Fyll inn det dere regner med å betale.'],
   missingRent: ['Annonsen mangler husleie. Fyll inn beløpet.', 'The listing has no rent. Fill it in.'],
 
   // Facts
@@ -350,26 +354,26 @@ const STRINGS = {
   // Offers
   offersIntro: [
     'Legg inn tilbudene du har fått fra bankene. Vi regner ut hva hvert lån faktisk koster, med gebyrer.',
-    'Enter the offers you got from banks. We work out what each loan really costs, fees included.',
+    'Enter the offers you got from banks. We work out what each loan really costs, fees included.', 'Legg inn tilbudene dere har fått fra bankene. Vi regner ut hva hvert lån faktisk koster, med gebyrer.',
   ],
-  loanAmount: ['Banken låner deg opptil', 'The bank lends you up to'],
+  loanAmount: ['Banken låner deg opptil', 'The bank lends you up to', 'Banken låner dere opptil'],
   bank: ['Bank', 'Bank'],
   nominalRate: ['Nominell rente', 'Nominal rate'],
   effectiveRate: ['Effektiv rente', 'Effective rate'],
   setupFee: ['Etableringsgebyr', 'Setup fee'],
   monthlyPayment: ['Per måned', 'Per month'],
-  tipOfferMonthly: ['Det som faktisk går ut fra kontoen din hver måned: renter, avdrag og termingebyr.', 'What actually leaves your account each month: interest, repayment and the monthly fee.'],
+  tipOfferMonthly: ['Det som faktisk går ut fra kontoen din hver måned: renter, avdrag og termingebyr.', 'What actually leaves your account each month: interest, repayment and the monthly fee.', 'Det som faktisk går ut fra kontoene deres hver måned: renter, avdrag og termingebyr.'],
   totalCredit: ['Kostnad over lånetiden', 'Cost over the loan'],
   cheapest: ['Billigst', 'Cheapest'],
   addOffer: ['Legg til tilbud', 'Add offer'],
   noOffers: [
     'Ingen lånetilbud ennå. Har du ikke snakket med banken, legg inn et anslag, for eksempel 5 % over 30 år, og bytt det ut når tilbudene kommer.',
-    'No loan offers yet. If you haven’t talked to a bank, add a guess, say 5 % over 30 years, and swap it for the real thing when offers come in.',
+    'No loan offers yet. If you haven’t talked to a bank, add a guess, say 5 % over 30 years, and swap it for the real thing when offers come in.', 'Ingen lånetilbud ennå. Har dere ikke snakket med banken, legg inn et anslag, for eksempel 5 % over 30 år, og bytt det ut når tilbudene kommer.',
   ],
   myEstimate: ['Mitt anslag', 'My estimate'],
   needsOffer: [
     'Legg inn et lånetilbud for å se hva boligen koster i måneden. Har du ikke fått noe ennå, holder det med et anslag.',
-    'Add a loan offer to see what the home costs a month. No offer yet? A rough guess will do.',
+    'Add a loan offer to see what the home costs a month. No offer yet? A rough guess will do.', 'Legg inn et lånetilbud for å se hva boligen koster i måneden. Har dere ikke fått noe ennå, holder det med et anslag.',
   ],
   addOfferCta: ['Legg inn lånetilbud', 'Add a loan offer'],
   changeOffer: ['Endre i Økonomi', 'Change in Finances'],
@@ -377,10 +381,10 @@ const STRINGS = {
 
   // Settings
   language: ['Språk', 'Language'],
-  financing: ['Pengene dine', 'Your money'],
+  financing: ['Pengene dine', 'Your money', 'Pengene deres'],
   financingHint: [
     'Det du selv legger i kjøpet, og hva du har å rutte med. Renten, nedbetalingstiden og termingebyret kommer fra lånetilbudet du har valgt.',
-    'What you bring to the purchase, and what you have to live on. Interest, repayment period and loan fee come from the loan offer you chose.',
+    'What you bring to the purchase, and what you have to live on. Interest, repayment period and loan fee come from the loan offer you chose.', 'Det dere selv legger i kjøpet, og hva dere har å rutte med. Renten, nedbetalingstiden og termingebyret kommer fra lånetilbudet dere har valgt.',
   ],
   yourData: ['Dataene dine', 'Your data'],
   yourDataHint: [
@@ -408,7 +412,7 @@ const STRINGS = {
   // Added with the v1 UI
   thePurchase: ['Kjøpet', 'The purchase'],
   everyMonth: ['Hver måned', 'Every month'],
-  movingIn: ['Når du flytter inn', 'When you move in'],
+  movingIn: ['Når du flytter inn', 'When you move in', 'Når dere flytter inn'],
   sourceSettings: ['fra Økonomi', 'from Finances'],
   equityRuleExplained: [
     'Bankene krever 10 % egenkapital av prisen inkl. fellesgjeld, pluss omkostningene: {amount}.',
@@ -435,8 +439,8 @@ const STRINGS = {
   emptyStep1: ['Åpne en bolig på finn.no. Da får du notater og månedskostnad til høyre på siden.', 'Open a home on finn.no. You get notes and the monthly cost on the right of the page.'],
   emptyStep2: ['Trykk på bokmerket for å lagre den, merk den, skriv et notat eller rett tallene i månedskostnaden.', 'Press the bookmark to save it, tag it, write a note or adjust the numbers in the monthly cost.'],
   emptyStep3: ['I søkeresultatene kan du lagre, merke eller velge bort boliger rett fra kortene.', 'In search results you can save, tag or rule out homes straight from the cards.'],
-  setUpFinancingLead: ['Legg inn egenkapitalen din og et lånetilbud, så ser du hva hver bolig koster deg i måneden.', 'Add your equity and a loan offer to see what each home costs you a month.'],
-  setUpFinancingLeadAsk: ['Svar på noen få spørsmål i Økonomi, så ser du hva hver bolig koster deg i måneden.', 'Answer a few questions in Finances to see what each home costs you a month.'],
+  setUpFinancingLead: ['Legg inn egenkapitalen din og et lånetilbud, så ser du hva hver bolig koster deg i måneden.', 'Add your equity and a loan offer to see what each home costs you a month.', 'Legg inn egenkapitalen deres og et lånetilbud, så ser dere hva hver bolig koster dere i måneden.'],
+  setUpFinancingLeadAsk: ['Svar på noen få spørsmål i Økonomi, så ser du hva hver bolig koster deg i måneden.', 'Answer a few questions in Finances to see what each home costs you a month.', 'Svar på noen få spørsmål i Økonomi, så ser dere hva hver bolig koster dere i måneden.'],
   setUpFinancing: ['Gå til Økonomi', 'Go to Finances'],
   backToHomes: ['Til boligene', 'Back to homes'],
   equityNeeded: ['Egenkapitalkrav', 'Equity required'],
@@ -570,7 +574,7 @@ const STRINGS = {
   routeMode_other: ['Kollektiv', 'Transit'],
   equityTipText: [
     'Banken krever at minst 10 % av prisen{debt} og hele omkostningene er dine egne penger.',
-    'Banks require at least 10 % of the price{debt} and all the purchase costs to be your own money.',
+    'Banks require at least 10 % of the price{debt} and all the purchase costs to be your own money.', 'Banken krever at minst 10 % av prisen{debt} og hele omkostningene er deres egne penger.',
   ],
   equityTipTextTogether: [
     'Banken krever at minst 10 % av prisen{debt} og hele omkostningene er deres egne penger.',
@@ -579,11 +583,11 @@ const STRINGS = {
   equityTipDebt: [' med fellesgjeld', ' including shared debt'],
   equityTipTenPct: ['10 % av {amount}', '10 % of {amount}'],
   equityTipCosts: ['Omkostninger', 'Purchase costs'],
-  equityTipNeed: ['Du trenger', 'You need'],
+  equityTipNeed: ['Du trenger', 'You need', 'Dere trenger'],
   equityTipNeedTogether: ['Dere trenger', 'You need'],
-  equityTipHave: ['Egenkapitalen din', 'Your equity'],
+  equityTipHave: ['Egenkapitalen din', 'Your equity', 'Egenkapitalen deres'],
   equityTipHaveTogether: ['Egenkapitalen deres', 'Your equity'],
-  equityTipShort: ['Du mangler', 'You are short'],
+  equityTipShort: ['Du mangler', 'You are short', 'Dere mangler'],
   equityTipShortTogether: ['Dere mangler', 'You are short'],
 
   // Relisted homes (an earlier Finn listing of the same home)
@@ -615,7 +619,7 @@ const STRINGS = {
   ioPlain: ['Avdragsfri fellesgjeld', 'Interest-only shared debt'],
   ioExplain: [
     'Boligselskapet betaler bare renter på fellesgjelden i denne perioden. Når avdragene starter, øker felleskostnadene dine.',
-    'The housing company only pays interest on the shared debt in this period. When repayments start, your shared costs go up.',
+    'The housing company only pays interest on the shared debt in this period. When repayments start, your shared costs go up.', 'Boligselskapet betaler bare renter på fellesgjelden i denne perioden. Når avdragene starter, øker felleskostnadene deres.',
   ],
   riseBy: ['Felleskostnadene øker med {pct}', 'Shared costs go up by {pct}'],
   rise: ['Felleskostnadene skal øke', 'Shared costs are going up'],
@@ -699,7 +703,7 @@ const STRINGS = {
   fitClash: ['Visningen kolliderer med {address}', 'The viewing clashes with {address}'],
   tipFitClash: ['Du har lagt visningen i {address} i kalenderen, og den er samtidig.', "You put the viewing at {address} in your calendar, and it's at the same time."],
   fitUnder: ['{amount} under', '{amount} under'],
-  tipBudgetScale: ['Streken er budsjettet ditt på {amount} i måneden.', 'The line is your budget of {amount} a month.'],
+  tipBudgetScale: ['Streken er budsjettet ditt på {amount} i måneden.', 'The line is your budget of {amount} a month.', 'Streken er budsjettet deres på {amount} i måneden.'],
   tipBudgetScaleTogether: ['Streken er budsjettet deres på {amount} i måneden.', 'The line is your budget of {amount} a month.'],
   skimTitle: ['Bla med tastaturet', 'Browse with the keyboard'],
   skimNext: ['Neste og forrige', 'Next and previous'],
@@ -739,7 +743,7 @@ const STRINGS = {
   skimProgress: ['Du har sett {nw} av {total} på denne siden', "You've looked at {nw} of {total} on this page"],
   skimSpace: ['Mellomrom', 'Space'],
   skimNothingToUndo: ['Ingenting å angre', 'Nothing to undo'],
-} as const satisfies Record<string, readonly [string, string]>;
+} as const satisfies Record<string, readonly [string, string] | readonly [string, string, string]>;
 
 export type StringKey = keyof typeof STRINGS;
 
@@ -759,6 +763,19 @@ export function getLocale(): Locale {
   return current;
 }
 
+// Two buying or renting together: money copy says "dere" instead of "du".
+let pair = false;
+
+export function setTogether(v: boolean) {
+  pair = v;
+}
+
+/** The entry's text in the current language, in the plural when two are together. */
+export function choose(e: readonly string[]): string {
+  if (current !== 'nb') return e[1];
+  return pair && e[2] ? e[2] : e[0];
+}
+
 const WORDS = {
   nb: ['null', 'én', 'to', 'tre', 'fire', 'fem', 'seks', 'sju', 'åtte', 'ni', 'ti', 'elleve', 'tolv'],
   en: ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'],
@@ -776,7 +793,7 @@ export function countWord(n: number): string {
  */
 export function t(key: StringKey, vars?: Record<string, string | number>): string {
   const entry = STRINGS[key];
-  let s: string = entry ? entry[current === 'nb' ? 0 : 1] : key;
+  let s: string = entry ? choose(entry) : key;
   s = s.replaceAll('{app}', BRAND.name);
   if (vars && typeof vars.n === 'number' && s.includes('{nw}')) {
     const w = countWord(vars.n);

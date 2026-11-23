@@ -6,19 +6,20 @@
  * pages and the lending rules in force from 31 Dec 2024 (utlånsforskriften).
  */
 import { amount, kr } from './format';
-import { getLocale } from './i18n';
+import { choose } from './i18n';
 import { annuityPayment } from './loan';
 
-type Pair = readonly [nb: string, en: string];
+/** [bokmål, English], and optionally bokmål for two together ("dere"). */
+type Pair = readonly [nb: string, en: string] | readonly [nb: string, en: string, nbTogether: string];
 
 const NOTES = {
   equity: [
     'Pengene du selv legger i kjøpet: sparepenger, BSU og det familien eventuelt gir deg. Banken vil at du har minst 10 % av prisen selv, og omkostningene kommer i tillegg. En gave teller som egenkapital, et lån fra familien teller som gjeld.',
-    'The money you put into the purchase yourself: savings, BSU and anything family gives you. Banks want at least 10 % of the price from you, with purchase costs on top. A gift counts as equity; a loan from family counts as debt.',
+    'The money you put into the purchase yourself: savings, BSU and anything family gives you. Banks want at least 10 % of the price from you, with purchase costs on top. A gift counts as equity; a loan from family counts as debt.', 'Pengene dere selv legger i kjøpet: sparepenger, BSU og det familien eventuelt gir dere. Banken vil at dere har minst 10 % av prisen selv, og omkostningene kommer i tillegg. En gave teller som egenkapital, et lån fra familien teller som gjeld.',
   ],
   loanAmount: [
     'Beløpet som står på lånetilbudet eller finansieringsbeviset ditt. Med egenkapitalen din blir det det du kan kjøpe for, og boliger med høyere totalpris får et merke i søket. Tilbudene sammenlignes også på dette beløpet.',
-    'The amount on your loan offer or financing certificate. Together with your equity it’s what you can buy for, and homes with a higher total price get a mark in the search. The offers are compared on this amount too.',
+    'The amount on your loan offer or financing certificate. Together with your equity it’s what you can buy for, and homes with a higher total price get a mark in the search. The offers are compared on this amount too.', 'Beløpet som står på lånetilbudet eller finansieringsbeviset deres. Med egenkapitalen deres blir det det dere kan kjøpe for, og boliger med høyere totalpris får et merke i søket. Tilbudene sammenlignes også på dette beløpet.',
   ],
   nominalRate: [
     'Renten banken oppgir, per år. Den viser hva selve lånet koster, uten gebyrene.',
@@ -26,11 +27,11 @@ const NOTES = {
   ],
   effectiveRate: [
     'Renten med alle gebyrene regnet inn. Bruk den når du sammenligner tilbud: lavest effektiv rente er billigst.',
-    'The rate with every fee counted in. Use it to compare offers: the lowest effective rate is the cheapest.',
+    'The rate with every fee counted in. Use it to compare offers: the lowest effective rate is the cheapest.', 'Renten med alle gebyrene regnet inn. Bruk den når dere sammenligner tilbud: lavest effektiv rente er billigst.',
   ],
   loanFee: [
     'Et fast gebyr banken tar hver gang du betaler på lånet, som regel hver måned.',
-    'A fixed fee the bank charges each time you pay on the loan, usually every month.',
+    'A fixed fee the bank charges each time you pay on the loan, usually every month.', 'Et fast gebyr banken tar hver gang dere betaler på lånet, som regel hver måned.',
   ],
   setupFee: [
     'Et engangsgebyr banken tar når lånet opprettes. Det kommer på toppen av renten, så det er med i den effektive renten.',
@@ -38,7 +39,7 @@ const NOTES = {
   ],
   term: [
     'Hvor mange år du betaler ned lånet over. Lengre tid gir lavere beløp hver måned, men du betaler mer rente til sammen.',
-    'How many years you pay the loan back over. A longer term lowers the monthly amount, but you pay more interest overall.',
+    'How many years you pay the loan back over. A longer term lowers the monthly amount, but you pay more interest overall.', 'Hvor mange år dere betaler ned lånet over. Lengre tid gir lavere beløp hver måned, men dere betaler mer rente til sammen.',
   ],
   monthlyPayment: [
     'Renter, avdrag og termingebyr. Vi regner med like store innbetalinger hver måned (annuitetslån), som er det vanligste.',
@@ -46,11 +47,11 @@ const NOTES = {
   ],
   totalCredit: [
     'Alt lånet koster utover beløpet du låner: renter og gebyrer gjennom hele lånetiden, om renten holder seg som nå.',
-    'Everything the loan costs beyond the amount you borrow: interest and fees over the whole term, if the rate stays where it is.',
+    'Everything the loan costs beyond the amount you borrow: interest and fees over the whole term, if the rate stays where it is.', 'Alt lånet koster utover beløpet dere låner: renter og gebyrer gjennom hele lånetiden, om renten holder seg som nå.',
   ],
   expectedPrice: [
     'Prisantydningen er meglerens anslag. Mange boliger går over, så skriv gjerne inn det du tror du må by.',
-    'The asking price is the agent’s estimate. Many homes sell above it, so type in what you think you’ll have to bid.',
+    'The asking price is the agent’s estimate. Many homes sell above it, so type in what you think you’ll have to bid.', 'Prisantydningen er meglerens anslag. Mange boliger går over, så skriv gjerne inn det dere tror dere må by.',
   ],
   salesCosts: [
     'Utgifter ved kjøpet i tillegg til prisen. For selveierboliger er det mest dokumentavgift: 2,5 % av prisen og eventuell fellesgjeld, men for nye boliger bare av tomteverdien. Andels- og aksjeboliger har ingen dokumentavgift, bare gebyrer.',
@@ -58,11 +59,11 @@ const NOTES = {
   ],
   sharedCost: [
     'Det du betaler til borettslaget eller sameiet hver måned. Det dekker ofte renter og avdrag på fellesgjelden, forsikring av bygget og drift.',
-    'What you pay the housing co-op or owners’ association each month. It often covers interest and repayment on the shared debt, building insurance and running costs.',
+    'What you pay the housing co-op or owners’ association each month. It often covers interest and repayment on the shared debt, building insurance and running costs.', 'Det dere betaler til borettslaget eller sameiet hver måned. Det dekker ofte renter og avdrag på fellesgjelden, forsikring av bygget og drift.',
   ],
   sharedDebt: [
     'Din del av lånet til borettslaget eller sameiet. Renter og avdrag på den betaler du gjennom felleskostnadene, og banken regner den som en del av prisen.',
-    'Your share of the co-op’s or owners’ association’s loan. You pay its interest and repayments through the monthly shared costs, and banks count it as part of the price.',
+    'Your share of the co-op’s or owners’ association’s loan. You pay its interest and repayments through the monthly shared costs, and banks count it as part of the price.', 'Deres del av lånet til borettslaget eller sameiet. Renter og avdrag på den betaler dere gjennom felleskostnadene, og banken regner den som en del av prisen.',
   ],
   municipal: [
     'Vann, avløp og renovasjon til kommunen, og eiendomsskatt der kommunen har det. Annonsen oppgir det ofte per år; her står det per måned. I mange borettslag og sameier er det med i felleskostnadene.',
@@ -70,25 +71,25 @@ const NOTES = {
   ],
   loanPayment: [
     'Det du betaler banken hver måned: renter, og avdrag som betaler ned selve lånet.',
-    'What you pay the bank each month: interest, and repayments that pay down the loan itself.',
+    'What you pay the bank each month: interest, and repayments that pay down the loan itself.', 'Det dere betaler banken hver måned: renter, og avdrag som betaler ned selve lånet.',
   ],
   afterTax: [
     'Renter og termingebyr gjør skatten din lavere, med 22 % av beløpet (18,5 % i Finnmark og deler av Nord-Troms). Det gjelder også din del av rentene på fellesgjelden. Tallet gjelder første måned; fradraget blir mindre etter hvert som lånet går ned.',
-    'Interest and loan fees lower your tax by 22 % of the amount (18.5 % in Finnmark and parts of Nord-Troms). Your share of the interest on the shared debt counts too. The figure is for the first month; the deduction shrinks as the loan goes down.',
+    'Interest and loan fees lower your tax by 22 % of the amount (18.5 % in Finnmark and parts of Nord-Troms). Your share of the interest on the shared debt counts too. The figure is for the first month; the deduction shrinks as the loan goes down.', 'Renter og termingebyr gjør skatten deres lavere, med 22 % av beløpet (18,5 % i Finnmark og deler av Nord-Troms). Det gjelder også deres del av rentene på fellesgjelden. Tallet gjelder første måned; fradraget blir mindre etter hvert som lånet går ned.',
   ],
   equityNeeded: [
     'Lånet kan være høyst 90 % av prisen, og fellesgjelden regnes med. Du trenger altså 10 % selv, pluss omkostningene. Stiller noen tilleggssikkerhet for deg, for eksempel foreldrene dine, kan banken låne deg mer.',
-    'The loan can be at most 90 % of the price, shared debt included. So you need 10 % yourself, plus the purchase costs. If someone puts up extra security for you, such as your parents, the bank can lend you more.',
+    'The loan can be at most 90 % of the price, shared debt included. So you need 10 % yourself, plus the purchase costs. If someone puts up extra security for you, such as your parents, the bank can lend you more.', 'Lånet kan være høyst 90 % av prisen, og fellesgjelden regnes med. Dere trenger altså 10 % selv, pluss omkostningene. Stiller noen tilleggssikkerhet for dere, for eksempel foreldrene deres, kan banken låne dere mer.',
   ],
   budget: [
     'Det høyeste du vil bruke på boligen hver måned: lån, felleskostnader og kommunale avgifter.',
-    'The most you want to spend on the home each month: loan, shared costs and municipal fees.',
+    'The most you want to spend on the home each month: loan, shared costs and municipal fees.', 'Det høyeste dere vil bruke på boligen hver måned: lån, felleskostnader og kommunale avgifter.',
   ],
 } satisfies Record<string, Pair>;
 
 export type ExplainKey = keyof typeof NOTES;
 
-export const pick = (p: Pair) => p[getLocale() === 'nb' ? 0 : 1];
+export const pick = (p: Pair) => choose(p);
 
 export function explain(key: ExplainKey): string {
   return pick(NOTES[key]);
@@ -119,6 +120,7 @@ export const why = {
     return pick([
       `Hver 100 000 kr mer i egenkapital gjør lånet like mye mindre, om lag ${kr(less)} mindre i måneden med lånetilbudet du bruker.`,
       `Every 100,000 kr more equity makes the loan that much smaller, about ${kr(less)} less a month with the loan offer you use.`,
+      `Hver 100 000 kr mer i egenkapital gjør lånet like mye mindre, om lag ${kr(less)} mindre i måneden med lånetilbudet dere bruker.`,
     ]);
   },
   /** What 0.1 percentage point less interest is worth in the first year. */
@@ -128,6 +130,7 @@ export const why = {
     return pick([
       `0,1 prosentpoeng lavere rente sparer deg om lag ${kr(saved)} i året på et lån på ${kr(loan)}.`,
       `0.1 percentage point less interest saves you about ${kr(saved)} a year on a loan of ${kr(loan)}.`,
+      `0,1 prosentpoeng lavere rente sparer dere om lag ${kr(saved)} i året på et lån på ${kr(loan)}.`,
     ]);
   },
   fee(feeMonthly: number, years: number): string | undefined {
@@ -148,6 +151,7 @@ export const why = {
     return pick([
       `Med ${amount(shorter)} år i stedet for ${amount(years)} betaler du ${kr(r(b - a))} mer i måneden, men sparer om lag ${kr(r(savedInterest))} i renter.`,
       `With ${amount(shorter)} years instead of ${amount(years)} you pay ${kr(r(b - a))} more a month, but save about ${kr(r(savedInterest))} in interest.`,
+      `Med ${amount(shorter)} år i stedet for ${amount(years)} betaler dere ${kr(r(b - a))} mer i måneden, men sparer om lag ${kr(r(savedInterest))} i renter.`,
     ]);
   },
 };

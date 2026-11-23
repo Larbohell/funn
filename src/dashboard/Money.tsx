@@ -66,7 +66,7 @@ export function Money({ book, settings }: { book: Map<string, TrackedListing>; s
             </Row>}
             <Row
               label={pick(['Budsjett i måneden', 'Monthly budget'])}
-              hint={rent ? pick(['det meste du vil bruke på husleie', 'the most you want to spend on rent']) : pick(['det meste du vil bruke på boligen', 'the most you want to spend on the home'])}
+              hint={rent ? pick(['det meste du vil bruke på husleie', 'the most you want to spend on rent', 'det meste dere vil bruke på husleie']) : pick(['det meste du vil bruke på boligen', 'the most you want to spend on the home', 'det meste dere vil bruke på boligen'])}
               k={rent ? undefined : 'budget'}
               x={x}
             >

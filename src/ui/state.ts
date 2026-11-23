@@ -6,11 +6,12 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { withLoan } from '../lib/finance';
 import { getLastRecheck, getListing, getListings, getOffers, getOpened, getSeenAt, getSettings, subscribe, type LastRecheck } from '../lib/store';
-import { resolveLocale, setLocale } from '../lib/i18n';
+import { resolveLocale, setLocale, setTogether } from '../lib/i18n';
 import type { OffersState, Settings, TrackedListing } from '../lib/types';
 
 export function applyLocale(s: Settings) {
   setLocale(resolveLocale(s.locale));
+  setTogether(!!s.together);
 }
 
 /**

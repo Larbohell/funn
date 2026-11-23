@@ -688,7 +688,7 @@ const CardBar = memo(function CardBar(props: {
         {(mark?.kind === 'limit' || mark?.kind === 'equity') && (
           <span class="bb-card-limit" data-bb-tip={limitWhy}>
             <ArrowUpToLine aria-hidden="true" />
-            {mark.kind === 'limit' ? pick(['Over det du kan kjøpe for', 'More than you can buy for']) : pick(['For lite egenkapital', 'Not enough equity'])}
+            {mark.kind === 'limit' ? pick(['Over det du kan kjøpe for', 'More than you can buy for', 'Over det dere kan kjøpe for']) : pick(['For lite egenkapital', 'Not enough equity'])}
             <span class="bb-sr">. {limitWhy}</span>
           </span>
         )}
