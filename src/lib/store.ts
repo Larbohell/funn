@@ -10,13 +10,15 @@
  *   lastRecheck         { at, checked, failed }
  *   opened              { [finnkode]: time }  (listings you opened, for the "seen" mark; newest 3000)
  *   relistDismissed     { [finnkode]: finnkode[] }  ("not the same home", see relisting.ts)
+ *   agreement           AgreementDraft  (answers for the samboeravtale, see agreement/types.ts)
  */
 import { browser } from 'wxt/browser';
 import { DEFAULT_OFFERS, DEFAULT_SETTINGS } from './defaults';
 import { migrateLegacyLoan } from './finance';
 import { ALL_STRINGS, resolveLocale } from './i18n';
 import { mergeFacts } from './tracking';
-import { sanitizeFacts, sanitizeListing, sanitizeOffers, sanitizeSettings } from './sanitize';
+import { sanitizeAgreement, sanitizeFacts, sanitizeListing, sanitizeOffers, sanitizeSettings } from './sanitize';
+import type { AgreementDraft } from './agreement/types';
 import { sanitizeTravel, type TravelState } from './travel';
 import type { ListingFacts, ListingKind, OffersState, Settings, TrackedListing } from './types';
 
@@ -84,6 +86,23 @@ export async function getOffers(): Promise<OffersState> {
 
 export async function saveOffers(offers: OffersState): Promise<void> {
   await area().set({ offers });
+}
+
+export async function getAgreement(): Promise<AgreementDraft> {
+  return sanitizeAgreement((await area().get('agreement')).agreement);
+}
+
+let agreementQueue: Promise<unknown> = Promise.resolve();
+
+/** Saves answers one after another, so quick edits can't undo each other. */
+export function saveAgreement(patch: Partial<AgreementDraft>): Promise<AgreementDraft> {
+  const run = agreementQueue.then(async () => {
+    const next = sanitizeAgreement({ ...(await getAgreement()), ...patch });
+    await area().set({ agreement: next });
+    return next;
+  });
+  agreementQueue = run.catch(() => {});
+  return run;
 }
 
 export async function getSeenAt(): Promise<number> {
@@ -246,6 +265,7 @@ export type StoreChange = {
   seenAt?: number;
   opened?: Record<string, number>;
   lastRecheck?: LastRecheck;
+  agreement?: AgreementDraft;
   listings: Map<string, TrackedListing | undefined>;
 };
 
@@ -258,6 +278,7 @@ export function subscribe(cb: (change: StoreChange) => void): () => void {
       if (k === 'settings') out.settings = withSettingsDefaults(c.newValue as Partial<Settings>);
       else if (k === 'seenAt') out.seenAt = c.newValue as number;
       else if (k === 'opened') out.opened = sanitizeOpened(c.newValue);
+      else if (k === 'agreement') out.agreement = sanitizeAgreement(c.newValue);
       else if (k === 'lastRecheck') out.lastRecheck = c.newValue as LastRecheck;
       else if (k === 'offers') out.offers = { ...DEFAULT_OFFERS, ...((c.newValue as OffersState) ?? {}) };
       else if (k.startsWith(LISTING_PREFIX)) out.listings.set(k.slice(LISTING_PREFIX.length), c.newValue as TrackedListing | undefined);
@@ -277,10 +298,12 @@ export interface ExportFile {
   listings: TrackedListing[];
   /** Travel time on/off and saved places (not the cached times). */
   travel?: TravelState;
+  /** Answers for the samboeravtale. */
+  agreement?: AgreementDraft;
 }
 
 export async function exportAll(appName: string): Promise<ExportFile> {
-  const [settings, offers, listings, stored] = await Promise.all([getSettings(), getOffers(), getListings(), area().get('travel')]);
+  const [settings, offers, listings, stored] = await Promise.all([getSettings(), getOffers(), getListings(), area().get(['travel', 'agreement'])]);
   return {
     app: appName,
     schemaVersion: SCHEMA_VERSION,
@@ -289,6 +312,7 @@ export async function exportAll(appName: string): Promise<ExportFile> {
     offers,
     listings: [...listings.values()],
     ...(stored.travel ? { travel: sanitizeTravel(stored.travel) } : {}),
+    ...(stored.agreement ? { agreement: sanitizeAgreement(stored.agreement) } : {}),
   };
 }
 
@@ -320,6 +344,7 @@ export async function importAll(file: unknown): Promise<number> {
     const current = sanitizeTravel((await area().get('travel')).travel);
     batch.travel = { ...sanitizeTravel(f.travel), enabled: current.enabled };
   }
+  if (f.agreement) batch.agreement = sanitizeAgreement(f.agreement);
   batch.schemaVersion = SCHEMA_VERSION;
   await area().set(batch);
   return n;

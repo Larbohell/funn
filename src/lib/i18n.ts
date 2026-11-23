@@ -478,6 +478,7 @@ const STRINGS = {
   autoCheckHint: ['Ser etter prisendringer og om boligen er solgt eller utleid, bare for boligene du har lagret.', 'Looks for price changes and whether a home is sold or rented, only for homes you have saved.'],
   tracking: ['Følg med', 'Tracking'],
   money: ['Økonomi', 'Finances'],
+  agreement: ['Samboeravtale', 'Cohabitation agreement'],
   howItAddsUp: ['Slik er det regnet', 'How it adds up'],
   perMonthWord: ['i måneden', 'a month'],
   afterTaxShort: ['{amount} etter rentefradrag', '{amount} after interest deduction'],

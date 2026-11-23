@@ -6,6 +6,7 @@
  * links. Anything that doesn't fit is dropped rather than rejected, so a
  * slightly older or newer backup still imports what it can.
  */
+import { EMPTY_DRAFT, type AgreementDraft, type AgreementHome, type FamilyHelp } from './agreement/types';
 import { DEFAULT_OFFERS, DEFAULT_SETTINGS, DEFAULT_YEARS } from './defaults';
 import { listingUrl } from './finn/url';
 import { MAX_CHANGES } from './tracking';
@@ -448,4 +449,59 @@ export function sanitizeOffers(raw: unknown): OffersState {
   }
   const selected = tagId(o.selected);
   return { amount: num(o.amount, 0) ?? DEFAULT_OFFERS.amount, offers, ...(selected && seen.has(selected) ? { selected } : {}) };
+}
+
+/** The samboeravtale answers (see agreement/types.ts), rebuilt from known fields only. */
+export function sanitizeAgreement(raw: unknown): AgreementDraft {
+  const s = obj(raw);
+  const d = EMPTY_DRAFT;
+  const str = (v: unknown, max = 80) => text(v, max) ?? '';
+  const n = (v: unknown) => num(v, 0, 1e10);
+  const help = (v: unknown): FamilyHelp => {
+    const h = obj(v);
+    return { kind: oneOf(h.kind, ['none', 'gift', 'loan'] as const) ?? 'none', amount: n(h.amount), from: str(h.from, 60) };
+  };
+  const h = isObj(s.home) ? s.home : undefined;
+  const home: AgreementHome | undefined = h
+    ? {
+        id: typeof h.id === 'string' && /^\d{5,12}$/.test(h.id) ? h.id : undefined,
+        source: oneOf(h.source, ['saved', 'link', 'manual'] as const) ?? 'manual',
+        address: str(h.address, 120),
+        postalCode: str(h.postalCode, 10),
+        city: str(h.city, 60),
+        tenure: oneOf(h.tenure, ['selveier', 'andel', 'aksje', 'obligasjon'] as const) ?? 'selveier',
+        askingPrice: n(h.askingPrice),
+        salesCosts: n(h.salesCosts),
+        sharedDebt: n(h.sharedDebt),
+      }
+    : undefined;
+  return {
+    home,
+    bornA: str(s.bornA, 20),
+    bornB: str(s.bornB, 20),
+    children: oneOf(s.children, ['none', 'yes', 'expecting'] as const) ?? d.children,
+    price: n(s.price),
+    salesCosts: n(s.salesCosts),
+    sharedDebt: n(s.sharedDebt),
+    takeover: typeof s.takeover === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.takeover) ? s.takeover : '',
+    matrikkel: str(s.matrikkel),
+    kommune: str(s.kommune, 60),
+    company: str(s.company, 100),
+    shareNo: str(s.shareNo, 30),
+    orgNo: str(s.orgNo, 20),
+    equityA: n(s.equityA),
+    equityB: n(s.equityB),
+    helpA: help(s.helpA),
+    helpB: help(s.helpB),
+    loan: n(s.loan),
+    bank: str(s.bank, 60),
+    loanHolder: oneOf(s.loanHolder, ['both', 'a', 'b'] as const) ?? d.loanHolder,
+    ownershipPct: num(s.ownershipPct, 0, 100),
+    equityFirst: typeof s.equityFirst === 'boolean' ? s.equityFirst : d.equityFirst,
+    payMode: oneOf(s.payMode, ['own', 'equal', 'other'] as const),
+    payPct: num(s.payPct, 0, 100),
+    stays: oneOf(s.stays, ['lots', 'a', 'b'] as const) ?? d.stays,
+    months: num(s.months, 1, 12) ?? d.months,
+    lang: oneOf(s.lang, ['nb', 'en'] as const),
+  };
 }
