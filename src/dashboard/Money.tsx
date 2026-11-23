@@ -9,7 +9,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { pick } from '../lib/explain';
 import { useOffers } from '../ui/state';
 import { Buyers } from './Buyers';
-import { Guide } from './Guide';
+import { Guide, guideFirst } from './Guide';
 import { Offers } from './Offers';
 
 /**
@@ -22,23 +22,29 @@ export function Money({ book, settings }: { book: Map<string, TrackedListing>; s
   const x = useExplain();
   const offers = useOffers();
   const [guide, setGuide] = useState<boolean>();
-  // First visit: walk through it, unless there is already an offer to go on.
-  // Decided once, so answering the offer question doesn't close the guide.
+  // First visit: walk through it, unless something is set up already.
+  // Decided once, so answering a question doesn't close the guide.
   useEffect(() => {
-    if (guide === undefined && offers) setGuide(!settings.guideDone && offers.offers.length === 0);
+    if (guide === undefined && offers) setGuide(guideFirst(settings, offers));
   }, [offers]);
-  const showGuide = !!guide;
+  // Until the offers have loaded we don't know yet; show nothing rather than
+  // flash the page and then swap it for the guide.
+  if (guide === undefined) return <section class="bb-money" />;
+  // While the walk-through is open it is the whole page, so nothing competes
+  // with the one question in front of you.
+  if (guide && offers)
+    return (
+      <section class="bb-money">
+        <Guide settings={settings} offers={offers} onClose={() => setGuide(false)} />
+      </section>
+    );
   return (
     <section class="bb-money">
-      {showGuide && offers ? (
-        <Guide settings={settings} offers={offers} onClose={() => setGuide(false)} />
-      ) : (
-        <p class="bb-lede">
-          <button type="button" class="bb-link" onClick={() => setGuide(true)}>
-            {pick(['Gå gjennom økonomien steg for steg', 'Go through your finances step by step'])}
-          </button>
-        </p>
-      )}
+      <p class="bb-lede">
+        <button type="button" class="bb-link" onClick={() => setGuide(true)}>
+          {pick(['Gå gjennom økonomien steg for steg', 'Go through your finances step by step'])}
+        </button>
+      </p>
       <Buyers settings={settings} />
       <div class="bb-money-grid">
         <div class="bb-set-group">
@@ -53,16 +59,10 @@ export function Money({ book, settings }: { book: Map<string, TrackedListing>; s
               )}
             </Row>
             <Row label={pick(['Budsjett i måneden', 'Monthly budget'])} hint={pick(['det meste du vil bruke på boligen', 'the most you want to spend on the home'])} k="budget" x={x}>
-              <Editable
-                label={pick(['Budsjett i måneden', 'Monthly budget'])}
-                value={settings.budgetMonthly}
-                format={(n) => (n ? kr(n) : '')}
-                onSave={(n) => set({ budgetMonthly: n ?? 0 })}
-              />
+              <Editable label={pick(['Budsjett i måneden', 'Monthly budget'])} value={settings.budgetMonthly} format={(n) => (n ? kr(n) : '')} onSave={(n) => set({ budgetMonthly: n ?? 0 })} />
             </Row>
           </dl>
         </div>
-
       </div>
 
       <div class="bb-money-offers" id="offers">
