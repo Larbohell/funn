@@ -106,7 +106,7 @@ export function Agreement({ book, settings, homeId }: { book: Map<string, Tracke
           }}
         >
           {step === 'intro' && <Intro />}
-          {step === 'home' && <HomeStep book={book} draft={draft} set={set} />}
+          {step === 'home' && <HomeStep book={book} draft={draft} set={set} names={[t.a, t.b]} />}
           {step === 'people' && <People t={t} draft={draft} set={set} />}
           {step === 'purchase' && <Purchase t={t} set={set} />}
           {step === 'register' && <Register t={t} set={set} />}
@@ -165,7 +165,7 @@ function Intro() {
   );
 }
 
-function HomeStep({ book, draft, set }: { book: Map<string, TrackedListing>; draft: AgreementDraft; set: (p: Partial<AgreementDraft>) => void }) {
+function HomeStep({ book, draft, set, names }: { book: Map<string, TrackedListing>; draft: AgreementDraft; set: (p: Partial<AgreementDraft>) => void; names: [string, string] }) {
   const [q, setQ] = useState('');
   const [other, setOther] = useState<'link' | 'manual' | undefined>(draft.home && draft.home.source !== 'saved' ? draft.home.source : undefined);
   const homes = useMemo(
@@ -238,7 +238,26 @@ function HomeStep({ book, draft, set }: { book: Map<string, TrackedListing>; dra
       </p>
       {other === 'link' && <FromLink current={draft.home} choose={choose} />}
       {other === 'manual' && <Manual home={draft.home?.source === 'manual' ? draft.home : undefined} choose={choose} />}
+      <p class="bb-deal-congrats" aria-live="polite">
+        {draft.home?.address ? <Congrats address={draft.home.address} names={names} /> : null}
+      </p>
     </div>
+  );
+}
+
+/** Once they have said which home they bought: they did it, so say so. */
+function Congrats({ address, names }: { address: string; names: [string, string] }) {
+  // First names: this is a warm word, not the contract.
+  const [a, b] = names.map((n) => n.trim().split(/\s+/)[0] ?? '');
+  const both = a && b;
+  return (
+    <>
+      {pick([
+        both ? `Gratulerer med ${address}, ${a} og ${b}!` : `Gratulerer med ${address}!`,
+        both ? `Congratulations on ${address}, ${a} and ${b}!` : `Congratulations on ${address}!`,
+      ])}{' '}
+      <span>{pick(['Håper dere får det godt der.', 'We hope you’ll be happy there.'])}</span>
+    </>
   );
 }
 

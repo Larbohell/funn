@@ -90,6 +90,7 @@ check('search narrows the list', (await dash.locator('.bb-deal-home').count()) =
 await dash.locator('.bb-deal-home').first().click();
 check('the home is chosen', (await dash.locator('.bb-deal-home[aria-checked=true]').count()) === 1);
 check('the preview shows the address', (await paper()).includes('Sannergata 3, 0560 Oslo'));
+check('congratulates them on the home, by name', (await dash.locator('.bb-deal-congrats').innerText()).startsWith('Gratulerer med Sannergata 3, Kari og Ola!'), await dash.locator('.bb-deal-congrats').innerText());
 // The paste fallback refuses what isn't a Finn link, without fetching anything.
 await dash.getByRole('button', { name: 'Lim inn lenken fra Finn' }).click();
 await dash.getByLabel('Lenken til annonsen, eller finnkoden').fill('https://example.com/123456789');

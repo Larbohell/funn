@@ -2256,3 +2256,15 @@ tr:hover .bb-row-acts,
   font-size: 14px;
   color: var(--ink-2);
 }
+
+.bb-deal-congrats {
+  margin: 22px 0 0;
+  min-height: 1.4em;
+  font-family: var(--serif);
+  font-size: 19px;
+  color: var(--ink);
+}
+
+.bb-deal-congrats span {
+  color: var(--ink-2);
+}
