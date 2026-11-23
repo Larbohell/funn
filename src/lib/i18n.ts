@@ -402,8 +402,8 @@ const STRINGS = {
   feedback: ['Tilbakemeldinger?', 'Feedback?'],
   about: ['Om {app}', 'About {app}'],
   aboutBody: [
-    '{app} er ikke tilknyttet FINN.no. Utvidelsen leser boligannonsene du ser på, og lagrer notatene dine lokalt. Ingenting sendes til noen server, med mindre du slår på reisetid, som spør Entur.',
-    '{app} is not affiliated with FINN.no. The extension reads the listings you look at and keeps your notes locally. Nothing is sent to any server unless you turn on travel time, which asks Entur.',
+    '{app} er ikke tilknyttet FINN.no. Utvidelsen leser boligannonsene du ser på, og lagrer notatene dine lokalt. Ingenting sendes til noen server, med mindre du slår på reisetid, da spør vi Entur.',
+    '{app} is not affiliated with FINN.no. The extension reads the listings you look at and keeps your notes locally. Nothing is sent to any server unless you turn on travel time; then we ask Entur.',
   ],
 
   // Added with the v1 UI

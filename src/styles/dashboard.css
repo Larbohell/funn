@@ -148,6 +148,10 @@ a.bb-btn {
   margin: 0;
 }
 
+.bb-foot .bb-foot-about {
+  max-width: none;
+}
+
 .bb-foot .bb-made {
   margin-top: 10px;
 }
