@@ -114,7 +114,7 @@ try {
   await driver.get(D + '#money');
   await driver.navigate().refresh();
   await sleep(1200);
-  const entry = await driver.findElements(By.xpath('//a[contains(., "Lag en samboeravtale for boligen dere kjøpte")]'));
+  const entry = await driver.findElements(By.xpath('//a[contains(., "Lag den enkelt her")]'));
   check('Finances links to the agreement when buying together', entry.length === 1);
   await entry[0].click();
   await sleep(600);

@@ -1962,11 +1962,9 @@ tr:hover .bb-row-acts,
 }
 
 .bb-deal-other .bb-link,
-.bb-deal-entry .bb-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-right: 12px;
+.bb-deal-entry > svg {
+  margin-right: 6px;
+  vertical-align: -2px;
 }
 
 .bb-deal-other svg,

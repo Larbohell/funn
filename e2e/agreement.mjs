@@ -73,7 +73,7 @@ const paper = async () => (await dash.locator('.bb-deal-side .bb-paper').innerTe
 await dash.goto(`${D}#money`);
 await dash.reload();
 await dash.waitForTimeout(800);
-const entry = dash.getByRole('link', { name: 'Lag en samboeravtale for boligen dere kjøpte' });
+const entry = dash.getByRole('link', { name: 'Lag den enkelt her.' });
 check('Finances links to the agreement when buying together', (await entry.count()) === 1);
 await entry.click();
 await dash.waitForTimeout(500);
