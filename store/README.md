@@ -8,7 +8,7 @@ Everything needed to publish Funn on the Chrome Web Store and Firefox Add-ons (A
 | Name, short description | `src/brand.ts`, `public/_locales/{en,nb}/messages.json` |
 | Long description | `listing.en.md`, `listing.nb.md` |
 | Icon | `public/icon/128.png` (brass key on green, from `assets/icon.svg`, `node e2e/icons.mjs`; promo tiles `node e2e/store-tiles.mjs`) |
-| Screenshots, 1280×800 | `screenshots/{en,nb}/`, numbered in upload order. Chrome takes 5 (1 to 5), AMO takes all 7. Made from `PLACEHOLDERS=1 SCALE=2 node e2e/tour.mjs <nb|en> light` at 1440×900, top frame scaled to 1280×800 (search = `16-search-struck`). With PLACEHOLDERS the harness draws neutral shapes for Finn's and agents' photos and logos, and leaves Finn's ad slots blank in the picture (the extension itself never hides ads) |
+| Screenshots, 1280×800 | `screenshots/{en,nb}/`, numbered in upload order. Chrome takes 5 (1 to 5), AMO takes all 7. Made by `STORE=1 SCALE=2 node e2e/tour.mjs <nb|en> light` (writes them straight here). STORE puts made-up homes on Finn's real pages (`e2e/fake-homes.mjs`: invented streets, headings, brokers and agents, no real listing data), uses our AI-generated photos from `listing-images/`, stamps the KI mark from `ai-mark/` on every photo shown (`e2e/ai-marks.mjs`), leaves Finn's ad slots blank in the picture (the extension itself never hides ads), and fails if any real address, name or heading shows up on a shot or in storage |
 | Promo tiles | `promo/small-tile-*.png` (440×280), `promo/marquee-*.png` (1400×560), from `node e2e/store-tiles.mjs` |
 | Privacy policy | `../PRIVACY.md`; public at https://larshellesy.lt/funn/privacy (pages built by `node site/build.mjs`) |
 | Step-by-step publishing guide | `PUBLISHING.md` |

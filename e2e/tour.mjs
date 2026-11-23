@@ -7,6 +7,8 @@ import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { closedUI } from './closed.mjs';
+import { fakeFinn } from './fake-homes.mjs';
+import { composeStore, findPhotos } from './ai-marks.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
@@ -35,9 +37,20 @@ const ctx = await chromium.launchPersistentContext('', {
   colorScheme: scheme,
 });
 
-// PLACEHOLDERS=1 (store screenshots): Finn's and the agents' photos and logos
-// are not ours to publish, so draw neutral placeholders instead.
-if (process.env.PLACEHOLDERS) {
+// STORE=1 (store screenshots): made-up homes with our own AI-generated photos
+// on Finn's real pages (e2e/fake-homes.mjs), the KI mark on every photo, and
+// the seven store shots written to store/screenshots/<locale>/.
+const STORE = !!process.env.STORE;
+if (STORE) process.env.PLACEHOLDERS ||= '1';
+const fake = STORE ? await fakeFinn(ctx, { photos: process.env.PHOTOS ?? 'store/listing-images', log: process.env.VERBOSE ? console.log : undefined }) : null;
+const storeOut = resolve(process.env.STORE_OUT ?? `store/screenshots/${locale}`);
+if (STORE) mkdirSync(storeOut, { recursive: true });
+const STORE_SHOTS = { '20-listing': '1-listing', '16-search-struck': '2-search', '46-money': '3-finances', '45-viewings': '4-viewings', '40-homes': '5-book', '43-compare': '6-compare', '44-map': '7-map' };
+const leaksFound = [];
+
+// PLACEHOLDERS=1: Finn's and the agents' photos and logos are not ours to
+// publish, so draw neutral placeholders instead.
+if (process.env.PLACEHOLDERS && !STORE) {
   const tones = [['#c9b9a0', '#8a9a8c'], ['#b7c3c9', '#7d8b78'], ['#d6c6b0', '#a08a70'], ['#aebbb0', '#6f7f86']];
   let n = 0;
   await ctx.route(/finncdn\.no/, (route) => {
@@ -76,6 +89,33 @@ async function shot(name, opts = {}) {
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${out}/${name}.png`, ...opts });
   console.log('shot', name);
+  if (fake) {
+    const leaks = fake.leaks(await pageText());
+    if (leaks.length) { leaksFound.push({ name, leaks }); console.log('LEAK in', name, leaks); }
+  }
+  if (fake && STORE_SHOTS[name]) {
+    const boxes = await findPhotos(page, fake.aiKeys, { fullPage: !!opts.fullPage });
+    const vp = page.viewportSize();
+    await composeStore(ctx, { pngPath: `${out}/${name}.png`, outPath: `${storeOut}/${STORE_SHOTS[name]}.png`, boxes, scale: Number(process.env.SCALE ?? 1), frame: { w: vp.width, h: vp.width / 1.6 } });
+    console.log('store', STORE_SHOTS[name], `(${boxes.length} marked)`);
+  }
+}
+/** All text and attribute values on the page, closed shadow roots included. */
+async function pageText() {
+  const cdp = await ctx.newCDPSession(page);
+  try {
+    const { root } = await cdp.send('DOM.getDocument', { depth: -1, pierce: true });
+    const parts = [];
+    const walk = (n) => {
+      if (n.nodeValue) parts.push(n.nodeValue);
+      if (n.attributes) parts.push(...n.attributes);
+      for (const c of n.children ?? []) walk(c);
+      for (const s of n.shadowRoots ?? []) walk(s);
+      if (n.contentDocument) walk(n.contentDocument);
+    };
+    walk(root);
+    return parts.join('\n');
+  } finally { await cdp.detach().catch(() => {}); }
 }
 async function shotEl(name, loc, pad = 0) {
   if (!want(name)) return;
@@ -135,7 +175,8 @@ await page.mouse.wheel(0, -150);
 await shot('10-search');
 // Follow a few homes with tags so the book fills up.
 const hrefs = [];
-for (const i of [1, 2, 3, 4]) {
+// Store shots: three flats from here, the houses come from their own pages below.
+for (const i of STORE ? [1, 2, 3] : [1, 2, 3, 4]) {
   await bars.nth(i).scrollIntoViewIfNeeded();
   await page.waitForTimeout(200);
   await bars.nth(i).loc(TAGBTN).click();
@@ -161,16 +202,29 @@ const pick = ui.loc('[data-bb-cal="pick"]');
 if (await pick.count()) { await pick.first().scrollIntoViewIfNeeded(); await pick.first().click(); await page.waitForTimeout(400); await shot('15-search-calpick'); await page.keyboard.press('Escape'); }
 // Narrow windows (store screenshots at 1280) may have fewer cards loaded.
 const strikeAt = Math.min(5, (await bars.count()) - 1);
-await bars.nth(strikeAt).scrollIntoViewIfNeeded();
-await bars.nth(strikeAt).loc('.bb-icon-btn--pen').click();
-await page.waitForTimeout(500);
+// Cards still settling can move under the pointer; try again, and come back
+// if the click landed on a card's link instead.
+for (let t = 0; t < 3; t++) {
+  await bars.nth(strikeAt).scrollIntoViewIfNeeded();
+  await page.waitForTimeout(600);
+  await bars.nth(strikeAt).loc('.bb-icon-btn--pen').click();
+  await page.waitForTimeout(500);
+  if (await ui.loc('.bb-card--struck').count()) break;
+  console.log('NOTE: strike missed, trying again');
+  if (!page.url().includes('search.html')) { await page.goBack(); await page.waitForTimeout(3000); }
+}
 await ui.loc('.bb-card--struck').first().scrollIntoViewIfNeeded();
 await page.mouse.wheel(0, -300);
 await shot('16-search-struck');
 for (const i of [1, 2, 3]) hrefs.push(await page.locator('article a[href*="finnkode="]').nth(i).getAttribute('href').catch(() => null));
 
 // ---- Listing panel ----
-const listing = process.env.LISTING ?? 'https://www.finn.no/realestate/homes/ad.html?finnkode=481331672';
+// Store shots: a page of houses too, so there are houses to match the house photos.
+if (STORE) {
+  await go('https://www.finn.no/realestate/homes/search.html?location=0.20061&property_type=1&property_type=2&property_type=4');
+  hrefs.splice(0, hrefs.length, ...fake.firstWith(['home-5', 'home-6', 'home-7', 'home-4']));
+}
+const listing = process.env.LISTING ?? fake?.galleryListing() ?? 'https://www.finn.no/realestate/homes/ad.html?finnkode=481331672';
 await go(listing);
 const panel = ui.loc('.bb-panel');
 await shot('20-listing');
@@ -208,7 +262,7 @@ if (!(await ui.loc('.bb-ribbon').count())) { console.log('NOTE: tuck-away needed
 await shot('28-ribbon');
 await ui.loc('.bb-ribbon').click().catch(() => console.log('NOTE: no ribbon'));
 await page.waitForTimeout(300);
-for (const h of hrefs.filter(Boolean).slice(0, 2)) {
+for (const h of hrefs.filter(Boolean).slice(0, STORE ? 4 : 2)) {
   await go(new URL(h, 'https://www.finn.no').href);
   await ui.loc('.bb-panel .bb-tagpick .bb-mark').nth(1).click().catch(() => {});
 }
@@ -233,6 +287,7 @@ await shotEl('31-rent-panel', panel);
 
 // ---- Book ----
 await page.goto(dash('#homes'));
+if (fake) await fake.fakeCoords(page);
 await page.evaluate(async () => {
   const all = await chrome.storage.local.get(null);
   const keys = Object.keys(all).filter((k) => k.startsWith('listing:') && all[k].kind === 'buy');
@@ -299,4 +354,11 @@ await page.goto(dash('#welcome'));
 await page.waitForTimeout(700);
 await shot('49-welcome', { fullPage: true });
 writeFileSync(`${out}/axe.json`, JSON.stringify(axeReport, null, 1));
+if (fake) {
+  const stored = JSON.stringify(await page.evaluate(() => chrome.storage.local.get(null)));
+  const leaks = fake.leaks(stored);
+  if (leaks.length) leaksFound.push({ name: 'storage', leaks });
+  console.log(leaksFound.length ? `LEAKS: ${JSON.stringify(leaksFound)}` : 'No real addresses, names or headings on any shot or in storage.');
+  if (leaksFound.length) process.exitCode = 1;
+}
 await ctx.close();
