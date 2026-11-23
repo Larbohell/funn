@@ -235,6 +235,19 @@ for (const [k, e] of kinds) {
   check('the note is saved on that home, all of it, and N/X were typed as text', l?.note === 'Fin utsikt x' && !l?.rejected, JSON.stringify({ note: l?.note, rejected: l?.rejected }));
   const list = (await ui.loc('.bb-keys-list', { host: OVER }).innerText().catch(() => '')).replace(/\n/g, ' ');
   check('key card shows N for a note', /N\s*Skriv et notat/.test(list), list);
+  // Enter saves and closes the sheet; Shift+Enter is a new line (Lars 2026-11-23).
+  const url0 = page.url();
+  await page.keyboard.press('n');
+  await page.waitForTimeout(800);
+  await page.keyboard.press('End');
+  await page.keyboard.press('Shift+Enter');
+  await page.keyboard.type('Bratt trapp');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(800);
+  check('Enter closes the note sheet', (await ui.loc('.bb-pop').count()) === 0);
+  check('…and does not open the listing', page.url() === url0, page.url());
+  const l2 = await sw.evaluate(async (k) => (await chrome.storage.local.get(k))[k], `listing:${id}`);
+  check('Shift+Enter made a new line, Enter saved it', l2?.note === 'Fin utsikt x\nBratt trapp', JSON.stringify(l2?.note));
 }
 
 // Enter opens the listing; O no longer does (Lars 2026-11-23), and the key card says Enter.

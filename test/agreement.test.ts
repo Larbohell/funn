@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vitest';
+import { writeFileSync } from 'node:fs';
+import { DEFAULT_SETTINGS } from '../src/lib/defaults';
+import { EMPTY_DRAFT, type AgreementDraft } from '../src/lib/agreement/types';
+import { settle, terms, tenureOf } from '../src/lib/agreement/model';
+import { agreementDoc, countBlanks, gen, longDate, money } from '../src/lib/agreement/text';
+import { agreementPdf, measure } from '../src/lib/agreement/pdf';
+import type { OffersState, Settings } from '../src/lib/types';
+
+const settings: Settings = {
+  ...DEFAULT_SETTINGS,
+  together: true,
+  myName: 'Kari',
+  equity: 600_000,
+  partner: { name: 'Lars', equity: 200_000, incomeMonthly: 0 },
+  ownershipPct: 50,
+  payBy: 'equal',
+};
+const offers: OffersState = { amount: 0, offers: [{ id: 'x', bank: 'DNB', ratePct: 5, years: 30, feeMonthly: 50, setupFee: 0 }], selected: 'x' };
+const draft: AgreementDraft = {
+  ...EMPTY_DRAFT,
+  home: { source: 'saved', id: '123456789', address: 'Storgata 1', postalCode: '0182', city: 'Oslo', tenure: 'selveier', askingPrice: 4_000_000, salesCosts: 102_000 },
+  bornA: '01.02.1990',
+  bornB: '03.04.1991',
+  takeover: '2027-03-01',
+  helpA: { kind: 'gift', amount: 300_000, from: 'mamma og pappa' },
+};
+
+describe('agreement terms', () => {
+  it('fills blanks from Finances, the offer and the home', () => {
+    const t = terms(draft, settings, offers);
+    expect(t.a).toBe('Kari');
+    expect(t.b).toBe('Lars');
+    expect(t.price).toBe(4_000_000);
+    expect(t.loan).toBe(4_000_000 + 102_000 - 800_000);
+    expect(t.bank).toBe('DNB');
+    expect(t.equityShareA).toBe(75);
+    expect(t.mismatch).toBe(true);
+    expect(t.equityFirst).toBe(true);
+    expect(t.payA).toBe(50);
+  });
+
+  it('does not take the user’s own estimate as a bank name', () => {
+    const t = terms(draft, settings, { ...offers, offers: [{ ...offers.offers[0], bank: 'Mitt anslag' }] });
+    expect(t.bank).toBe('');
+  });
+
+  it('sees no mismatch when ownership follows equity', () => {
+    const t = terms({ ...draft, ownershipPct: 75 }, settings, offers);
+    expect(t.mismatch).toBe(false);
+    expect(t.equityFirst).toBe(false);
+  });
+
+  it('shares equity first, then the rest by ownership', () => {
+    expect(settle(800_000, 600_000, 200_000, 50)).toEqual([600_000, 200_000]);
+    expect(settle(1_000_000, 600_000, 200_000, 50)).toEqual([700_000, 300_000]);
+    // A loss is shared by ownership too.
+    expect(settle(600_000, 600_000, 200_000, 50)).toEqual([500_000, 100_000]);
+    // With ownership following equity, equity-first changes nothing.
+    expect(settle(1_000_000, 600_000, 200_000, 75)).toEqual([750_000, 250_000]);
+  });
+
+  it('reads Finn’s tenure labels', () => {
+    expect(tenureOf('Eier (Selveier)')).toBe('selveier');
+    expect(tenureOf('Andel')).toBe('andel');
+    expect(tenureOf('Aksje')).toBe('aksje');
+    expect(tenureOf(undefined)).toBe('selveier');
+  });
+});
+
+describe('agreement text', () => {
+  it('formats money, dates and names per language', () => {
+    expect(money(1_250_000, 'nb')).toBe('1 250 000 kr');
+    expect(money(1_250_000, 'en')).toBe('NOK 1,250,000');
+    expect(longDate('2027-03-01', 'nb')).toBe('1. mars 2027');
+    expect(longDate('2027-03-01', 'en')).toBe('1 March 2027');
+    expect(gen('Kari', 'nb')).toBe('Karis');
+    expect(gen('Lars', 'nb')).toBe('Lars’');
+  });
+
+  it('writes the agreement with the couple’s numbers', () => {
+    const doc = agreementDoc(terms(draft, settings, offers), 'nb');
+    const all = JSON.stringify(doc.body);
+    expect(all).toContain('Storgata 1');
+    expect(all).toContain('gave til ');
+    expect(all).toContain('Deretter får hver av oss tilbake egenkapitalen');
+    expect(all).not.toContain('undefined');
+    expect(all).not.toContain('NaN');
+    // gnr./bnr. and kommune were not answered: two lines to write on.
+    expect(countBlanks(doc)).toBe(2);
+  });
+
+  it('words a co-op without land register numbers', () => {
+    const t = terms({ ...draft, home: { ...draft.home!, tenure: 'andel', sharedDebt: 900_000 } }, settings, offers);
+    const all = JSON.stringify(agreementDoc(t, 'nb').body);
+    expect(all).toContain('Borettslag');
+    expect(all).toContain('fellesgjelden');
+    expect(all).not.toContain('Gnr.');
+  });
+
+  it('has an English version with the same parts', () => {
+    const t = terms(draft, settings, offers);
+    const nb = agreementDoc(t, 'nb');
+    const en = agreementDoc(t, 'en');
+    expect(en.body.length).toBe(nb.body.length);
+    expect(JSON.stringify(en.body)).toContain('Cohabitation agreement');
+  });
+});
+
+describe('agreement PDF', () => {
+  it('is a valid PDF that names the couple', () => {
+    const t = terms(draft, settings, offers);
+    for (const lang of ['nb', 'en'] as const) {
+      const bytes = agreementPdf(agreementDoc(t, lang));
+      const text = new TextDecoder('latin1').decode(bytes);
+      expect(text.startsWith('%PDF-1.4')).toBe(true);
+      expect(text.trimEnd().endsWith('%%EOF')).toBe(true);
+      expect(text).toContain('(Kari)');
+      if (process.env.AGREEMENT_PDF) writeFileSync(`${process.env.AGREEMENT_PDF}-${lang}.pdf`, bytes);
+    }
+  });
+
+  it('measures Norwegian letters with the font’s own widths', () => {
+    expect(measure('æøå', 'R', 10)).toBeGreaterThan(10);
+    expect(measure('A', 'R', 1000)).toBe(722);
+  });
+});

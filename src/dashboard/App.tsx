@@ -9,13 +9,14 @@ import { Changes } from './Changes';
 import { Compare } from './Compare';
 import { Homes } from './Homes';
 import { Money } from './Money';
+import { Agreement } from './Agreement';
 import { SettingsView } from './SettingsView';
 import { BookPhotosHost } from './BookPhotos';
 import { applyBookTheme } from './theme';
 
 const FINN_ORIGIN = 'https://www.finn.no/*';
 
-export type View = 'homes' | 'map' | 'compare' | 'viewings' | 'money' | 'settings';
+export type View = 'homes' | 'map' | 'compare' | 'viewings' | 'money' | 'settings' | 'agreement';
 
 interface Route {
   view: View;
@@ -27,6 +28,8 @@ function parseHash(): Route {
   const [view, rest] = h.split('=');
   if (view === 'compare') return { view, ids: (rest ?? '').split(',').filter((x) => /^\d+$/.test(x)) };
   if (view === 'money' || view === 'settings') return { view, ids: [] };
+  // The samboeravtale, optionally for one saved home (#agreement=<finnkode>).
+  if (view === 'agreement') return { view, ids: /^\d+$/.test(rest ?? '') ? [rest] : [] };
   // Viewings and the map used to be tabs of their own; they are now views
   // inside Homes, and older links and bookmarks open that view.
   if (view === 'viewings' || view === 'map') return { view, ids: [] };
@@ -106,7 +109,7 @@ export function App() {
           </h1>
           <nav class="bb-nav" aria-label={BRAND.name}>
             {nav.map(([v, label]) => (
-              <a key={v} href={`#${v}`} aria-current={route.view === v || (v === 'homes' && onHomes) ? 'page' : undefined} onClick={(e) => (e.preventDefault(), go(v, v === 'compare' && selected.length <= 5 ? selected : []))}>
+              <a key={v} href={`#${v}`} aria-current={route.view === v || (v === 'homes' && onHomes) || (v === 'money' && route.view === 'agreement') ? 'page' : undefined} onClick={(e) => (e.preventDefault(), go(v, v === 'compare' && selected.length <= 5 ? selected : []))}>
                 {label}
               </a>
             ))}
@@ -151,6 +154,7 @@ export function App() {
           <Compare book={book} settings={settings} ids={route.ids.length ? route.ids : selected.length <= 5 ? selected : []} tooMany={route.ids.length ? 0 : selected.length > 5 ? selected.length : 0} kind={kind} />
         )}
         {route.view === 'money' && <Money book={book} settings={settings} />}
+        {route.view === 'agreement' && <Agreement book={book} settings={settings} homeId={route.ids[0]} />}
         {route.view === 'settings' && <SettingsView book={book} settings={settings} />}
       </main>
       <BookPhotosHost />

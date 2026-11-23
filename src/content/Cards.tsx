@@ -494,6 +494,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
                   rows={5}
                   value={book.get(pop.slot.id)?.note ?? ''}
                   onSave={(note) => (book.has(pop.slot.id) || note) && act.setNote(pop.slot.ctx, note)}
+                  onDone={() => setPop(undefined)}
                 />
               )}
               {pop.kind === 'viewings' && (

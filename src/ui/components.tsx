@@ -264,7 +264,11 @@ export function Editable(props: {
 }
 
 /** Ruled note paper that saves as you type. */
-export function NoteField(props: { value: string; onSave: (s: string) => void; autoFocus?: boolean; rows?: number; kind?: 'buy' | 'rent' }) {
+/**
+ * A note written like on paper. With `onDone` it is a small sheet: Enter (or
+ * Cmd/Ctrl+Enter) saves and closes it, Shift+Enter starts a new line.
+ */
+export function NoteField(props: { value: string; onSave: (s: string) => void; autoFocus?: boolean; rows?: number; kind?: 'buy' | 'rent'; onDone?: () => void }) {
   const [text, setText] = useState(props.value);
   const [state, setState] = useState<'idle' | 'dirty' | 'saved'>('idle');
   const timer = useRef<number>();
@@ -319,6 +323,12 @@ export function NoteField(props: { value: string; onSave: (s: string) => void; a
           setState('dirty');
           if (timer.current) clearTimeout(timer.current);
           timer.current = window.setTimeout(flush, 600);
+        }}
+        onKeyDown={(e) => {
+          if (!props.onDone || e.key !== 'Enter' || e.shiftKey || e.altKey || e.isComposing) return;
+          e.preventDefault();
+          if (state === 'dirty') flush();
+          props.onDone();
         }}
         onBlur={() => state === 'dirty' && flush()}
       />

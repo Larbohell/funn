@@ -1,3 +1,4 @@
+import { FileSignature } from 'lucide-preact';
 import { useState } from 'preact/hooks';
 import { pick } from '../lib/explain';
 import { household, myShare } from '../lib/finance';
@@ -129,10 +130,13 @@ export function Buyers({ settings }: { settings: Settings }) {
           </div>
           <p class="bb-explain">
             {splitSentence(settings, me, other, share)}{' '}
-            {pick([
-              'Det vanlige er at den som legger inn mer egenkapital, eier mer. Skriv ned avtalen deres, for eksempel i en samboeravtale.',
-              'Usually whoever puts in more equity owns more. Write down what you agree, for example in a cohabitation agreement.',
-            ])}
+            {pick(['Det vanlige er at den som legger inn mer egenkapital, eier mer.', 'Usually whoever puts in more equity owns more.'])}
+          </p>
+          <p class="bb-deal-entry">
+            <a class="bb-link" href="#agreement">
+              <FileSignature aria-hidden="true" />
+              {pick(['Lag en samboeravtale for boligen dere kjøpte', 'Make a cohabitation agreement for the home you bought'])}
+            </a>
           </p>
         </>
       )}

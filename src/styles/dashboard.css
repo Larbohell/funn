@@ -1795,3 +1795,436 @@ tr:hover .bb-row-acts,
 .bb-offer-table tr.is-chosen .bb-bank {
   font-weight: 700;
 }
+
+/* ---------- Samboeravtale (cohabitation agreement) ---------- */
+
+.bb-deal {
+  display: grid;
+  grid-template-columns: minmax(0, 600px) minmax(0, 1fr);
+  gap: 56px;
+  align-items: start;
+  margin-bottom: 40px;
+}
+
+.bb-deal--review {
+  grid-template-columns: minmax(0, 780px);
+}
+
+.bb-deal-main {
+  padding: 18px 0 26px;
+  border-top: 1px solid var(--rule-strong);
+}
+
+.bb-deal--review .bb-deal-main {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.bb-deal-side {
+  position: sticky;
+  top: 16px;
+}
+
+@media (max-width: 1099px) {
+  .bb-deal {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bb-deal-side {
+    display: none;
+  }
+}
+
+.bb-deal-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 360px;
+  margin: 4px 0 10px;
+  color: var(--ink-3);
+}
+
+.bb-deal-search svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.bb-deal-search input {
+  flex: 1;
+  font-size: 15px;
+}
+
+.bb-deal-homes {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  max-height: 360px;
+  overflow-y: auto;
+  border-top: 1px solid var(--rule);
+}
+
+.bb-deal-home {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 4px;
+  text-align: left;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink);
+}
+
+.bb-deal-home:hover {
+  background: var(--paper-2);
+}
+
+.bb-deal-home[aria-checked='true'] {
+  background: var(--paper-2);
+}
+
+.bb-deal-home img,
+.bb-deal-noimg {
+  width: 64px;
+  height: 46px;
+  object-fit: cover;
+  flex: none;
+  background: var(--paper-3);
+}
+
+.bb-deal-home-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.bb-deal-home-text strong {
+  font-family: var(--serif);
+  font-size: 16px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bb-deal-home-text small {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.bb-deal-check {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+  flex: none;
+}
+
+.bb-deal-none {
+  padding: 10px 4px;
+}
+
+.bb-deal-other {
+  margin: 16px 0 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.bb-deal-other .bb-link,
+.bb-deal-entry .bb-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: 12px;
+}
+
+.bb-deal-other svg,
+.bb-deal-entry svg {
+  width: 15px;
+  height: 15px;
+}
+
+.bb-deal-sub {
+  margin-top: 14px;
+}
+
+.bb-deal-sub .bb-guide-fields {
+  align-items: flex-end;
+}
+
+.bb-deal-url {
+  width: 340px;
+}
+
+.bb-deal-url.bb-field--wide {
+  max-width: 340px;
+}
+
+.bb-deal-warn {
+  margin: 10px 0 0;
+  font-size: 13.5px;
+  color: var(--warn);
+}
+
+.bb-deal-picked,
+.bb-deal-saved {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: var(--good);
+}
+
+.bb-deal-picked svg,
+.bb-deal-saved svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.bb-deal-tenure {
+  margin-top: 16px;
+}
+
+.bb-deal-people {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 130px;
+  gap: 12px 20px;
+  max-width: 460px;
+}
+
+.bb-deal-people .bb-field,
+.bb-deal-people .bb-field--wide {
+  width: auto;
+  max-width: none;
+}
+
+.bb-deal-q2 {
+  margin-top: 26px;
+}
+
+.bb-deal-q2 legend,
+.bb-deal-help legend {
+  font-family: var(--sans);
+  font-size: 14px;
+  color: var(--ink-2);
+  margin-bottom: 8px;
+}
+
+.bb-deal-q2 legend small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--ink-3);
+  margin-top: 2px;
+}
+
+.bb-deal-help {
+  margin-top: 22px;
+}
+
+.bb-deal-help .bb-guide-fields {
+  margin-top: 10px;
+}
+
+.bb-deal-entry {
+  margin: 10px 0 0;
+  font-size: 14px;
+}
+
+.bb-deal-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-bottom: 14px;
+}
+
+.bb-deal-bar .bb-views {
+  margin-left: auto;
+}
+
+.bb-deal-edit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 18px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+/* The agreement on paper: the PDF's own wording and order, set like a printed page. */
+.bb-paper {
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  position: relative;
+}
+
+.bb-paper--full {
+  max-height: none;
+  overflow: visible;
+}
+
+.bb-paper-sheet {
+  background: #fffdf8;
+  color: #1f2a2e;
+  box-shadow: var(--shadow);
+  padding: 44px 48px;
+  font-family: Times, 'Times New Roman', var(--serif);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.bb-paper-sheet + .bb-paper-sheet {
+  margin-top: 24px;
+}
+
+.bb-deal-side .bb-paper-sheet {
+  padding: 30px 32px;
+  font-size: 12px;
+}
+
+.bb-paper-block {
+  margin: 0 -8px;
+  padding: 0 8px;
+  transition: background-color 0.25s var(--ease);
+}
+
+.bb-paper-block.is-current {
+  background: rgba(255, 210, 60, 0.28);
+}
+
+.bb-paper-block.is-editable {
+  cursor: pointer;
+}
+
+.bb-paper-block.is-editable:hover {
+  background: rgba(255, 210, 60, 0.18);
+}
+
+.bb-paper-title h3 {
+  margin: 0;
+  font-size: 1.9em;
+  line-height: 1.15;
+}
+
+.bb-paper-title p {
+  margin: 4px 0 18px;
+  font-style: italic;
+  font-size: 1.1em;
+}
+
+.bb-paper-sheet h4 {
+  margin: 1.4em 0 0.3em;
+  font-size: 1.1em;
+}
+
+.bb-paper-sheet p {
+  margin: 0 0 0.6em;
+}
+
+.bb-paper-sheet ol,
+.bb-paper-sheet ul {
+  margin: 0 0 0.6em;
+  padding-left: 1.5em;
+}
+
+.bb-paper-sheet li {
+  margin-bottom: 0.3em;
+}
+
+.bb-paper-quiet {
+  font-style: italic;
+  font-size: 0.92em;
+}
+
+.bb-paper-blank {
+  display: inline-block;
+  min-width: 3em;
+  height: 1em;
+  vertical-align: -0.2em;
+  border-bottom: 1px solid #5f6a6f;
+}
+
+.bb-paper-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.4em 0 0.8em;
+}
+
+.bb-paper-table th {
+  font-weight: normal;
+  font-style: italic;
+  font-size: 0.9em;
+  text-align: left;
+  border-bottom: 1px solid #5f6a6f;
+  padding: 2px 6px;
+}
+
+.bb-paper-table td {
+  border-bottom: 1px solid #d6d0c4;
+  padding: 5px 6px;
+  vertical-align: middle;
+}
+
+.bb-paper-table .bb-num-col {
+  text-align: right;
+}
+
+.bb-paper-empty td {
+  height: 1.8em;
+}
+
+.bb-paper-sign {
+  margin-top: 2.4em;
+}
+
+.bb-paper-sign-line {
+  border-top: 1px solid #5f6a6f;
+  padding-top: 3px;
+  font-size: 0.92em;
+  width: 45%;
+  min-height: 1.4em;
+}
+
+.bb-paper-sign-row {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 3em;
+}
+
+@media (max-width: 640px) {
+  .bb-paper-sheet {
+    padding: 24px 18px;
+  }
+}
+
+/* Parts follow on without gaps, so a highlighted section reads as one band. */
+.bb-paper-block > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.bb-paper-block {
+  padding-bottom: 0.6em;
+}
+
+.bb-paper-block > h4 {
+  padding-top: 1em;
+}
+
+.bb-deal-help .bb-field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+}
+
+.bb-guide-own .bb-link {
+  justify-self: start;
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+.bb-deal-review > .bb-explain {
+  max-width: none;
+}
