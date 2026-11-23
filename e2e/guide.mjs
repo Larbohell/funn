@@ -37,10 +37,13 @@ const store = () => dash.evaluate(() => chrome.storage.local.get(null));
 const settings = async () => (await store()).settings ?? {};
 async function fresh(seed) {
   await dash.goto(D);
+  // Buying is already known here (from a saved home or the empty overview);
+  // the buy-or-rent first question is covered by e2e/aim.mjs.
+  seed = { ...seed, settings: { aim: 'buy', ...(seed?.settings ?? {}) } };
   await dash.evaluate(async (s) => {
     await chrome.storage.local.clear();
     if (s) await chrome.storage.local.set(s);
-  }, seed ?? null);
+  }, seed);
   await dash.goto(`${D}#money`);
   await dash.reload();
   await dash.waitForTimeout(900);

@@ -23,6 +23,10 @@ const sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent('serviceworker'));
 const extId = new URL(sw.url()).host;
 await new Promise((r) => setTimeout(r, 1000));
 for (const p of ctx.pages()) if (p.url().startsWith('chrome-extension')) await p.close();
+// The one-time questions (two-photo cards, calendar, background checks) are
+// answered, as they would be after a first visit: the two-photo popup sits
+// over the card bar until it is answered.
+await sw.evaluate(() => chrome.storage.local.set({ settings: { twinPhotos: 'two', calendarAsked: true, autoCheckAsked: true } }));
 const page = ctx.pages()[0] ?? (await ctx.newPage());
 const errors = [];
 page.on('pageerror', (e) => !/#418/.test(e.message) && errors.push(e.message));
@@ -71,6 +75,7 @@ await page.waitForTimeout(300);
 check('card: save button says "Lagre"', (await card(1).loc(SAVE).getAttribute('aria-label')) === 'Lagre');
 await card(1).loc(SAVE).click();
 check('card: save puts the home in the book', await until(async () => !!(await listing(c1))));
+check('card: the first saved home, for sale, means buying', await until(async () => (await store()).settings?.aim === 'buy'));
 check('card: button turns into "Lagret"', await until(async () => (await card(1).loc(SAVE).getAttribute('aria-pressed')) === 'true'));
 const art1 = await page.locator(`article:has(> ${CARD})`).nth(1).boundingBox();
 await shot('card-saved', { x: art1.x - 8, y: art1.y - 8, width: art1.width + 16, height: art1.height + 16 });
