@@ -69,7 +69,7 @@ await dash.waitForTimeout(600);
 await next();
 
 // --- No saved homes: paste a live link --------------------------------------
-check('with no saved homes it says so', (await dash.locator('.bb-deal-other').innerText()).includes('ikke lagret i Funn'));
+check('with no saved homes it says so', (await dash.locator('.bb-deal-other').innerText()).includes('ikke lagret den ennå'));
 await dash.getByRole('button', { name: 'Lim inn lenken fra Finn' }).click();
 const field = dash.getByLabel('Lenken til annonsen, eller finnkoden');
 const variants = [

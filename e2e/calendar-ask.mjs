@@ -76,6 +76,11 @@ if (i < 0) {
 const calBtn = () => ui.loc('[data-bb-cal]', { host: CARD, hostIndex: i });
 const ask = (host = OVERLAY) => ui.loc('[data-bb-cal-ask]', { host });
 
+// ---- Search card: before the choice the button just says "add", no file talk
+{
+  const pre = await calBtn().getAttribute('aria-label');
+  check('before choosing, the button says it adds to the calendar, not a file', /i kalenderen/.test(pre || '') && !/kalenderfil|Last ned/.test(pre || ''), pre);
+}
 // ---- Search card: first press asks
 await calBtn().click();
 await until(() => ask().count(), 3000);

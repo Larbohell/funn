@@ -8,9 +8,13 @@ import * as act from './actions';
 import { askCalendar, canAskCalendar } from './CalendarAsk';
 import { downloadIcs, eventsIcs, viewingEvent, webCalendarUrl } from './calendar';
 
-/** Says what the button will do with the user's calendar setting. */
-export function calendarTitle(link: CalendarLink, v: Viewing): string {
+/**
+ * Says what the button will do with the user's calendar setting. Before the
+ * user has picked a calendar the press asks first, so it just says "add".
+ */
+export function calendarTitle(link: CalendarLink, v: Viewing, asked = true): string {
   const when = weekdayTime(v.start);
+  if (!asked) return t('calTitleAsk', { when });
   if (link === 'google') return t('calTitleGoogle', { when });
   if (link === 'outlook' || link === 'office') return t('calTitleOutlook', { when });
   return t('calTitleIcs', { when });
@@ -38,7 +42,7 @@ export function CalendarAction(props: {
 }) {
   const { ctx, viewing, link } = props;
   const event = viewingEvent({ ...ctx, note: props.note }, viewing);
-  const title = calendarTitle(link, viewing);
+  const title = calendarTitle(link, viewing, props.asked);
   const Icon = props.inCalendar ? CalendarCheck : CalendarPlus;
   const body = props.icon ? <Icon aria-hidden="true" /> : (
     <>
