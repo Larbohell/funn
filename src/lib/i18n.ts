@@ -226,7 +226,7 @@ const STRINGS = {
   calAskOutlookWhat: ['Privat Microsoft-konto', 'Personal Microsoft account'],
   calAskOffice: ['Outlook for jobb eller skole', 'Outlook for work or school'],
   calAskOfficeWhat: ['Microsoft 365', 'Microsoft 365'],
-  calAskFoot: ['Du lagrer visningen selv i kalenderen; {app} sender ingenting dit. Du kan endre valget i innstillingene.', 'You save the viewing in your calendar yourself; {app} sends nothing there. You can change this in settings.'],
+  calAskFoot: ['Du kan endre valget i innstillingene.', 'You can change this in settings.'],
   calAskSettings: ['Åpne innstillingene', 'Open settings'],
   calPickViewing: ['Hvilken visning vil du legge i kalenderen?', 'Which viewing do you want in your calendar?'],
   viewings: ['Visninger', 'Viewings'],
