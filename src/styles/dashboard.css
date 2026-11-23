@@ -152,6 +152,15 @@ a.bb-btn {
   max-width: none;
 }
 
+.bb-foot {
+  text-align: center;
+}
+
+.bb-foot p {
+  margin-left: auto;
+  margin-right: auto;
+}
+
 .bb-foot .bb-made {
   margin-top: 10px;
 }
