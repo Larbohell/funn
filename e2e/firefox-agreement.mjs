@@ -160,14 +160,14 @@ try {
   const picked = got ? await (await $('.bb-deal-picked')).getText() : '';
   check('a live Finn link fills the home', got && (await paper()).includes(picked.split(',')[0]), picked);
   const reg = (await store()).agreement;
-  check('and its register numbers', !!(reg.company && reg.orgNo) || !!(reg.matrikkel && /^\d{4}$/.test(reg.kommune ?? '')), JSON.stringify({ m: reg.matrikkel, k: reg.kommune, c: reg.company, s: reg.shareNo, o: reg.orgNo }));
+  check('and its register numbers', !!(reg.company && reg.orgNo) || !!(reg.gnr && /^\d{4}$/.test(reg.kommune ?? '')), JSON.stringify({ g: reg.gnr, b: reg.bnr, n: reg.snr, k: reg.kommune, c: reg.company, s: reg.shareNo, o: reg.orgNo }));
   // Back to the saved co-op, by keyboard.
   await typeInto(await $('.bb-deal-search input'), 'sanner');
   await (await $('.bb-deal-search input')).sendKeys(Key.TAB);
   await driver.switchTo().activeElement().sendKeys(Key.SPACE);
   await sleep(250);
   check('a saved home can be picked with Tab and Space', (await $$('.bb-deal-home[aria-checked=true]')).length === 1);
-  check('the register numbers from the pasted home are gone', !(await store()).agreement.orgNo && !(await store()).agreement.matrikkel);
+  check('the register numbers from the pasted home are gone', !(await store()).agreement.orgNo && !(await store()).agreement.gnr);
   await next();
 
   // --- The questions -------------------------------------------------------

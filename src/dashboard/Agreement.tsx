@@ -185,7 +185,7 @@ function HomeStep({ book, draft, set }: { book: Map<string, TrackedListing>; dra
   const choose = (home: AgreementHome, register?: ListingRegister) => {
     const prev = draft.home;
     const other = !prev || prev.source !== home.source || (prev.id ?? '') !== (home.id ?? '');
-    const fresh = other ? { price: undefined, salesCosts: undefined, sharedDebt: undefined, loan: undefined, matrikkel: '', kommune: '', company: '', shareNo: '', orgNo: '' } : {};
+    const fresh = other ? { price: undefined, salesCosts: undefined, sharedDebt: undefined, loan: undefined, gnr: '', bnr: '', snr: '', kommune: '', company: '', shareNo: '', orgNo: '' } : {};
     // What the listing page says fills only what isn't answered already.
     const filled = Object.fromEntries(Object.entries(register ?? {}).filter(([k, v]) => v && (other || !draft[k as keyof ListingRegister])));
     set({ home, ...fresh, ...filled });
@@ -380,7 +380,7 @@ function Register({ t, set }: { t: Terms; set: (p: Partial<AgreementDraft>) => v
     <Q
       q={company ? pick(['Hvilken andel er det?', 'Which share is it?']) : pick(['Hvor står boligen i grunnboken?', 'Where is the home in the land register?'])}
       note={
-        t.home?.source === 'link' && (company ? t.company || t.shareNo || t.orgNo : t.matrikkel || t.kommune)
+        t.home?.source === 'link' && (company ? t.company || t.shareNo || t.orgNo : t.gnr || t.kommune)
           ? pick([
               'Vi har fylt inn det annonsen viste. Sjekk det mot kjøpekontrakten, og rett det som ikke stemmer.',
               'We filled in what the listing showed. Check it against the purchase contract, and correct anything that’s wrong.',
@@ -399,8 +399,16 @@ function Register({ t, set }: { t: Terms; set: (p: Partial<AgreementDraft>) => v
         </div>
       ) : (
         <div class="bb-guide-fields">
-          <Text label={pick(['Gnr./bnr. (og snr.)', 'Gnr./bnr. (and snr.)'])} value={t.matrikkel} set={(v) => set({ matrikkel: v })} placeholder="12/345" max={80} />
+          <Text label={pick(['Gårdsnummer (gnr.)', 'Land number (gnr.)'])} value={t.gnr} set={(v) => set({ gnr: v })} max={6} digits />
+          <Text label={pick(['Bruksnummer (bnr.)', 'Title number (bnr.)'])} value={t.bnr} set={(v) => set({ bnr: v })} max={6} digits />
+          <Text label={pick(['Seksjonsnummer (snr.)', 'Section number (snr.)'])} value={t.snr} set={(v) => set({ snr: v })} max={6} digits />
           <Text label={pick(['Kommune', 'Municipality'])} value={t.kommune} set={(v) => set({ kommune: v })} placeholder={t.home?.city || undefined} max={60} />
+          <p class="bb-explain bb-deal-snr">
+            {pick([
+              'Seksjonsnummer har bare leiligheter i et sameie. Er det et hus, lar dere det feltet stå tomt.',
+              'Only flats in a sameie have a section number. For a house, leave that field empty.',
+            ])}
+          </p>
         </div>
       )}
     </Q>
@@ -480,7 +488,7 @@ function Loan({ t, A, B, set }: { t: Terms; A: string; B: string; set: (p: Parti
         <Text label={pick(['Bank', 'Bank'])} value={t.bank} set={(v) => set({ bank: v })} wide max={60} />
       </div>
       <fieldset class="bb-choice bb-guide-choice bb-deal-q2">
-        <legend>{pick(['Hvem står på lånet?', 'Whose name is the loan in?'])}</legend>
+        <legend>{pick(['Hvem står lånet på?', 'Whose name is the loan in?'])}</legend>
         {(['both', 'a', 'b'] as const).map((v) => (
           <label key={v}>
             <input type="radio" name="bb-deal-holder" checked={t.loanHolder === v} onChange={() => set({ loanHolder: v })} />
@@ -845,7 +853,7 @@ function Q(props: { q: string; note: string; children: preact.ComponentChildren 
   );
 }
 
-function Text(props: { label: string; value: string; set: (v: string) => void; placeholder?: string; wide?: boolean; max?: number }) {
+function Text(props: { label: string; value: string; set: (v: string) => void; placeholder?: string; wide?: boolean; max?: number; digits?: boolean }) {
   const [v, setV] = useState(props.value);
   return (
     <label class={`bb-field${props.wide ? ' bb-field--wide' : ''}`}>
@@ -855,8 +863,11 @@ function Text(props: { label: string; value: string; set: (v: string) => void; p
         value={v}
         placeholder={props.placeholder}
         maxLength={props.max ?? 80}
+        inputMode={props.digits ? 'numeric' : undefined}
         onInput={(e) => {
-          const next = (e.target as HTMLInputElement).value;
+          const el = e.target as HTMLInputElement;
+          if (props.digits && /\D/.test(el.value)) el.value = el.value.replace(/\D/g, '');
+          const next = el.value;
           setV(next);
           props.set(next);
         }}

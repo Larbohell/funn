@@ -485,7 +485,7 @@ export function sanitizeAgreement(raw: unknown): AgreementDraft {
     salesCosts: n(s.salesCosts),
     sharedDebt: n(s.sharedDebt),
     takeover: typeof s.takeover === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.takeover) ? s.takeover : '',
-    matrikkel: str(s.matrikkel),
+    ...landNumbers(s),
     kommune: str(s.kommune, 60),
     company: str(s.company, 100),
     shareNo: str(s.shareNo, 30),
@@ -505,4 +505,12 @@ export function sanitizeAgreement(raw: unknown): AgreementDraft {
     months: num(s.months, 1, 12) ?? d.months,
     lang: oneOf(s.lang, ['nb', 'en'] as const),
   };
+}
+
+/** Gårdsnummer, bruksnummer and seksjonsnummer; an early draft kept them as one "gnr/bnr/snr" text. */
+function landNumbers(s: Record<string, unknown>): { gnr: string; bnr: string; snr: string } {
+  const digits = (v: unknown) => (typeof v === 'string' && /^\d{1,6}$/.test(v.trim()) ? v.trim() : '');
+  const old = typeof s.matrikkel === 'string' ? s.matrikkel.trim().match(/^(\d{1,6})\/(\d{1,6})(?:\/(\d{1,6}))?$/) : null;
+  if (old && !s.gnr) return { gnr: old[1], bnr: old[2], snr: old[3] ?? '' };
+  return { gnr: digits(s.gnr), bnr: digits(s.bnr), snr: digits(s.snr) };
 }

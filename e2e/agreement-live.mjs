@@ -93,7 +93,7 @@ for (const [name, v] of variants) {
   check(`paste ${name}: only that one Finn page was read`, sent.length >= 1 && sent.every((u) => u.startsWith('https://www.finn.no/') && u.includes(live)), sent.join(', '));
 }
 const reg = await dash.evaluate(() => chrome.storage.local.get('agreement').then((r) => r.agreement));
-check('the pasted page fills the land register or co-op numbers', !!(reg.matrikkel && reg.kommune && /^\d{4}$/.test(reg.kommune)) || !!(reg.company && reg.orgNo), JSON.stringify({ m: reg.matrikkel, k: reg.kommune, c: reg.company, s: reg.shareNo, o: reg.orgNo }));
+check('the pasted page fills the land register or co-op numbers', !!(reg.gnr && reg.kommune && /^\d{4}$/.test(reg.kommune)) || !!(reg.company && reg.orgNo), JSON.stringify({ g: reg.gnr, b: reg.bnr, n: reg.snr, k: reg.kommune, c: reg.company, s: reg.shareNo, o: reg.orgNo }));
 check('Neste is open once a home is chosen', await dash.locator('.bb-guide-nav button[type=submit]').isEnabled());
 const before = outside.length;
 await field.fill('https://www.finn.no/realestate/homes/ad.html?finnkode=99999999999');

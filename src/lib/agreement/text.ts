@@ -136,7 +136,11 @@ export function agreementDoc(t: Terms, lang: Lang): AgreementDoc {
     homeRows.push([[t.tenure === 'andel' ? w('Andelsnummer', 'Share number') : t.tenure === 'aksje' ? w('Aksjenummer', 'Share number') : w('Obligasjonsnummer', 'Bond number')], [val(t.shareNo, 10)]]);
     homeRows.push([[w('Organisasjonsnummer', 'Organisation number')], [val(t.orgNo, 12)]]);
   } else {
-    homeRows.push([[w('Gnr./bnr. (og snr.)', 'Land reg. no. (gnr./bnr./snr.)')], [val(t.matrikkel, 14)]]);
+    homeRows.push([[w('Gårdsnummer (gnr.)', 'Land number (gnr.)')], [val(t.gnr, 6)]]);
+    homeRows.push([[w('Bruksnummer (bnr.)', 'Title number (bnr.)')], [val(t.bnr, 6)]]);
+    // A house has no section number; a flat in a sameie has one. When the
+    // numbers are left to fill in by hand, the line is there for those who need it.
+    if (t.snr || !t.gnr) homeRows.push([[w(t.snr ? 'Seksjonsnummer (snr.)' : 'Seksjonsnummer (snr.), hvis boligen har det', t.snr ? 'Section number (snr.)' : 'Section number (snr.), if the home has one')], [val(t.snr, 6)]]);
     homeRows.push([[w('Kommune', 'Municipality')], [val(t.kommune, 16)]]);
   }
   homeRows.push([[w('Kjøpesum', 'Purchase price')], [krOr(t.price)]]);
@@ -390,8 +394,8 @@ export function agreementDoc(t: Terms, lang: Lang): AgreementDoc {
     ],
     [
       w(
-        'Den som overtar, betaler den andre det den andre skal ha etter § 6, uten fradrag for meglerkostnader, siden boligen ikke selges. Den som overtar, betaler selv kostnadene ved å overta, som tinglysing. Står den andre på lånet, må den som overtar sørge for at banken løser den andre fra det senest når oppgjøret skjer.',
-        'Whoever takes over pays the other what the other is due under § 6, with no deduction for estate agent costs, since the home is not sold. Whoever takes over pays the costs of taking over, such as registration fees. If the other is on the loan, whoever takes over must have the bank release the other from it, at the latest when the payment is made.',
+        'Den som overtar, betaler den andre det den andre skal ha etter § 6, uten fradrag for meglerkostnader, siden boligen ikke selges. Den som overtar, betaler selv kostnadene ved å overta, som tinglysing. Er den andre også låntaker, må den som overtar sørge for at banken løser den andre fra lånet senest når oppgjøret skjer.',
+        'Whoever takes over pays the other what the other is due under § 6, with no deduction for estate agent costs, since the home is not sold. Whoever takes over pays the costs of taking over, such as registration fees. If the other is also a borrower, whoever takes over must have the bank release the other from the loan, at the latest when the payment is made.',
       ),
       t.tenure === 'andel' ? w(' Overtakelsen kan trenge godkjenning fra borettslaget.', ' The takeover may need the housing cooperative’s approval.') : '',
       t.tenure === 'aksje' ? w(' Overtakelsen kan trenge godkjenning fra selskapet.', ' The takeover may need the company’s approval.') : '',

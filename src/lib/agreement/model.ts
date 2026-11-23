@@ -21,7 +21,9 @@ export interface Terms {
   /** Co-op and share homes only. */
   sharedDebt?: number;
   takeover: string;
-  matrikkel: string;
+  gnr: string;
+  bnr: string;
+  snr: string;
   kommune: string;
   company: string;
   shareNo: string;
@@ -115,7 +117,9 @@ export function terms(d: AgreementDraft, s: Settings, offers: OffersState | unde
     salesCosts,
     sharedDebt,
     takeover: d.takeover,
-    matrikkel: d.matrikkel.trim(),
+    gnr: d.gnr.trim(),
+    bnr: d.bnr.trim(),
+    snr: d.snr.trim(),
     kommune: d.kommune.trim(),
     company: d.company.trim(),
     shareNo: d.shareNo.trim(),

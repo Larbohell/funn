@@ -270,8 +270,10 @@ export interface ListingPage {
 
 /** The land-register or co-op numbers a listing page shows under "Matrikkelinformasjon". */
 export interface ListingRegister {
-  /** "gnr/bnr" plus "/snr" for a section, e.g. "210/41/7". */
-  matrikkel?: string;
+  /** Gårdsnummer, bruksnummer and, for a flat in a sameie, seksjonsnummer. */
+  gnr?: string;
+  bnr?: string;
+  snr?: string;
   /** Four-digit municipality number, e.g. "0301". */
   kommune?: string;
   company?: string;
@@ -288,12 +290,13 @@ function registerFromAd(ad: Json): ListingRegister | undefined {
   const r: ListingRegister = {};
   const gnr = int(cad?.landNumber);
   const bnr = int(cad?.titleNumber);
-  if (gnr && bnr) {
-    const fnr = int(cad?.leaseNumber);
+  // A leased plot (festenummer) is left out: the form has no place for it,
+  // and gnr/bnr with a section number alone would describe a different unit.
+  if (gnr && bnr && !int(cad?.leaseNumber)) {
+    r.gnr = gnr;
+    r.bnr = bnr;
     const snr = int(cad?.sectionNumber);
-    // gnr/bnr(/snr), as the field's label asks; with a lease number spelled
-    // out, so "/5" can't be mistaken for a section.
-    r.matrikkel = fnr ? `gnr. ${gnr}, bnr. ${bnr}, fnr. ${fnr}${snr ? `, snr. ${snr}` : ''}` : [gnr, bnr, snr].filter(Boolean).join('/');
+    if (snr) r.snr = snr;
   }
   const kommune = int(cad?.municipalityNumber);
   if (kommune && kommune.length <= 4) r.kommune = kommune.padStart(4, '0');

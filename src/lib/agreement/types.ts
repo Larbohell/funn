@@ -41,8 +41,10 @@ export interface AgreementDraft {
   sharedDebt?: number;
   /** Takeover date, yyyy-mm-dd. */
   takeover: string;
-  /** Selveier: gnr./bnr. (and snr.), kommune. Andel/aksje: company, number, org.nr. */
-  matrikkel: string;
+  /** Selveier: gårdsnummer, bruksnummer, seksjonsnummer (flats in a sameie only), kommune. Andel/aksje: company, number, org.nr. */
+  gnr: string;
+  bnr: string;
+  snr: string;
   kommune: string;
   company: string;
   shareNo: string;
@@ -75,7 +77,9 @@ export const EMPTY_DRAFT: AgreementDraft = {
   bornB: '',
   children: 'none',
   takeover: '',
-  matrikkel: '',
+  gnr: '',
+  bnr: '',
+  snr: '',
   kommune: '',
   company: '',
   shareNo: '',

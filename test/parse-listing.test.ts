@@ -113,7 +113,7 @@ describe('factsFromDom fallback', () => {
 describe('the register numbers a listing shows (for the samboeravtale)', () => {
   it('reads gnr/bnr/snr and the four-digit municipality number', () => {
     const page = parseListingPage(fixture('buy-ad.html'), 'buy', undefined, '481331672', false);
-    expect(page.register).toEqual({ matrikkel: '14/375/49', kommune: '4627' });
-    expect(parseListingPage(fixture('sold-ad.html'), 'buy', undefined, undefined, false).register).toEqual({ matrikkel: '28/91', kommune: '1851' });
+    expect(page.register).toEqual({ gnr: '14', bnr: '375', snr: '49', kommune: '4627' });
+    expect(parseListingPage(fixture('sold-ad.html'), 'buy', undefined, undefined, false).register).toEqual({ gnr: '28', bnr: '91', kommune: '1851' });
   });
 });

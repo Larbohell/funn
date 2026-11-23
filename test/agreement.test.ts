@@ -86,8 +86,8 @@ describe('agreement text', () => {
     expect(all).toContain('Deretter får hver av oss tilbake egenkapitalen');
     expect(all).not.toContain('undefined');
     expect(all).not.toContain('NaN');
-    // gnr./bnr. and kommune were not answered: two lines to write on.
-    expect(countBlanks(doc)).toBe(2);
+    // gnr., bnr., snr. (if the home has one) and kommune were not answered: four lines to write on.
+    expect(countBlanks(doc)).toBe(4);
   });
 
   it('words a co-op without land register numbers', () => {
