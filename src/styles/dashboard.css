@@ -1908,14 +1908,6 @@ tr:hover .bb-row-acts,
   align-items: flex-end;
 }
 
-.bb-deal-url {
-  width: 340px;
-}
-
-.bb-deal-url.bb-field--wide {
-  max-width: 340px;
-}
-
 .bb-deal-warn {
   margin: 10px 0 0;
   font-size: 13.5px;
@@ -2184,4 +2176,14 @@ tr:hover .bb-row-acts,
 
 .bb-deal-review > .bb-explain {
   max-width: none;
+}
+
+/* Wide fields in the agreement's questions (a co-op's name, an address, the Finn link). */
+.bb-deal .bb-guide-fields .bb-field--wide {
+  width: 260px;
+  max-width: 100%;
+}
+
+.bb-deal .bb-guide-fields .bb-deal-url {
+  width: 340px;
 }

@@ -99,6 +99,11 @@ class Writer {
   }
 }
 
+/** "§ 3", "75 %" and "850 000 kr" never break across lines, on paper or on screen. */
+export function keepTogether(text: string): string {
+  return text.replace(/(§|NOK) (?=\d)/g, '$1\u00a0').replace(/(\d) (?=%|kr\b)/g, '$1\u00a0');
+}
+
 /** Splits runs into pieces and wraps them to lines of at most `width` points. */
 function wrap(runs: Run[], width: number, size: number, base: FontKey = 'R'): Piece[][] {
   // Words, each remembering whether a space came before it: a bold name
@@ -113,7 +118,7 @@ function wrap(runs: Run[], width: number, size: number, base: FontKey = 'R'): Pi
     }
     const s = typeof r === 'string' ? r : r.b;
     const font: FontKey = typeof r === 'string' ? base : 'B';
-    for (const part of s.split(/( +)/)) {
+    for (const part of keepTogether(s).split(/( +)/)) {
       if (!part) continue;
       if (/^ +$/.test(part)) {
         spaced = true;

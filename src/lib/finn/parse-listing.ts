@@ -264,6 +264,46 @@ export interface ListingPage {
   facts: ListingFacts;
   /** Empty when the page's embedded data could not be read. */
   gallery: Gallery;
+  /** Where the home is registered (matrikkel, or the co-op and share), when the page says. */
+  register?: ListingRegister;
+}
+
+/** The land-register or co-op numbers a listing page shows under "Matrikkelinformasjon". */
+export interface ListingRegister {
+  /** "gnr/bnr" plus "/snr" for a section, e.g. "210/41/7". */
+  matrikkel?: string;
+  /** Four-digit municipality number, e.g. "0301". */
+  kommune?: string;
+  company?: string;
+  shareNo?: string;
+  orgNo?: string;
+}
+
+/** Reads the first cadastre entry and the housing co-op from the ad's embedded data. */
+function registerFromAd(ad: Json): ListingRegister | undefined {
+  const cad = Array.isArray(ad?.cadastres) ? ad.cadastres[0] : undefined;
+  const coop = ad?.housingCooperative && typeof ad.housingCooperative === 'object' ? ad.housingCooperative : undefined;
+  const int = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) && v > 0 && v < 1e6 ? String(v) : /^\d{1,6}$/.test(String(v ?? '').trim()) ? String(v).trim() : undefined);
+  const text = (v: unknown, max: number) => (typeof v === 'string' && v.trim() && v.trim().length <= max ? v.trim().replace(/\s+/g, ' ') : undefined);
+  const r: ListingRegister = {};
+  const gnr = int(cad?.landNumber);
+  const bnr = int(cad?.titleNumber);
+  if (gnr && bnr) {
+    const fnr = int(cad?.leaseNumber);
+    const snr = int(cad?.sectionNumber);
+    // gnr/bnr(/snr), as the field's label asks; with a lease number spelled
+    // out, so "/5" can't be mistaken for a section.
+    r.matrikkel = fnr ? `gnr. ${gnr}, bnr. ${bnr}, fnr. ${fnr}${snr ? `, snr. ${snr}` : ''}` : [gnr, bnr, snr].filter(Boolean).join('/');
+  }
+  const kommune = int(cad?.municipalityNumber);
+  if (kommune && kommune.length <= 4) r.kommune = kommune.padStart(4, '0');
+  const share = int(cad?.partOwnershipNumber) ?? int(cad?.shareNumber);
+  if (share) r.shareNo = share;
+  const name = text(coop?.name, 100);
+  if (name) r.company = name;
+  const org = String(coop?.organisationNumber ?? '').replace(/\s/g, '');
+  if (/^\d{9}$/.test(org)) r.orgNo = org;
+  return Object.keys(r).length ? r : undefined;
 }
 
 /** Combines both sources; embedded JSON wins, the DOM fills gaps. */
@@ -297,7 +337,8 @@ export function parseListingPage(html: string, kind: ListingKind, doc?: Document
     const notes = costNotes(descriptionFromAd(ad));
     if (notes.length) merged.costNotes = notes;
   }
-  return { facts: merged, gallery };
+  const register = ad && typeof ad === 'object' ? registerFromAd(ad) : undefined;
+  return register ? { facts: merged, gallery, register } : { facts: merged, gallery };
 }
 
 /** Serialises the live document so the same parser can read it. */

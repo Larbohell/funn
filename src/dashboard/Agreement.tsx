@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowRight, Check, Download, Link2, PenLine, Search } from '
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { pick } from '../lib/explain';
 import { fetchListingPage } from '../lib/finn/fetch';
+import type { ListingRegister } from '../lib/finn/parse-listing';
 import { canonicalListingUrl, finnkodeFromUrl, kindFromUrl, listingUrl } from '../lib/finn/url';
 import { amount, kr, parseInput, placeLine } from '../lib/format';
 import { getLocale } from '../lib/i18n';
@@ -10,7 +11,7 @@ import { getAgreement, getSettings, saveAgreement, saveSettings, subscribe } fro
 import type { OffersState, Settings, TrackedListing } from '../lib/types';
 import { homeFromListing, isCompany, terms, type Terms } from '../lib/agreement/model';
 import { agreementDoc, countBlanks, type AgreementDoc, type Block, type Lang, type Part, type Run } from '../lib/agreement/text';
-import { agreementPdf, downloadPdf } from '../lib/agreement/pdf';
+import { agreementPdf, downloadPdf, keepTogether } from '../lib/agreement/pdf';
 import type { AgreementDraft, AgreementHome, FamilyHelp, Tenure } from '../lib/agreement/types';
 import { coverImage } from '../ui/actions';
 import { NumberInput } from '../ui/NumberInput';
@@ -178,8 +179,17 @@ function HomeStep({ book, draft, set }: { book: Map<string, TrackedListing>; dra
   const shown = needle
     ? homes.filter((l) => [l.facts.address, l.facts.title, l.facts.city, l.facts.localArea, l.facts.postalCode, l.id].some((v) => v?.toLowerCase().includes(needle)))
     : homes;
-  // A new home starts the numbers afresh from that home.
-  const choose = (home: AgreementHome) => set({ home, price: undefined, salesCosts: undefined, sharedDebt: undefined, loan: undefined });
+  // A different home starts the numbers and register details afresh from that
+  // home, so nothing typed for another one is left in the agreement. Picking
+  // the same home again, or typing its address, keeps what was answered.
+  const choose = (home: AgreementHome, register?: ListingRegister) => {
+    const prev = draft.home;
+    const other = !prev || prev.source !== home.source || (prev.id ?? '') !== (home.id ?? '');
+    const fresh = other ? { price: undefined, salesCosts: undefined, sharedDebt: undefined, loan: undefined, matrikkel: '', kommune: '', company: '', shareNo: '', orgNo: '' } : {};
+    // What the listing page says fills only what isn't answered already.
+    const filled = Object.fromEntries(Object.entries(register ?? {}).filter(([k, v]) => v && (other || !draft[k as keyof ListingRegister])));
+    set({ home, ...fresh, ...filled });
+  };
 
   return (
     <div class="bb-guide-step">
@@ -233,7 +243,7 @@ function HomeStep({ book, draft, set }: { book: Map<string, TrackedListing>; dra
 }
 
 /** Reads the one listing page the couple pasted, only when they ask. */
-function FromLink({ current, choose }: { current?: AgreementHome; choose: (h: AgreementHome) => void }) {
+function FromLink({ current, choose }: { current?: AgreementHome; choose: (h: AgreementHome, r?: ListingRegister) => void }) {
   const [url, setUrl] = useState('');
   const [state, setState] = useState<'idle' | 'busy' | 'bad' | 'failed'>('idle');
   const fetchIt = async () => {
@@ -246,7 +256,7 @@ function FromLink({ current, choose }: { current?: AgreementHome; choose: (h: Ag
     if (!page || !page.facts.address) return setState('failed');
     setState('idle');
     const now = Date.now();
-    choose(homeFromListing({ id, kind: 'buy', url: href, facts: page.facts, note: '', tags: [], overrides: {}, addedAt: now, updatedAt: now, changes: [] }, 'link'));
+    choose(homeFromListing({ id, kind: 'buy', url: href, facts: page.facts, note: '', tags: [], overrides: {}, addedAt: now, updatedAt: now, changes: [] }, 'link'), page.register);
   };
   return (
     <div class="bb-deal-sub">
@@ -369,10 +379,17 @@ function Register({ t, set }: { t: Terms; set: (p: Partial<AgreementDraft>) => v
   return (
     <Q
       q={company ? pick(['Hvilken andel er det?', 'Which share is it?']) : pick(['Hvor står boligen i grunnboken?', 'Where is the home in the land register?'])}
-      note={pick([
-        'Står i kjøpekontrakten. Lar dere feltene stå tomme, blir det linjer dere fyller ut for hånd.',
-        'It’s in the purchase contract. Leave the fields empty and they become lines to fill in by hand.',
-      ])}
+      note={
+        t.home?.source === 'link' && (company ? t.company || t.shareNo || t.orgNo : t.matrikkel || t.kommune)
+          ? pick([
+              'Vi har fylt inn det annonsen viste. Sjekk det mot kjøpekontrakten, og rett det som ikke stemmer.',
+              'We filled in what the listing showed. Check it against the purchase contract, and correct anything that’s wrong.',
+            ])
+          : pick([
+              'Står i kjøpekontrakten. Lar dere feltene stå tomme, blir det linjer dere fyller ut for hånd.',
+              'It’s in the purchase contract. Leave the fields empty and they become lines to fill in by hand.',
+            ])
+      }
     >
       {company ? (
         <div class="bb-guide-fields">
@@ -462,7 +479,7 @@ function Shares({ t, A, B, set }: { t: Terms; A: string; B: string; set: (p: Par
       note={
         t.equityShareA != null
           ? pick([
-              `${A} la inn ${t.equityShareA} % av egenkapitalen, og ${B} ${100 - t.equityShareA} %. Det vanlige er å eie i samme forhold, men dere kan velge noe annet.`,
+              `${A} la inn ${t.equityShareA}\u00a0% av egenkapitalen, og ${B} ${100 - t.equityShareA}\u00a0%. Det vanlige er å eie i samme forhold, men dere kan velge noe annet.`,
               `${A} put in ${t.equityShareA}% of the equity, and ${B} ${100 - t.equityShareA}%. Owning in the same proportion is usual, but you can choose otherwise.`,
             ])
           : pick(['Det vanlige er å eie i samme forhold som dere la inn egenkapital.', 'It’s usual to own in the same proportion as the equity you put in.'])
@@ -472,7 +489,7 @@ function Shares({ t, A, B, set }: { t: Terms; A: string; B: string; set: (p: Par
         <label for="bb-deal-own">{pick(['Hvem eier hvor mye', 'Who owns how much'])}</label>
         <input id="bb-deal-own" type="range" min={0} max={100} step={1} value={t.shareA} aria-valuetext={`${A} ${t.shareA} %, ${B} ${100 - t.shareA} %`} onInput={(e) => set({ ownershipPct: Number((e.target as HTMLInputElement).value) })} />
         <span class="bb-num">
-          {A} {t.shareA} % · {B} {100 - t.shareA} %
+          {A} {t.shareA} % · {B} {100 - t.shareA} %
         </span>
         {t.equityShareA != null && t.equityShareA !== t.shareA && (
           <button type="button" class="bb-link bb-small" onClick={() => set({ ownershipPct: t.equityShareA })}>
@@ -527,7 +544,7 @@ function Costs({ t, A, B, draft, set }: { t: Terms; A: string; B: string; draft:
           <label for="bb-deal-pay-pct">{pick(['Hvem betaler hvor mye', 'Who pays how much'])}</label>
           <input id="bb-deal-pay-pct" type="range" min={0} max={100} step={1} value={t.payA} aria-valuetext={`${A} ${t.payA} %, ${B} ${100 - t.payA} %`} onInput={(e) => set({ payMode: 'other', payPct: Number((e.target as HTMLInputElement).value) })} />
           <span class="bb-num">
-            {A} {t.payA} % · {B} {100 - t.payA} %
+            {A} {t.payA} % · {B} {100 - t.payA} %
           </span>
         </div>
       )}
@@ -630,7 +647,7 @@ function RunsView({ runs }: { runs: Run[] }) {
     <>
       {runs.map((r, i) =>
         typeof r === 'string' ? (
-          r
+          keepTogether(r)
         ) : 'b' in r ? (
           <strong key={i}>{r.b}</strong>
         ) : (

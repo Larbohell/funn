@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
-import { factsFromDom, hasEmbeddedData, parseListing } from '../src/lib/finn/parse-listing';
+import { factsFromDom, hasEmbeddedData, parseListing, parseListingPage } from '../src/lib/finn/parse-listing';
 import { extractLoaderData } from '../src/lib/finn/stream';
 
 const fixture = (name: string) => readFileSync(join(__dirname, 'fixtures', name), 'utf8');
@@ -107,5 +107,13 @@ describe('factsFromDom fallback', () => {
   it('reads a sold badge', () => {
     const doc = new JSDOM(fixture('sold-ad.html')).window.document;
     expect(factsFromDom(doc).status).toBe('sold');
+  });
+});
+
+describe('the register numbers a listing shows (for the samboeravtale)', () => {
+  it('reads gnr/bnr/snr and the four-digit municipality number', () => {
+    const page = parseListingPage(fixture('buy-ad.html'), 'buy', undefined, '481331672', false);
+    expect(page.register).toEqual({ matrikkel: '14/375/49', kommune: '4627' });
+    expect(parseListingPage(fixture('sold-ad.html'), 'buy', undefined, undefined, false).register).toEqual({ matrikkel: '28/91', kommune: '1851' });
   });
 });
