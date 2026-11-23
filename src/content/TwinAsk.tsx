@@ -8,7 +8,7 @@
  * Floats under the card's photos and follows the card as the page scrolls;
  * nothing of Finn's moves.
  */
-import { X } from 'lucide-preact';
+import { ChevronLeft, ChevronRight, X } from 'lucide-preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import iconSvg from '../../assets/icon.svg?raw';
 import { BRAND } from '../brand';
@@ -128,7 +128,9 @@ function Ask({ slot }: { slot: CardSlot }) {
       <h2 id="bb-twin-title" class="bb-twin-title">
         {t('twinTitle')}
       </h2>
-      <p class="bb-twin-text">{t('twinText', { app: BRAND.name })}</p>
+      <p class="bb-twin-text">
+        {t('twinText', { app: BRAND.name })} {t('twinArrows', { app: BRAND.name })}
+      </p>
       <div class="bb-twin-choices">
         <button type="button" class="bb-twin-choice" data-bb-twin="two" onClick={() => answer('two')}>
           <span class="bb-twin-card" aria-hidden="true">
@@ -143,7 +145,12 @@ function Ask({ slot }: { slot: CardSlot }) {
         </button>
         <button type="button" class="bb-twin-choice" data-bb-twin="one" onClick={() => answer('one')}>
           <span class="bb-twin-card" aria-hidden="true">
-            <img class="bb-twin-big" src={srcs[0]} srcset={big} sizes="260px" alt="" />
+            <span class="bb-twin-photo">
+              <img class="bb-twin-big" src={srcs[0]} srcset={big} sizes="260px" alt="" />
+              {/* The arrows the card gets, so it's clear no photo is lost. */}
+              <span class="bb-twin-arrow bb-twin-arrow--prev"><ChevronLeft /></span>
+              <span class="bb-twin-arrow bb-twin-arrow--next"><ChevronRight /></span>
+            </span>
             <span class="bb-twin-lines" />
           </span>
           <span class="bb-twin-name">{t('twinOurs', { app: BRAND.name })}</span>

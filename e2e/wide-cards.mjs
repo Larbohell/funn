@@ -126,6 +126,8 @@ check('it is clearly Funn\'s (name and mark in its head)', /^Funn/.test(txt.trim
 check('it asks one big photo instead of two', txt.includes('Ett stort bilde i stedet for to?'));
 check('the variants are named Original and Funns variant', txt.includes('Original') && txt.includes('Funns variant'));
 check('it says it can be changed in settings', /endre det i innstillingene/.test(txt));
+check('it says no photo is lost: arrows let you browse them all from the search', /Du mister ingen bilder/.test(txt) && /piler/.test(txt));
+check('Funn\'s variant shows the arrows the card gets', (await ui.loc('[data-bb-twin="one"] .bb-twin-arrow', { host: '[data-boligbok="overlay"]' }).count()) === 2);
 const previews = await ui.loc('[data-bb-twin-ask]', { host: '[data-boligbok="overlay"]' }).evaluate((el) => ({
   two: [...el.querySelectorAll('[data-bb-twin="two"] img')].map((i) => i.src.split('?')[0]),
   one: [...el.querySelectorAll('[data-bb-twin="one"] img')].map((i) => (i.currentSrc || i.src).split('?')[0]),

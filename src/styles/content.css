@@ -1287,3 +1287,32 @@
   font-size: 12.5px;
   color: var(--ink-3);
 }
+.bb-twin-photo {
+  position: relative;
+  display: block;
+}
+/* Small copies of the photo arrows on the cards (cardPhotos.css). */
+.bb-twin-arrow {
+  position: absolute;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin-top: -11px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+  color: #1f2a2e;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.14);
+  display: grid;
+  place-items: center;
+}
+.bb-twin-arrow svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.5;
+}
+.bb-twin-arrow--prev {
+  left: 8px;
+}
+.bb-twin-arrow--next {
+  right: 8px;
+}
