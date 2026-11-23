@@ -5,6 +5,7 @@ import { t } from '../lib/i18n';
 import type { ListingContext } from '../lib/store';
 import type { CalendarLink, Viewing } from '../lib/types';
 import * as act from './actions';
+import { askCalendar, canAskCalendar } from './CalendarAsk';
 import { downloadIcs, eventsIcs, viewingEvent, webCalendarUrl } from './calendar';
 
 /** Says what the button will do with the user's calendar setting. */
@@ -25,6 +26,8 @@ export function CalendarAction(props: {
   ctx: ListingContext;
   viewing: Viewing;
   link: CalendarLink;
+  /** The user has picked a calendar; until then the first press asks (CalendarAsk). */
+  asked: boolean;
   note?: string;
   inCalendar?: boolean;
   /** Icon-only button (cards, table rows). */
@@ -44,9 +47,24 @@ export function CalendarAction(props: {
     </>
   );
   const cls = (props.class ?? (props.icon ? 'bb-icon-btn' : 'bb-btn bb-btn--quiet')) + (props.inCalendar ? ' is-added' : '');
-  const added = () => {
+  const added = (how: CalendarLink = link) => {
     act.markInCalendar(ctx, [viewing.start]);
-    props.onAdded?.(link);
+    props.onAdded?.(how);
+  };
+  /** First press ever: ask which calendar, then add it there. Returns true when asking. */
+  const asking = (e: MouseEvent) => {
+    if (props.asked || !canAskCalendar()) return false;
+    e.preventDefault();
+    const anchor = e.currentTarget as Element;
+    askCalendar({
+      anchor,
+      perform: (how) => {
+        if (how === 'ics') downloadIcs(`visning-${ctx.id}.ics`, eventsIcs([event]), anchor);
+        else window.open(webCalendarUrl(how, event), '_blank', 'noopener,noreferrer');
+        added(how);
+      },
+    });
+    return true;
   };
 
   if (link === 'ics') {
@@ -60,6 +78,7 @@ export function CalendarAction(props: {
         data-bb-cal="ics"
         onClick={(e) => {
           e.stopPropagation();
+          if (asking(e)) return;
           downloadIcs(`visning-${ctx.id}.ics`, eventsIcs([event]), e.currentTarget as Element);
           added();
         }}
@@ -79,6 +98,7 @@ export function CalendarAction(props: {
       data-bb-cal={link}
       onClick={(e) => {
         e.stopPropagation();
+        if (asking(e)) return;
         added();
       }}
     >

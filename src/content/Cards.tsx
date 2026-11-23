@@ -33,6 +33,7 @@ import { CardRelisted, useRelistedFor } from './Relisted';
 import { CardPhotos, notePointer, photoClick, stepCardPhoto } from './CardPhotos';
 import { CardViewer } from './CardViewer';
 import { TwinAsk } from './TwinAsk';
+import { CalendarAskHost } from '../ui/CalendarAsk';
 
 /**
  * The cards whose photo arrows are set up: each card the first time the
@@ -372,7 +373,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
     }
     if (!slot || !f) return;
     if (key === ' ') return (take(), setPeekId((x) => (x === slot.id ? undefined : slot.id)));
-    if (key === 'o' || key === 'Enter') return (take(), location.assign(slot.ctx.url));
+    if (key === 'Enter') return (take(), location.assign(slot.ctx.url));
     if (key === 'l') return (take(), toggleSave(slot, slot.article));
     if (key === 'c') return (take(), togglePick(slot));
     if (key === 'x') {
@@ -517,6 +518,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
               act.openDashboard(`compare=${ids.join(',')}`);
             }}
           />
+          <CalendarAskHost />
           {props.settings.twinPhotos === 'ask' && <TwinAsk slots={props.slots.filter((s) => !book.get(s.id)?.rejected)} paused={!!peekSlot || !!pop} />}
           {askWatch && !asked && !peekSlot && <WatchAsk variant="toast" onAnswered={(message) => setToast({ message })} />}
           <Toast toast={toast} onDone={() => setToast(undefined)} />
@@ -731,6 +733,7 @@ const CardBar = memo(function CardBar(props: {
             ctx={{ ...slot.ctx, facts }}
             viewing={viewings[0]}
             link={settings.calendarLink}
+            asked={settings.calendarAsked}
             note={listing?.note}
             inCalendar={anyInCalendar}
             onAdded={(how) => on.calendar(how)}
@@ -831,6 +834,7 @@ function ViewingPicker(props: { slot: CardSlot; listing?: TrackedListing; settin
                 ctx={{ ...slot.ctx, facts }}
                 viewing={v}
                 link={settings.calendarLink}
+                asked={settings.calendarAsked}
                 note={listing?.note}
                 inCalendar={added}
                 onAdded={props.onAdded}

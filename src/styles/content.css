@@ -1179,24 +1179,6 @@
   justify-content: space-between;
   margin: -4px -8px 6px 0;
 }
-.bb-twin-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--serif);
-  font-weight: 600;
-  font-size: 15px;
-  color: var(--accent);
-}
-.bb-dark .bb-twin-brand {
-  color: var(--ink);
-}
-.bb-twin-mark,
-.bb-twin-mark svg {
-  display: block;
-  width: 22px;
-  height: 22px;
-}
 .bb-twin-title {
   margin: 0 0 4px;
   font-family: var(--serif);

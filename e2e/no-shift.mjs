@@ -34,7 +34,7 @@ await sw.evaluate(async () => {
     if (l.kind === 'buy' && !l.rejected && l.facts.status === 'active' && n < 2) (patch[k] = { ...l, tags: ['balcony'] }), n++;
   }
   const s = all.settings ?? {};
-  patch.settings = { ...s, guideDone: true, twinPhotos: 'two', watchAsked: true, tags: [{ id: 'strong', color: 'green', builtIn: 'strong' }, { id: 'maybe', color: 'yellow', builtIn: 'maybe' }, { id: 'balcony', color: 'blue', label: 'Stor balkong' }] };
+  patch.settings = { ...s, guideDone: true, twinPhotos: 'two', calendarAsked: true, watchAsked: true, tags: [{ id: 'strong', color: 'green', builtIn: 'strong' }, { id: 'maybe', color: 'yellow', builtIn: 'maybe' }, { id: 'balcony', color: 'blue', label: 'Stor balkong' }] };
   await chrome.storage.local.set(patch);
 });
 await new Promise((r) => setTimeout(r, 1000));

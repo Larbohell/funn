@@ -304,7 +304,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
                         <span class="bb-viewing-cell">
                           <span>{weekdayTime(v.start)}</span>
                           {!c.l.rejected && (
-                            <CalendarAction icon ctx={ctxOf(c.l)} viewing={v} link={settings.calendarLink} note={c.l.note} inCalendar={isInCalendar(c.l, v)} />
+                            <CalendarAction icon ctx={ctxOf(c.l)} viewing={v} link={settings.calendarLink} asked={settings.calendarAsked} note={c.l.note} inCalendar={isInCalendar(c.l, v)} />
                           )}
                         </span>
                       ) : null}

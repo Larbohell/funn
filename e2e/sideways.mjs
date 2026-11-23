@@ -34,7 +34,7 @@ async function open(withExt, width) {
   });
   if (withExt) {
     const sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent('serviceworker'));
-    await sw.evaluate(() => chrome.storage.local.set({ settings: { guideDone: true, twinPhotos: 'two' } }));
+    await sw.evaluate(() => chrome.storage.local.set({ settings: { guideDone: true, twinPhotos: 'two', calendarAsked: true } }));
     await new Promise((r) => setTimeout(r, 800));
     for (const p of ctx.pages()) if (p.url().startsWith('chrome-extension')) await p.close();
   }

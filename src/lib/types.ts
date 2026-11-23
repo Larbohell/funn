@@ -251,6 +251,8 @@ export interface Settings {
    */
   twinPhotos: 'ask' | 'two' | 'one';
   calendarLink: CalendarLink;
+  /** The user has answered which calendar to use (asked on their first "Add to calendar"). */
+  calendarAsked: boolean;
   tags: TagDef[];
   /** The walk-through in Finances was finished or skipped. */
   guideDone: boolean;
