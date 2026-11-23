@@ -81,7 +81,7 @@ check('amounts group while typing', (await dash.getByLabel('Kari, kr').inputValu
 await next();
 const s1 = await settings();
 check('both equities stored', s1.equity === 600000 && s1.partner?.equity === 200000, `${s1.equity} / ${s1.partner?.equity}`);
-check('split question', (await question()).includes('deler dere'), await question());
+check('split question names what is split', (await question()).includes('boligkostnadene') && (await dash.locator('.bb-guide-step .bb-explain').innerText()).includes('Strøm, internett og forsikring er ikke med'), await question());
 const slider = dash.locator('#bb-guide-own');
 check('ownership starts where the equity is (75 / 25)', (await slider.inputValue()) === '75' && (await dash.locator('.bb-guide-own .bb-num').innerText()).includes('Kari 75 % · Ola 25 %'));
 await dash.getByLabel('Etter hva hver får utbetalt').click();

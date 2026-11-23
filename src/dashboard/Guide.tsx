@@ -297,10 +297,10 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
         {step === 'split' && !rent && (
           <Q
             key="split"
-            q={pick(['Hvordan deler dere det som skal betales hver måned?', 'How do you split what has to be paid each month?'])}
+            q={pick(['Hvordan deler dere boligkostnadene hver måned?', 'How do you split the monthly cost of the home?'])}
             note={pick([
-              'Det vanlige er at den som legger inn mer egenkapital, eier mer, og betaler etter det. Skriv ned avtalen deres, for eksempel i en samboeravtale.',
-              'Usually whoever puts in more equity owns more, and pays by that. Write down what you agree, for example in a cohabitation agreement.',
+              'Det er lånet, felleskostnadene og de kommunale avgiftene. Strøm, internett og forsikring er ikke med. Det vanlige er at den som legger inn mer egenkapital, eier mer, og betaler etter det.',
+              'That’s the loan, the shared costs and the municipal fees. Power, internet and insurance aren’t included. Usually whoever puts in more equity owns more, and pays by that.',
             ])}
           >
             <fieldset class="bb-choice bb-guide-choice">
