@@ -39,8 +39,8 @@ async function fresh(seed) {
   await dash.goto(D);
   await dash.evaluate(async (s) => {
     await chrome.storage.local.clear();
-    if (s) await chrome.storage.local.set(s);
-  }, seed ?? null);
+    await chrome.storage.local.set(s);
+  }, { ...seed, settings: { aim: 'buy', ...seed?.settings } }); // buy or rent is asked first and tested in aim.mjs
   await dash.goto(`${D}#money`);
   await dash.reload();
   await dash.waitForTimeout(900);

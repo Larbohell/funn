@@ -54,6 +54,8 @@ async function go(url) {
 }
 
 // ---------------- Search cards ----------------
+// The one-time two-photo and calendar questions are tested elsewhere; answer them up front.
+await sw.evaluate(() => chrome.storage.local.get('settings').then((r) => chrome.storage.local.set({ settings: { ...r.settings, twinPhotos: 'two', calendarAsked: true } })));
 await go('https://www.finn.no/realestate/homes/search.html');
 const CARD = '[data-boligbok="card"]';
 const card = (i) => ui.loc('.bb-card', { host: CARD, hostIndex: i });
