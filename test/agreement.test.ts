@@ -176,17 +176,24 @@ describe('late payment and inflation', () => {
     const all = JSON.stringify(agreementDoc(terms(draft, settings, offers), 'nb').body);
     expect(all).toContain('forsinkelsesrente etter forsinkelsesrenteloven');
     expect(all).toContain('senest tre måneder');
+    // Late interest runs from the agreed deadline (forsinkelsesrenteloven § 2); a sale demand ends the right to take over.
+    expect(all).toContain('fra fristen til beløpet er betalt');
+    expect(all).toContain('da faller retten til å overta bort');
   });
 
   it('adjusts the equity by KPI only when asked, and only with equity first', () => {
     const plain = JSON.stringify(agreementDoc(terms(draft, settings, offers), 'nb').body);
-    expect(plain).toContain('uten rente eller prisjustering');
+    expect(plain).toContain('uten prisjustering og uten rente, utenom forsinkelsesrente etter § 7');
     expect(plain).not.toContain('konsumprisindeksen');
     const kpi = terms({ ...draft, inflation: true }, settings, offers);
     expect(kpi.inflation).toBe(true);
     const text = JSON.stringify(agreementDoc(kpi, 'nb').body);
     expect(text).toContain('konsumprisindeksen (KPI)');
     expect(text).toContain('Eksempel, uten prisstigning');
+    // Deflation counts too, KPI for the settlement month is often not out yet, and late interest is the one exception.
+    expect(text).toContain('justeres opp eller ned');
+    expect(text).toContain('siste måneden som er publisert');
+    expect(text).toContain('utenom forsinkelsesrente etter § 7');
     expect(JSON.stringify(agreementDoc(kpi, 'en').body)).toContain('consumer price index');
     // Ownership following equity: nothing is paid back first, so no KPI.
     expect(terms({ ...draft, inflation: true, ownershipPct: 75 }, settings, offers).inflation).toBe(false);
