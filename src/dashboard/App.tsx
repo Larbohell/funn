@@ -165,6 +165,10 @@ export function App() {
           {t('madeByBefore')}
           <Heart class="bb-made-heart" aria-label={t('madeByLove')} role="img" />
           {t('madeByAfter')}
+          <span class="bb-made-sep" aria-hidden="true"> · </span>
+          <a class="bb-link" href={`mailto:funn@larshellesy.lt?subject=${encodeURIComponent(`${BRAND.name} ${browser.runtime.getManifest().version}`)}`}>
+            {t('feedback')}
+          </a>
         </p>
       </footer>
     </div>
