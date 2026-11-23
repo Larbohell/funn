@@ -271,7 +271,6 @@ const STRINGS = {
   calGoogle: ['Åpne Google Kalender', 'Open Google Calendar'],
   calOutlook: ['Åpne Outlook.com (privat konto)', 'Open Outlook.com (personal account)'],
   calOffice: ['Åpne Outlook for jobb eller skole (Microsoft 365)', 'Open Outlook for work or school (Microsoft 365)'],
-  calHint: ['Du lagrer visningen selv i kalenderen. Vi sender ingenting dit.', 'You save the viewing in your calendar yourself. We send nothing there.'],
   map: ['Kart', 'Map'],
   openOnFinn: ['Åpne annonsen', 'Open listing'],
 
