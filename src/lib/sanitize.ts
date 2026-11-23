@@ -414,6 +414,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     calendarAsked: bool(s.calendarAsked, d.calendarAsked),
     tags: tagDefs(s.tags) ?? d.tags,
     guideDone: bool(s.guideDone, d.guideDone),
+    guideOpen: bool(s.guideOpen, d.guideOpen),
     together: bool(s.together, d.together),
     myName: text(s.myName, 40) ?? d.myName,
     partner: buyer(s.partner),
