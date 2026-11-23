@@ -206,6 +206,9 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
     else setI(i + 1);
   };
 
+  // Said once, on the first question.
+  const calm = pick(['Alt dette kan du endre senere, så ingen stress.', 'You can change all of this later, no stress.']);
+
   return (
     <section class="bb-guide" aria-labelledby="bb-guide-q">
       <div class="bb-guide-top">
@@ -217,13 +220,14 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
       </div>
       <form onSubmit={next}>
         {step === 'aim' && (
-          <Q key="aim" q={pick(['Skal du kjøpe eller leie?', 'Are you buying or renting?'])}>
+          <Q key="aim" q={pick(['Skal du kjøpe eller leie?', 'Are you buying or renting?'])} note={i === 0 ? calm : undefined}>
             <AimTiles value={aimPicked} onPick={chooseAim} />
           </Q>
         )}
         {step === 'who' && (
           <Q
             key="who"
+            note={i === 0 ? calm : undefined}
             q={rent ? pick(['Leier du alene, eller er dere to?', 'Are you renting on your own, or are there two of you?']) : pick(['Kjøper du alene, eller er dere to?', 'Are you buying on your own, or are there two of you?'])}
           >
             <div class="bb-guide-tiles" role="group" aria-label={pick(['Alene eller sammen', 'On your own or together'])}>

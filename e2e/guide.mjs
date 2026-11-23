@@ -61,7 +61,7 @@ check('new user: nothing else on the page while it is open', await restHidden())
 check('first question is alone or together', (await question()).includes('alene, eller er dere to'), await question());
 check('alone path counts three questions', (await count()) === '1 av 3' && (await dash.locator('.bb-guide-title').innerText()).startsWith('Tre spørsmål'), await count());
 check('first visit: neither tile looks chosen', (await dash.locator('.bb-guide-tile[aria-pressed=true]').count()) === 0);
-check('one click answers it: no Neste, no line above or below, no note', (await dash.locator('.bb-guide-nav').count()) === 0 && (await dash.locator('.bb-guide-step .bb-explain').count()) === 0 && (await dash.locator('.bb-guide').evaluate((e) => getComputedStyle(e).borderTopStyle + getComputedStyle(e).borderBottomStyle)) === 'nonenone');
+check('one click answers it: no Neste, no line above or below, only the calm note', (await dash.locator('.bb-guide-nav').count()) === 0 && (await dash.locator('.bb-guide-step .bb-explain').innerText()) === 'Alt dette kan du endre senere, så ingen stress.' && (await dash.locator('.bb-guide').evaluate((e) => getComputedStyle(e).borderTopStyle + getComputedStyle(e).borderBottomStyle)) === 'nonenone');
 check('tiles carry an icon each', (await dash.locator('.bb-guide-tile svg').count()) === 2);
 await dash.getByRole('button', { name: 'Vi er to' }).click();
 await dash.waitForTimeout(300);
