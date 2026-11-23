@@ -43,10 +43,10 @@ function close() {
 }
 
 const CHOICES: { link: CalendarLink; name: string; what?: string }[] = [
-  { link: 'ics', name: 'calAskIcs', what: 'calAskIcsWhat' },
   { link: 'google', name: 'calAskGoogle' },
   { link: 'outlook', name: 'calAskOutlook', what: 'calAskOutlookWhat' },
   { link: 'office', name: 'calAskOffice', what: 'calAskOfficeWhat' },
+  { link: 'ics', name: 'calAskIcs', what: 'calAskIcsWhat' },
 ];
 
 export function CalendarAskHost(props: { inBook?: boolean }) {

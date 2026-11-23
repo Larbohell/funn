@@ -84,7 +84,7 @@ const txt = await ask().innerText().catch(() => '');
 check('it is clearly Funn\'s', /^Funn/.test(txt.trim()) && (await ui.loc('[data-bb-cal-ask] .bb-funn-mark svg', { host: OVERLAY }).count()) === 1, txt.slice(0, 30));
 check('it asks which calendar you use', txt.includes('Hvilken kalender bruker du?'));
 const picks = await ui.loc('[data-bb-cal-ask]', { host: OVERLAY }).evaluate((el) => [...el.querySelectorAll('[data-bb-cal-pick]')].map((b) => b.dataset.bbCalPick).join(','));
-check('four choices: file, Google, Outlook.com, Microsoft 365', picks === 'ics,google,outlook,office', picks);
+check('four choices: Google, Outlook.com, Microsoft 365, file last', picks === 'google,outlook,office,ics', picks);
 check('a settings icon is there', (await ui.loc('[data-bb-cal-ask-settings]', { host: OVERLAY }).count()) === 1);
 check('nothing is added before an answer', downloads.length === 0 && !(await sw.evaluate(() => chrome.storage.local.get(null))).listing);
 const b = await calBtn().boundingBox();
