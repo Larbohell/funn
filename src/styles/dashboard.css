@@ -1427,6 +1427,7 @@ tr:hover .bb-row-acts,
 
 .bb-guide-tile:hover {
   border-color: var(--ink-2);
+  background: var(--paper-2);
 }
 
 .bb-guide-tile[aria-pressed='true'] {

@@ -86,8 +86,8 @@ try {
   check('finished: not shown again', (await $('.bb-guide')).length === 0);
 
   await fresh();
-  await (await label('Vi er to')).click();
-  await next();
+  await driver.findElement(By.xpath('//button[contains(., "Vi er to")]')).click();
+  await sleep(350);
   await next();
   await (await label('Du, kr')).sendKeys('300000');
   await next();

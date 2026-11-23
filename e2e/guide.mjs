@@ -57,7 +57,7 @@ check('new user: Finances opens on the walk-through', (await guide.count()) === 
 check('new user: nothing else on the page while it is open', await restHidden());
 check('first question is alone or together', (await question()).includes('alene, eller er dere to'), await question());
 check('alone path counts three questions', (await count()) === '1 av 3' && (await dash.locator('.bb-guide-title').innerText()).startsWith('Tre spørsmål'), await count());
-check('first question has the cursor on the chosen tile', await dash.evaluate(() => document.activeElement?.getAttribute('aria-pressed') === 'true' && document.activeElement.textContent.includes('Bare meg')));
+check('first visit: neither tile looks chosen', (await dash.locator('.bb-guide-tile[aria-pressed=true]').count()) === 0);
 check('one click answers it: no Neste, no line above or below, no note', (await dash.locator('.bb-guide-nav').count()) === 0 && (await dash.locator('.bb-guide-step .bb-explain').count()) === 0 && (await dash.locator('.bb-guide').evaluate((e) => getComputedStyle(e).borderTopStyle + getComputedStyle(e).borderBottomStyle)) === 'nonenone');
 check('tiles carry an icon each', (await dash.locator('.bb-guide-tile svg').count()) === 2);
 await dash.getByRole('button', { name: 'Vi er to' }).click();
@@ -152,8 +152,8 @@ check('ownership share and split stored, rent shared equally', s4.payBy === 'own
 
 // --- Leaving half-way: still the whole page until Ferdig or Hopp over ---------
 await fresh();
-await dash.getByLabel('Vi er to').click();
-await next();
+await dash.getByRole('button', { name: 'Vi er to' }).click();
+await dash.waitForTimeout(300);
 await dash.getByLabel('Ditt navn').fill('Kari');
 await dash.getByLabel('Den andre', { exact: true }).fill('Ola');
 await next();
@@ -168,7 +168,8 @@ check('left half-way for another tab: still the whole page', (await guide.count(
 await dash.reload();
 await dash.waitForTimeout(900);
 check('left half-way and reloaded: still the whole page', (await guide.count()) === 1 && (await restHidden()));
-await next();
+await dash.getByRole('button', { name: 'Vi er to' }).click();
+await dash.waitForTimeout(300);
 await next();
 check('coming back: equity answers filled in, not grey examples', (await dash.getByLabel('Kari, kr').inputValue()).replace(/\s/g, ' ') === '600 000' && (await dash.getByLabel('Ola, kr').inputValue()).replace(/\s/g, ' ') === '200 000', await dash.getByLabel('Kari, kr').inputValue());
 await next();
@@ -180,7 +181,8 @@ await dash.waitForTimeout(300);
 check('skipped after coming back: page back', (await guide.count()) === 0 && (await settings()).guideOpen === false);
 await dash.getByText('Gå gjennom økonomien steg for steg').click();
 await dash.waitForTimeout(300);
-await next();
+await dash.getByRole('button', { name: 'Vi er to' }).click();
+await dash.waitForTimeout(300);
 await next();
 await next();
 check('reopened: a share chosen before is kept when the amounts are unchanged', (await slider.inputValue()) === '55', await slider.inputValue());

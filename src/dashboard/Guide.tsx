@@ -150,6 +150,8 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
     }
   };
 
+  // On a first visit neither tile looks chosen; once answered, the answer shows.
+  const known = settings.guideDone || settings.together;
   // A tile is the answer: one click saves it and moves on.
   const choose = async (v: boolean) => {
     setTogether(v);
@@ -185,11 +187,11 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
         {step === 'who' && (
           <Q key="who" q={pick(['Kjøper eller leier du alene, eller er dere to?', 'Are you buying or renting on your own, or are there two of you?'])}>
             <div class="bb-guide-tiles" role="group" aria-label={pick(['Alene eller sammen', 'On your own or together'])}>
-              <button type="button" class="bb-guide-tile" aria-pressed={!together} onClick={() => choose(false)}>
+              <button type="button" class="bb-guide-tile" aria-pressed={known && !together} onClick={() => choose(false)}>
                 <User aria-hidden="true" />
                 {pick(['Bare meg', 'Just me'])}
               </button>
-              <button type="button" class="bb-guide-tile" aria-pressed={together} onClick={() => choose(true)}>
+              <button type="button" class="bb-guide-tile" aria-pressed={known && together} onClick={() => choose(true)}>
                 <Users aria-hidden="true" />
                 {pick(['Vi er to', 'Two of us'])}
               </button>
