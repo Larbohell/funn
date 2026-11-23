@@ -242,11 +242,10 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
           <Q
             key="names"
             q={pick(['Hva heter dere?', 'What are your names?'])}
-            note={pick(['Så står det hvem som betaler hva, i stedet for «du» og «den andre».', 'Then it says who pays what, instead of “you” and “the other person”.'])}
           >
             <div class="bb-guide-fields">
-              <Input label={pick(['Ditt navn', 'Your name'])} value={myName} set={setMyName} placeholder={meLabel()} text />
-              <Input label={pick(['Den andre', 'The other person'])} value={partnerName} set={setPartnerName} placeholder={partnerLabel()} text />
+              <Input label={pick(['Ditt fornavn', 'Your first name'])} value={myName} set={setMyName} placeholder={meLabel()} text />
+              <Input label={pick(['Den andres', 'Theirs'])} value={partnerName} set={setPartnerName} placeholder={partnerLabel()} text />
             </div>
           </Q>
         )}

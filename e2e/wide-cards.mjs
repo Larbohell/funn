@@ -129,19 +129,19 @@ check('the question shows once the card is in view', (await ask().count()) === 1
 const txt = await ask().innerText().catch(() => '');
 check('it is clearly Funn\'s (name and mark in its head)', /^Funn/.test(txt.trim()) && (await ui.loc('[data-bb-twin-ask] .bb-funn-mark svg', { host: '[data-boligbok="overlay"]' }).count()) === 1, txt.slice(0, 40));
 check('it asks one big photo instead of two', txt.includes('Ett stort bilde i stedet for to?'));
-check('the variants are named Original and Funns variant', txt.includes('Original') && txt.includes('Funns variant'));
-check('it says it can be changed in settings', /endre det i innstillingene til Funn\./.test(txt));
+check('the variants are named Original and Vår variant', txt.includes('Original') && txt.includes('Vår variant') && !/Funn kan|Funn legger|Funns/.test(txt));
+check('it says it can be changed in settings', /endre det i innstillingene\./.test(txt));
 {
   const tabs = ctx.pages().length;
   await ui.loc('[data-bb-twin="settings"]', { host: '[data-boligbok="overlay"]' }).click();
   const opened = await until(() => ctx.pages().find((p) => p.url().includes('dashboard.html#settings')), 5000);
-  check('"i innstillingene til Funn" opens Funn\'s settings', !!opened, ctx.pages().map((p) => p.url()).join(' | '));
+  check('"i innstillingene" opens Funn\'s settings', !!opened, ctx.pages().map((p) => p.url()).join(' | '));
   check('…and the question stays until answered', (await ask().count()) === 1 && ctx.pages().length === tabs + 1);
   await opened?.close();
   await page.bringToFront();
   await page.waitForTimeout(400);
 }
-check('it says no photo is lost: arrows let you browse them all from the search', /Du mister ingen bilder/.test(txt) && /piler/.test(txt));
+check('it says no photo is lost: arrows let you browse them all from the search', /Du mister ingen bilder/.test(txt) && /pilene/.test(txt));
 check('Funn\'s variant shows the arrows the card gets', (await ui.loc('[data-bb-twin="one"] .bb-twin-arrow', { host: '[data-boligbok="overlay"]' }).count()) === 2);
 const previews = await ui.loc('[data-bb-twin-ask]', { host: '[data-boligbok="overlay"]' }).evaluate((el) => ({
   two: [...el.querySelectorAll('[data-bb-twin="two"] img')].map((i) => i.src.split('?')[0]),

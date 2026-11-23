@@ -60,7 +60,7 @@ try {
   check('one click on "Vi er to" goes on, five questions', (await text('.bb-guide-count')) === '2 av 5' && (await $('.bb-guide-tile svg')).length === 0);
 
   await driver.switchTo().activeElement().sendKeys('Kari');
-  await (await label('Den andre')).sendKeys('Ola');
+  await (await label('Den andres')).sendKeys('Ola');
   await next();
   await (await label('Kari, kr')).sendKeys('600000');
   await (await label('Ola, kr')).sendKeys('200000');

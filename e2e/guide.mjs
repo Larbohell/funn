@@ -67,7 +67,7 @@ check('one click on "Vi er to" goes on, with the pair’s questions in the count
 check('second question asks the names', (await question()).includes('Hva heter dere'), await question());
 check('name field has the cursor', await dash.evaluate(() => document.activeElement?.tagName === 'INPUT'));
 await dash.keyboard.type('Kari');
-await dash.getByLabel('Den andre', { exact: true }).fill('Ola');
+await dash.getByLabel('Den andres', { exact: true }).fill('Ola');
 await next();
 check('together stored after the first answer', (await settings()).together === true);
 check('names stored', (await settings()).myName === 'Kari' && (await settings()).partner?.name === 'Ola');
@@ -116,7 +116,7 @@ check('reopened: whole page, "Vi er to" chosen', (await guide.count()) === 1 && 
 check('reopened with an offer: no rate question', (await count()) === '1 av 5', await count());
 await dash.getByRole('button', { name: 'Vi er to' }).click();
 await dash.waitForTimeout(300);
-check('reopened: names filled in', (await dash.getByLabel('Ditt navn').inputValue()) === 'Kari');
+check('reopened: names filled in', (await dash.getByLabel('Ditt fornavn').inputValue()) === 'Kari');
 await dash.locator('.bb-guide-top button').click();
 await dash.waitForTimeout(300);
 check('Hopp over closes a reopened guide', (await guide.count()) === 0 && (await dash.locator('.bb-buyers').count()) === 1);
@@ -159,8 +159,8 @@ check('ownership share and split stored, rent shared equally', s4.payBy === 'own
 await fresh();
 await dash.getByRole('button', { name: 'Vi er to' }).click();
 await dash.waitForTimeout(300);
-await dash.getByLabel('Ditt navn').fill('Kari');
-await dash.getByLabel('Den andre', { exact: true }).fill('Ola');
+await dash.getByLabel('Ditt fornavn').fill('Kari');
+await dash.getByLabel('Den andres', { exact: true }).fill('Ola');
 await next();
 await dash.getByLabel('Kari, kr').pressSequentially('600000');
 await dash.getByLabel('Ola, kr').pressSequentially('200000');
@@ -217,8 +217,8 @@ await fresh({ settings: { ...base, theme: 'dark' } });
 await dash.getByRole('button', { name: 'Vi er to' }).click();
 await dash.waitForTimeout(300);
 
-await dash.getByLabel('Ditt navn').fill('Kari');
-await dash.getByLabel('Den andre', { exact: true }).fill('Ola');
+await dash.getByLabel('Ditt fornavn').fill('Kari');
+await dash.getByLabel('Den andres', { exact: true }).fill('Ola');
 await next();
 await dash.getByLabel('Kari, kr').pressSequentially('600000');
 await dash.getByLabel('Ola, kr').pressSequentially('200000');

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { Heart } from 'lucide-preact';
 import { CalendarAskHost } from '../ui/CalendarAsk';
 import { browser } from 'wxt/browser';
 import { BRAND } from '../brand';
@@ -146,6 +147,15 @@ export function App() {
       <BookPhotosHost />
       <footer class="bb-foot">
         <p>{t('aboutBody')}</p>
+        <p class="bb-made">
+          {t('madeByBefore')}
+          <Heart class="bb-made-heart" aria-label={t('madeByLove')} role="img" />
+          {t('madeByAfter')}
+          <span class="bb-made-sep" aria-hidden="true"> · </span>
+          <a class="bb-link" href={`mailto:funn@larshellesy.lt?subject=${encodeURIComponent(`${BRAND.name} ${browser.runtime.getManifest().version}`)}`}>
+            {t('feedback')}
+          </a>
+        </p>
       </footer>
     </div>
   );

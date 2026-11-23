@@ -118,7 +118,7 @@ try {
   const a = await waitAsk();
   check('the question shows on the first two-photo card', !!a);
   const text = a ? await a.getText() : '';
-  check('it is Funn\'s, names both variants and says it can be changed in settings', /^Funn/.test(text.trim()) && text.includes('Original') && text.includes('Funns variant') && /innstillingene/.test(text), text.slice(0, 80));
+  check('it is Funn\'s, names both variants and says it can be changed in settings', /^Funn/.test(text.trim()) && text.includes('Original') && text.includes('Vår variant') && /innstillingene/.test(text), text.slice(0, 80));
   // WebDriver's rect is measured from the top of the document.
   const r = a ? await a.getRect() : null;
   const sy = await js(() => scrollY);

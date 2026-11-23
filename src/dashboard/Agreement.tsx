@@ -151,14 +151,14 @@ function Intro() {
       </h2>
       <p class="bb-explain">
         {pick([
-          'Vi lager et utkast ut fra det dere allerede har fortalt Funn, og spør bare om det som mangler. Avtalen handler om boligen: hvem som eier hva, hva hver av dere har betalt, og hva som skjer hvis dere selger, går fra hverandre eller en av dere dør.',
-          'We make a draft from what you have already told Funn, and only ask for what is missing. The agreement is about the home: who owns what, what each of you has paid, and what happens if you sell, separate or one of you dies.',
+          'Vi lager et utkast ut fra det dere allerede har fortalt oss, og spør bare om det som mangler. Avtalen handler om boligen: hvem som eier hva, hva hver av dere har betalt, og hva som skjer hvis dere selger, går fra hverandre eller en av dere dør.',
+          'We make a draft from what you have already told us, and only ask for what is missing. The agreement is about the home: who owns what, what each of you has paid, and what happens if you sell, separate or one of you dies.',
         ])}
       </p>
       <p class="bb-explain">
         {pick([
-          'Alt blir på denne datamaskinen, også PDF-en. Funn gir ikke juridisk rådgivning, så les utkastet nøye før dere signerer.',
-          'Everything stays on this computer, the PDF too. Funn does not give legal advice, so read the draft carefully before you sign.',
+          'Alt blir på denne datamaskinen, også PDF-en. Vi gir ikke juridisk rådgivning, så les utkastet nøye før dere signerer.',
+          'Everything stays on this computer, the PDF too. We don’t give legal advice, so read the draft carefully before you sign.',
         ])}
       </p>
     </div>
@@ -226,7 +226,7 @@ function HomeStep({ book, draft, set, names }: { book: Map<string, TrackedListin
         </>
       )}
       <p class="bb-deal-other">
-        {homes.length > 0 ? pick(['Står den ikke her?', 'Not in the list?']) : pick(['Den er ikke lagret i Funn ennå.', 'It isn’t saved in Funn yet.'])}{' '}
+        {homes.length > 0 ? pick(['Står den ikke her?', 'Not in the list?']) : pick(['Du har ikke lagret den ennå.', 'You haven’t saved it yet.'])}{' '}
         <button type="button" class="bb-link" aria-expanded={other === 'link'} onClick={() => setOther(other === 'link' ? undefined : 'link')}>
           <Link2 aria-hidden="true" />
           {pick(['Lim inn lenken fra Finn', 'Paste the Finn link'])}

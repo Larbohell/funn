@@ -130,7 +130,7 @@ function Ask({ slot }: { slot: CardSlot }) {
         {t('twinTitle')}
       </h2>
       <p class="bb-twin-text">
-        {t('twinText', { app: BRAND.name })} {t('twinArrows', { app: BRAND.name })}
+        {t('twinText')} {t('twinArrows')}
       </p>
       <div class="bb-twin-choices">
         <button type="button" class="bb-twin-choice" data-bb-twin="two" onClick={() => answer('two')}>
@@ -154,7 +154,7 @@ function Ask({ slot }: { slot: CardSlot }) {
             </span>
             <span class="bb-twin-lines" />
           </span>
-          <span class="bb-twin-name">{t('twinOurs', { app: BRAND.name })}</span>
+          <span class="bb-twin-name">{t('twinOurs')}</span>
           <span class="bb-twin-what">{t('twinOursWhat')}</span>
         </button>
       </div>
