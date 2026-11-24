@@ -23,7 +23,7 @@ VISNINGER, OVERSIKT OG KART
 Legg visninger i kalenderen med ett klikk, og se alle de kommende dag for dag. Oversikten samler alle boligene du følger i én tabell, setter dem side om side og viser dem på kartet. Slår du på reisetid, ser du hvor lang tid reisen til jobb eller barnehage tar med kollektivtransport.
 
 FØLGER MED FOR DEG
-Hvis du vil, sier Funn fra når prisen endres, eller når en bolig du har lagret, blir solgt eller utleid. Legges en bolig ut på nytt, blir notatene dine med.
+Hvis du vil, sier Funn fra når prisen endres, eller når en bolig du har lagret, blir solgt eller utleid.
 
 PRIVAT FRA BUNNEN AV
 Ingen konto, ingen server, ingen sporing. Alt lagres i nettleseren din. Bare hvis du slår på reisetid, sendes posisjonen til boligene og stedene dine til Entur, som regner ut reisene.

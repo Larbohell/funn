@@ -23,7 +23,7 @@ VIEWINGS, OVERVIEW AND MAP
 Add viewings to your calendar in one click and see every coming one day by day. The overview gathers every home you follow in one table, puts them side by side and shows them on the map. Turn on travel time to see how long the trip to work or kindergarten takes by public transport.
 
 KEEPS TRACK FOR YOU
-If you like, Funn tells you when the price changes, or when a home you saved is sold or rented out. If a home is listed again, your notes come along.
+If you like, Funn tells you when the price changes, or when a home you saved is sold or rented out.
 
 PRIVATE BY DESIGN
 No account, no server, no tracking. Everything is stored in your browser. Only if you turn on travel time are the positions of your homes and places sent to Entur, to work out the journeys.
