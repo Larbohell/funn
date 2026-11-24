@@ -338,7 +338,7 @@
 /* On a search card's note sheet there is no heading row above the paper:
    the word sits in the sheet's own top margin, not outside its edge. */
 .bb-pop--note .bb-note-wrap .bb-saved {
-  top: -17px;
+  top: -15px;
   line-height: 16px;
 }
 

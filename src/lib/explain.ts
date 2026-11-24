@@ -46,8 +46,8 @@ const NOTES = {
     'Interest, repayment and the monthly fee. We assume equal payments every month (an annuity loan), the most common kind.',
   ],
   totalCredit: [
-    'Alt lånet koster utover beløpet du låner: renter og gebyrer gjennom hele lånetiden, om renten holder seg som nå.',
-    'Everything the loan costs beyond the amount you borrow: interest and fees over the whole term, if the rate stays where it is.', 'Alt lånet koster utover beløpet dere låner: renter og gebyrer gjennom hele lånetiden, om renten holder seg som nå.',
+    'Alt lånet koster utover beløpet du låner: renter og gebyrer gjennom hele lånetiden, om renten holder seg som nå. Den blir høyere jo lengre lånetiden er, så sammenlign tilbudene på effektiv rente.',
+    'Everything the loan costs beyond the amount you borrow: interest and fees over the whole term, if the rate stays where it is. It grows with a longer term, so compare offers on the effective rate.', 'Alt lånet koster utover beløpet dere låner: renter og gebyrer gjennom hele lånetiden, om renten holder seg som nå. Den blir høyere jo lengre lånetiden er, så sammenlign tilbudene på effektiv rente.',
   ],
   expectedPrice: [
     'Prisantydningen er meglerens anslag. Mange boliger går over, så skriv gjerne inn det du tror du må by.',

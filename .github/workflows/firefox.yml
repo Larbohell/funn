@@ -38,6 +38,7 @@ jobs:
           node e2e/firefox-watch-ask.mjs
           node e2e/firefox-agreement.mjs
           node e2e/firefox-aim.mjs
+          node e2e/firefox-overnight.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
