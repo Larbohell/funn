@@ -24,7 +24,7 @@ await new Promise((r) => setTimeout(r, 1000));
 for (const p of ctx.pages()) if (p.url().startsWith('chrome-extension')) await p.close();
 const page = ctx.pages()[0] ?? (await ctx.newPage());
 const errors = [];
-page.on('pageerror', (e) => errors.push(e.message));
+page.on('pageerror', (e) => { errors.push(e.message); if (process.env.STACKS) console.log('STACK', e.stack); });
 const ui = await closedUI(page);
 
 const store = () => sw.evaluate(() => chrome.storage.local.get(null));
