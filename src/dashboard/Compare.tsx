@@ -4,6 +4,7 @@ import { ExternalLink, FileText, House, KeyRound, X } from 'lucide-preact';
 import { useState } from 'preact/hooks';
 import { coverImage } from '../ui/actions';
 import { readCondition } from '../lib/finn/condition';
+import { LISTING_TEXT_WARNINGS } from '../lib/flags';
 import { FinnPhoto, GalleryDialog } from '../ui/Gallery';
 import { Fragment, type ComponentChildren } from 'preact';
 import { monthlyCost, pricePerSqm, type MonthlyCost } from '../lib/cost';
@@ -102,18 +103,22 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
         { label: t('plotArea'), value: (c) => c.l.facts.plotArea, show: (c) => n(c.l.facts.plotArea, sqm), group: 'home' },
         { label: t('ownership'), value: () => undefined, show: (c) => c.l.facts.ownershipType ?? '', group: 'home' },
         { label: t('energy'), value: () => undefined, show: (c) => c.l.facts.energyLabel ?? '', group: 'home' },
-        {
-          label: t('tg3Row'),
-          value: (c) => readCondition(c.l.facts.condition)?.tg3,
-          show: (c) => {
-            const k = readCondition(c.l.facts.condition);
-            if (k?.tg3 != null) return amount(k.tg3);
-            if (k?.tg3Pct != null) return t('tg3RowShare', { pct: `${amount(k.tg3Pct)} %` });
-            return '';
-          },
-          better: 'low',
-          group: 'home',
-        },
+        ...(LISTING_TEXT_WARNINGS
+          ? ([
+            {
+              label: t('tg3Row'),
+              value: (c) => readCondition(c.l.facts.condition)?.tg3,
+              show: (c) => {
+                const k = readCondition(c.l.facts.condition);
+                if (k?.tg3 != null) return amount(k.tg3);
+                if (k?.tg3Pct != null) return t('tg3RowShare', { pct: `${amount(k.tg3Pct)} %` });
+                return '';
+              },
+              better: 'low',
+              group: 'home',
+            },
+            ] satisfies RowDef[])
+          : []),
       ];
 
   // Travel time (opt-in) leads the home group: one row per saved place.

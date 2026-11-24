@@ -11,10 +11,7 @@ PÅ HVER ANNONSE
 Se hva boligen faktisk koster deg i måneden, og hvordan tallet er regnet. Lagre boligen, skriv notater, sett merkelapper som «Sterk kandidat» eller «Kanskje», og velg bort boliger som ikke passer.
 
 BILDER OG PAPIRER
-Fest bildene du vil huske, søk i bildetekstene og se plantegningene for seg. Funn lenker til salgsoppgaven og tilstandsrapporten, og viser hvor mange avvik rapporten fant når megleren oppgir det.
-
-ADVARSLER DU ELLERS KAN GÅ GLIPP AV
-Funn sier fra når annonsen nevner at fellesgjelden snart ikke lenger er avdragsfri, at felleskostnadene skal opp eller at sameiet har vedtatt store arbeider. Legges en bolig ut på nytt, kjenner Funn den igjen og tar med notatene dine.
+Fest bildene du vil huske, søk i bildetekstene og se plantegningene for seg. Funn lenker til salgsoppgaven og tilstandsrapporten.
 
 I SØKERESULTATENE
 Lagre, merk og velg bort boliger rett fra søket. Kortene viser månedskostnaden og sier fra når en bolig er over budsjettet ditt eller har gått ned i pris. Boliger du har valgt bort, krymper til en tynn linje. Bla i bildene, forhåndsvis en bolig uten å forlate søket, gå gjennom treffene med tastaturet og sammenlign opptil fem side om side.
@@ -26,7 +23,7 @@ VISNINGER, OVERSIKT OG KART
 Legg visninger i kalenderen med ett klikk, og se alle de kommende dag for dag. Oversikten samler alle boligene du følger i én tabell, setter dem side om side og viser dem på kartet. Slår du på reisetid, ser du hvor lang tid reisen til jobb eller barnehage tar med kollektivtransport.
 
 FØLGER MED FOR DEG
-Hvis du vil, sier Funn fra når prisen endres, eller når en bolig du har lagret, blir solgt eller utleid.
+Hvis du vil, sier Funn fra når prisen endres, eller når en bolig du har lagret, blir solgt eller utleid. Legges en bolig ut på nytt, blir notatene dine med.
 
 PRIVAT FRA BUNNEN AV
 Ingen konto, ingen server, ingen sporing. Alt lagres i nettleseren din. Bare hvis du slår på reisetid, sendes posisjonen til boligene og stedene dine til Entur, som regner ut reisene.

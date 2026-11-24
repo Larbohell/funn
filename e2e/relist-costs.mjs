@@ -1,4 +1,4 @@
-// Relisted homes and shared-cost notes, in the PRODUCTION build (closed
+// Relisted homes (and shared-cost notes staying off), in the PRODUCTION build (closed
 // shadow roots), against live finn.no, with real mouse clicks.
 //
 //   npm run build && node e2e/relist-costs.mjs
@@ -64,31 +64,19 @@ async function shot(sel, name) {
   if (b) await page.screenshot({ path: `${OUT}/${name}.png`, clip: { x: b.x - 8, y: b.y - 8, width: b.width + 16, height: Math.min(b.height + 16, 900) } });
 }
 
-// ---------------- Shared costs ahead ----------------
-// Live listings whose descriptions state a rise (checked 20 Nov 2026). The
-// first one still on Finn is used.
+// ---------------- Shared costs ahead: switched off ----------------
+// The notes read from the broker's text are switched off (src/lib/flags.ts).
+// Listings whose descriptions state a rise (checked 20 Nov 2026) must show nothing.
 const COST_IDS = ['476134292', '481318521', '478295210', '480749864', '481337938', '481269479'];
-let costId;
+let costChecked = 0;
 for (const id of COST_IDS) {
   await go(`https://www.finn.no/${id}`);
-  if (await ui.loc('.bb-panel').count()) {
-    if (await P('.bb-ahead').count()) { costId = id; break; }
-  }
+  if (!(await ui.loc('.bb-panel').count())) continue;
+  costChecked++;
+  check(`costs: no shared-cost note on ${id} while switched off`, (await P('.bb-ahead').count()) === 0);
+  if (costChecked >= 2) break;
 }
-check('costs: a listing with notes is live', !!costId, costId);
-if (costId) {
-  const head = await P('.bb-ahead-head').first().innerText();
-  const quote = await P('.bb-ahead-quote').first().innerText();
-  check('costs: headline in plain words', /Felleskostnadene|Avdragsfri|Fellesgjelden|Arbeid/.test(head), head);
-  // The quote must be the broker's own words, found on Finn's page.
-  const snippet = quote.slice(0, 50);
-  // Finn renders folded sections only when opened; the text is in the page's own data either way.
-  const onPage = (await page.content()).replace(/\s+/g, ' ').includes(snippet.replace(/\s+/g, ' '));
-  check('costs: quote is a sentence from the listing', onPage, snippet);
-  check('costs: says where the full picture is', (await P('.bb-ahead .bb-hint').innerText()).includes('Salgsoppgaven'));
-  await shot('.bb-ahead', 'costs-ahead-nb');
-  check('costs: nothing stored for a home not in the book', !(await listing(costId)));
-}
+check('costs: a listing with such text was checked', costChecked > 0, String(costChecked));
 // A selveier house whose text says nothing of the kind gets no section.
 await go('https://www.finn.no/realestate/homes/search.html');
 const plainHref = await page.locator('article a[href*="finnkode="]').nth(3).getAttribute('href');

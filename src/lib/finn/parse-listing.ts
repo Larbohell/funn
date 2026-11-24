@@ -11,6 +11,7 @@
 import { tidyCaps } from '../format';
 import type { ListingFacts, ListingKind, ListingStatus, Viewing } from '../types';
 import { parseCondition } from './condition';
+import { LISTING_TEXT_WARNINGS } from '../flags';
 import { galleryFromRoute, MAX_FLOOR_PLANS, type Gallery } from './media';
 import { extractLoaderData, findKey } from './stream';
 import { costNotes, descriptionFromAd, sharedCostCovers } from './shared-costs';
@@ -119,7 +120,7 @@ export function factsFromAdJson(ad: Json, meta: Json | undefined, kind: ListingK
     broker: str(ad.contact?.[0]?.company) ?? str(ad.contact?.[0]?.name),
     status: statusFrom(ad, meta, kind),
     prospectusUrl: str(ad.prospectusView),
-    condition: parseCondition(textSections(ad)),
+    condition: LISTING_TEXT_WARNINGS ? parseCondition(textSections(ad)) : undefined,
   };
   if (kind === 'buy') {
     Object.assign(facts, {
@@ -336,7 +337,7 @@ export function parseListingPage(html: string, kind: ListingKind, doc?: Document
   const fromDom = dom ? factsFromDom(dom) : {};
   const merged = { ...fromDom, ...fromJson };
   if (!merged.status) merged.status = 'active';
-  if (kind === 'buy' && ad && typeof ad === 'object') {
+  if (LISTING_TEXT_WARNINGS && kind === 'buy' && ad && typeof ad === 'object') {
     const notes = costNotes(descriptionFromAd(ad));
     if (notes.length) merged.costNotes = notes;
   }

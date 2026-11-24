@@ -78,18 +78,11 @@ const G = (sel, o) => ui.loc(`.bb-g ${sel}`, o);
 check('panel injected', (await ui.loc('.bb-panel').count()) === 1);
 check('nothing stored before the user acts', !(await listing(LISTING)));
 
-// Condition report
-const tgLine = await P('.bb-tg-line').innerText().catch(() => '');
-check('condition: TG summary shown', /\d+ × TG3/.test(tgLine) || /Ingen TG3/.test(tgLine), tgLine);
-check('condition: plain-language explanation', (await P('.bb-tg', { hasText: 'store eller alvorlige avvik' }).count()) === 1);
-const items = await P('.bb-tg-items li').count();
-const tg3 = Number(tgLine.match(/(\d+) × TG3/)?.[1] ?? 0);
-if (tg3 > 3) {
-  check('condition: three TG3 items first', items === 3, `${items}`);
-  await P('.bb-tg button.bb-link').click();
-  check('condition: "Vis alle" shows every TG3 item', await until(async () => (await P('.bb-tg-items li').count()) === tg3), `${await P('.bb-tg-items li').count()} of ${tg3}`);
-}
-check('condition: says where it came from', (await P('.bb-tg-source').innerText()).includes('meglerens tekst'));
+// Condition report: the TG summary read from the agent's text is switched off
+// (src/lib/flags.ts), so only the prospectus link may show, under its own heading.
+check('condition: no TG summary while switched off', (await P('.bb-tg, .bb-tg-line, .bb-tg-source').count()) === 0);
+check('condition: section is headed as the prospectus', (await P('.bb-p-cond .bb-h').innerText().catch(() => '')).includes('Salgsoppgave'));
+check('condition: no TG wording anywhere in the panel', !/TG[23]|tilstandsgrad/i.test(await ui.loc('.bb-panel').innerText()));
 const href = await P('a.bb-prospectus-link').getAttribute('href').catch(() => null);
 check('condition: prospectus link to the agent', /^https:\/\/[^/]*\.(no|com)\//.test(href ?? '') && !/finn\.no/.test(href), href);
 check('condition: prospectus link opens a new tab without referrer', (await P('a.bb-prospectus-link').getAttribute('rel')).includes('noreferrer') && (await P('a.bb-prospectus-link').getAttribute('target')) === '_blank');
@@ -194,7 +187,7 @@ await page.screenshot({ path: 'e2e/out/photos-panel-strip.png' });
 
 // Facts kept for the book
 const stored = await listing(LISTING);
-check('stored: condition summary kept', stored?.facts?.condition?.tg3 === tg3, JSON.stringify(stored?.facts?.condition)?.slice(0, 80));
+check('stored: no condition summary while switched off', stored?.facts?.condition === undefined, JSON.stringify(stored?.facts?.condition)?.slice(0, 80));
 check('stored: prospectus link kept', stored?.facts?.prospectusUrl === href);
 check('stored: no images, only addresses', !JSON.stringify(stored).includes('data:image'));
 
@@ -219,8 +212,7 @@ check('homes: prospectus link in the row', (await link.count()) === 1 && (await 
 await dash.goto(`chrome-extension://${extId}/dashboard.html#compare=${LISTING},${SECOND}`);
 await dash.waitForTimeout(1500);
 const tgRow = dash.locator('tr', { has: dash.locator('th', { hasText: 'TG3, store avvik' }) });
-check('compare: TG3 row', (await tgRow.count()) === 1);
-check('compare: TG3 count for the first home', (await tgRow.locator('td').first().innerText()).trim() === String(tg3), await tgRow.locator('td').first().innerText().catch(() => ''));
+check('compare: no TG3 row while switched off', (await tgRow.count()) === 0);
 const planRow = dash.locator('tr.bb-cmp-plans-row');
 check('compare: floor plans side by side', (await planRow.count()) === 1 && (await planRow.locator('td').nth(1).locator('.bb-cmp-plan').count()) === secondPlans);
 const head = await dash.locator('.bb-cmp-photo img').first().getAttribute('src');

@@ -25,12 +25,15 @@
  * count we no longer stand behind doesn't linger in someone's book.
  * v2 (20 Nov 2026): repeated lists counted once, split parts not counted.
  */
+import { LISTING_TEXT_WARNINGS } from '../flags';
+
 export const CONDITION_VERSION = 6;
 
 /** The stored summary, if the current parser wrote it. */
 export function readCondition<T extends { v?: number; tg3?: number }>(
   c: T | undefined,
 ): T | undefined {
+  if (!LISTING_TEXT_WARNINGS) return undefined;
   return c?.v === CONDITION_VERSION ? c : undefined;
 }
 

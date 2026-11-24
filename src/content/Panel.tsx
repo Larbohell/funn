@@ -33,6 +33,7 @@ import { equityTip } from '../ui/equityTip';
 import { afterTaxTip } from '../ui/afterTaxTip';
 import { TIP } from '../ui/tips';
 import { CostNotes } from './CostNotes';
+import { LISTING_TEXT_WARNINGS } from '../lib/flags';
 import { Relisted } from './Relisted';
 
 const FIELD_LABEL: Record<ChangeEvent['field'], StringKey> = {
@@ -417,7 +418,7 @@ export function Panel({ ctx, settings, gallery, peek }: { ctx: ListingContext; s
           )}
         </section>
 
-        {ctx.kind === 'buy' && <CostNotes notes={ctx.facts.costNotes} />}
+        {LISTING_TEXT_WARNINGS && ctx.kind === 'buy' && <CostNotes notes={ctx.facts.costNotes} />}
 
         <section class="bb-p-sec">
           <h3 class="bb-h">{t('tags')}</h3>

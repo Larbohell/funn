@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// The parser stays tested while the feature is switched off (src/lib/flags.ts).
+vi.mock("../src/lib/flags", () => ({ LISTING_TEXT_WARNINGS: true }));
 import {
   CONDITION_VERSION,
   htmlToLines,
