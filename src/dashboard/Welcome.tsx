@@ -54,8 +54,8 @@ function AimStage() {
       <h2 class="bb-serif">{title()}</h2>
       <p>
         {pick([
-          'Her samler du boligene du vil huske, med notatene dine og hva de koster deg i måneden.',
-          'This is where you keep the homes you want to remember, with your notes and what they cost you a month.',
+          'Her samler du boligene du vil huske, med egne notater og automatisk kalkulasjon av månedlige kostnader.',
+          'This is where you keep the homes you want to remember, with your own notes and monthly costs worked out for you.',
         ])}
       </p>
       <h3 class="bb-welcome-q bb-serif">{pick(['Skal du kjøpe eller leie?', 'Are you buying or renting?'])}</h3>
@@ -126,16 +126,17 @@ function ReadyStage({ settings, kind }: { settings: Settings; kind: ListingKind 
           <CardSketch kind={kind} />
           <figcaption>
             <strong>{pick(['I søket', 'In search results'])}</strong>
-            {pick(['Lagre, merk eller velg bort rett fra kortene.', 'Save, tag or rule out homes straight from the cards.'])}
+            {pick(['Lagre, merk eller velg bort rett fra søkeresultatene.', 'Save, tag or rule out homes straight from the search results.'])}
           </figcaption>
         </figure>
       </div>
       {buy && financesUnknown(settings) && (
         <p class="bb-small bb-muted">
-          {pick(['Til du legger inn økonomien din, regner vi med eksempeltall.', 'Until you add your finances, we use example numbers.'])}{' '}
-          <button type="button" class="bb-link" onClick={() => go('money', ['start'])}>
-            {pick(['Sett opp økonomien', 'Set up your finances'])}
+          {pick(['Frem til ', 'Until '])}
+          <button type="button" class="bb-link" onClick={() => go('money')}>
+            {pick(['du legger inn økonomien din', 'you add your finances'])}
           </button>
+          {pick([', regner vi med eksempeltall.', ', we use example numbers.'])}
         </p>
       )}
       <p class="bb-small bb-welcome-finn">
