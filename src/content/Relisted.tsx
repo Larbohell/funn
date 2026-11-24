@@ -8,7 +8,9 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { browser } from 'wxt/browser';
 import { kr, monthYear } from '../lib/format';
 import { t } from '../lib/i18n';
-import { dismissMatch, findRelisted, getDismissed, moveIntoRelisted, normalizeAddress, priceField, RELIST_INDEX_KEY, type RelistIndex } from '../lib/relisting';
+import { confirmMatch, dismissMatch, fillIds, findRelisted, getConfirmed, getDismissed, indexKeys, moveIntoRelisted, needsIdLookup, priceField, RELIST_INDEX_KEY, type RelistIndex } from '../lib/relisting';
+import { fetchListingFacts } from '../lib/finn/fetch';
+import { listingUrl } from '../lib/finn/url';
 import { getListings, subscribe, type ListingContext } from '../lib/store';
 import type { ListingFacts, ListingKind, TrackedListing } from '../lib/types';
 import type { ToastState } from '../ui/components';
@@ -60,30 +62,35 @@ function useDismissed(id: string): string[] | undefined {
 }
 
 /**
- * The homes in the book at this listing's street address, kept live. Reads
- * the address index the background keeps rather than the whole book; falls
- * back to the whole book before that index exists.
+ * The homes in the book at this listing's street address or with one of its
+ * matrikkel numbers, kept live. Reads the index the background keeps rather
+ * than the whole book; falls back to the whole book before that index exists.
  */
 function useSameAddress(id: string, facts: ListingFacts): Map<string, TrackedListing> | undefined {
   const [ids, setIds] = useState<string[] | 'all'>();
-  const address = normalizeAddress(facts.address);
+  const keys = indexKeys(facts).join('|');
   useEffect(() => {
     let alive = true;
     browser.storage.local.get(RELIST_INDEX_KEY).then((r) => {
       if (!alive) return;
       const index = r[RELIST_INDEX_KEY] as RelistIndex | undefined;
       if (!index || typeof index !== 'object') return setIds('all');
-      setIds(((address && index[address]) || []).filter((x) => x !== id));
+      const found = new Set<string>();
+      for (const k of keys ? keys.split('|') : []) for (const x of index[k] ?? []) if (x !== id) found.add(x);
+      setIds([...found]);
     });
     return () => {
       alive = false;
     };
-  }, [id, address]);
+  }, [id, keys]);
   const some = useListingsFor(Array.isArray(ids) ? ids : []);
   const all = useAllListings(ids === 'all');
   if (ids === undefined) return undefined;
   return ids === 'all' ? all : some;
 }
+
+/** Reads an earlier home's own Finn page, for its matrikkel and case number. */
+const readEarlier = (l: TrackedListing) => fetchListingFacts(listingUrl(l.id, l.url), l.id, l.kind);
 
 export function Relisted(props: {
   ctx: ListingContext;
@@ -98,6 +105,26 @@ export function Relisted(props: {
     () => (book && dismissed ? findRelisted({ id: ctx.id, kind: ctx.kind, facts }, book.values(), dismissed) : undefined),
     [book, dismissed, ctx.id, facts],
   );
+  // Remember a confirmed match, so search cards can show it.
+  useEffect(() => {
+    if (match) void confirmMatch(ctx.id, match.id);
+  }, [ctx.id, match?.id]);
+  // Earlier homes saved before we kept IDs: read their IDs once (at most two, one at a time).
+  const lookup = useMemo(
+    () => (book && dismissed && !match ? needsIdLookup({ id: ctx.id, kind: ctx.kind, facts }, book.values(), dismissed).slice(0, 2) : []),
+    [book, dismissed, match, ctx.id, facts],
+  );
+  const lookupIds = lookup.map((l) => l.id).join(',');
+  useEffect(() => {
+    if (!lookup.length) return;
+    let alive = true;
+    (async () => {
+      for (const l of lookup) if (alive) await fillIds(l, readEarlier);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [lookupIds]);
 
   if (match) return <Match ctx={ctx} facts={facts} previous={match} onToast={props.onToast} />;
   const earlier = listing?.previous?.[listing.previous.length - 1];
@@ -211,45 +238,36 @@ export function CardRelisted({ previous, kind, facts }: { previous: TrackedListi
 
 /**
  * For search pages: the earlier listing each unfollowed card is a relisting
- * of. A relisting always has the same street address, so this reads the small
- * address index the background keeps and then only the homes at the cards'
- * addresses, never the whole book. Not live; a card the user acts on joins
- * the book and shows its own controls instead.
+ * of. Cards carry no matrikkel, so only matches the listing page confirmed by
+ * hard IDs are shown (relistConfirmed), and only the homes those name are
+ * read, never the whole book. Not live; a card the user acts on joins the
+ * book and shows its own controls instead.
  */
 export function useRelistedFor(slots: { id: string; ctx: ListingContext }[], book: Map<string, TrackedListing> | undefined): Map<string, TrackedListing> {
-  const [base, setBase] = useState<{ index: RelistIndex | undefined; dismissed: Record<string, string[]> }>();
+  const [base, setBase] = useState<{ confirmed: Record<string, string>; dismissed: Record<string, string[]> }>();
   const [homes, setHomes] = useState<Map<string, TrackedListing>>(new Map());
   const asked = useRef(new Set<string>());
   useEffect(() => {
     let alive = true;
-    Promise.all([browser.storage.local.get(RELIST_INDEX_KEY), getDismissed()]).then(([r, dismissed]) => {
-      const index = r[RELIST_INDEX_KEY];
-      if (alive) setBase({ index: index && typeof index === 'object' ? (index as RelistIndex) : undefined, dismissed });
+    Promise.all([getConfirmed(), getDismissed()]).then(([confirmed, dismissed]) => {
+      if (alive) setBase({ confirmed, dismissed });
     });
     return () => {
       alive = false;
     };
   }, []);
-  // Fetch the homes that share an address with a card on screen.
+  // Read the earlier homes named for the cards on screen.
   useEffect(() => {
     if (!base) return;
     let alive = true;
-    const load = async (): Promise<Map<string, TrackedListing>> => {
-      if (!base.index) {
-        // Before the background has written the index (right after an update).
-        if (asked.current.has('*')) return new Map();
-        asked.current.add('*');
-        return getListings(); // whole book: once, before the index exists
-      }
-      const want: string[] = [];
-      for (const s of slots) {
-        const a = normalizeAddress(s.ctx.facts.address);
-        for (const id of (a && base.index[a]) || []) if (id !== s.id && !asked.current.has(id)) want.push(id);
-      }
-      for (const id of want) asked.current.add(id);
-      return want.length ? getListings(want) : new Map();
-    };
-    load().then((got) => {
+    const want: string[] = [];
+    for (const s of slots) {
+      const prev = base.confirmed[s.id];
+      if (prev && !asked.current.has(prev)) want.push(prev);
+    }
+    for (const id of want) asked.current.add(id);
+    if (!want.length) return;
+    getListings(want).then((got) => {
       if (alive && got.size) setHomes((prev) => new Map([...prev, ...got]));
     });
     return () => {
@@ -259,17 +277,12 @@ export function useRelistedFor(slots: { id: string; ctx: ListingContext }[], boo
   return useMemo(() => {
     const out = new Map<string, TrackedListing>();
     if (!base || !book || !homes.size) return out;
-    const byAddress = new Map<string, TrackedListing[]>();
-    for (const l of homes.values()) {
-      const a = normalizeAddress(l.facts.address);
-      if (a) byAddress.set(a, [...(byAddress.get(a) ?? []), l]);
-    }
     for (const s of slots) {
       if (book.has(s.id)) continue;
-      const same = byAddress.get(normalizeAddress(s.ctx.facts.address) ?? '');
-      if (!same) continue;
-      const prev = findRelisted({ id: s.id, kind: s.ctx.kind, facts: s.ctx.facts }, same, base.dismissed[s.id]);
-      if (prev) out.set(s.id, prev);
+      const prevId = base.confirmed[s.id];
+      const prev = prevId ? homes.get(prevId) : undefined;
+      if (!prev || prev.kind !== s.ctx.kind || base.dismissed[s.id]?.includes(prev.id)) continue;
+      out.set(s.id, prev);
     }
     return out;
   }, [base, homes, book, slots]);

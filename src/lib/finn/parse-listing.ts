@@ -91,6 +91,42 @@ function viewingsFrom(list: unknown): Viewing[] | undefined {
   return out.length ? out : undefined;
 }
 
+const CADASTRE_SHORT: Record<string, string> = { sectionNumber: 's', partOwnershipNumber: 'a', leaseNumber: 'f', leaseholdNumber: 'f', festeNumber: 'f' };
+
+/**
+ * Finn's `ad.cadastres` ([{ municipalityNumber, landNumber, titleNumber,
+ * sectionNumber?, partOwnershipNumber? }]) as stable keys: "4627-14/375;s=49"
+ * (seksjonsnummer) or "0301-159/232;a=23" (andelsnummer in a borettslag). Other numbers Finn
+ * may add (festenummer) are kept too, so two keys only agree when every
+ * number does. Entries without kommune, gnr and bnr are left out.
+ */
+export function matrikkelKeys(list: unknown): string[] | undefined {
+  if (!Array.isArray(list)) return undefined;
+  const out = new Set<string>();
+  for (const c of list.slice(0, 10)) {
+    if (!c || typeof c !== 'object') continue;
+    const n = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : typeof v === 'string' && /^\d{1,6}$/.test(v) ? Number(v) : undefined);
+    const kommune = n(c.municipalityNumber);
+    const gnr = n(c.landNumber);
+    const bnr = n(c.titleNumber);
+    if (kommune === undefined || gnr === undefined || bnr === undefined) continue;
+    const extra = Object.keys(c)
+      .filter((k) => !['municipalityNumber', 'landNumber', 'titleNumber'].includes(k))
+      .map((k) => [CADASTRE_SHORT[k] ?? k.replace(/[^a-zA-Z]/g, '').slice(0, 12), n(c[k])] as const)
+      .filter(([k, v]) => k && v !== undefined && v > 0)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([k, v]) => `;${k}=${v}`)
+      .join('');
+    out.add(`${String(kommune).padStart(4, '0')}-${gnr}/${bnr}${extra}`);
+  }
+  return out.size ? [...out] : undefined;
+}
+
+function caseNumber(v: unknown): string | undefined {
+  const s = typeof v === 'number' ? String(v) : typeof v === 'string' ? v.trim() : '';
+  return /^[\w./-]{2,40}$/.test(s) ? s : undefined;
+}
+
 /** Maps Finn's embedded listing object to our facts. */
 export function factsFromAdJson(ad: Json, meta: Json | undefined, kind: ListingKind): ListingFacts {
   const price: Json = ad.price ?? {};
@@ -121,6 +157,8 @@ export function factsFromAdJson(ad: Json, meta: Json | undefined, kind: ListingK
     status: statusFrom(ad, meta, kind),
     prospectusUrl: str(ad.prospectusView),
     condition: LISTING_TEXT_WARNINGS ? parseCondition(textSections(ad)) : undefined,
+    matrikkel: matrikkelKeys(ad.cadastres),
+    caseNumber: caseNumber(ad.externalAdId),
   };
   if (kind === 'buy') {
     Object.assign(facts, {

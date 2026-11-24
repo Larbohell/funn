@@ -1,21 +1,26 @@
 /**
  * Relisted homes. Sellers often withdraw a home and list it again with a new
- * finnkode, often at a lower price. When a listing looks like a home the user
+ * finnkode, often at a lower price. When a listing is a home the user
  * followed or ruled out under an earlier finnkode, we say so, and offer to
  * move the notes, tags and history over.
  *
  * A false match would put someone else's flat next to the user's notes, so
- * the rule is strict and every part must agree:
- * - same kind (buy/rent), and the earlier finnkode is lower (Finn hands them
- *   out in order, so a relisting always has the higher one);
- * - same street address, after evening out spelling ("Sognsvn." / "Sognsveien");
- * - same postal code, or both pins within 100 m (search cards carry no postal
- *   code) and never more than 300 m apart when both have pins;
- * - living area within 3 % (brokers sometimes remeasure), and known on both;
- * - rooms, bedrooms, floor, property type and unit number (H0301) agree
- *   wherever both listings state them;
- * - the earlier listing isn't still for sale as far as we know (two flats on
- *   sale side by side in one building are siblings, not a relisting).
+ * we only say it on hard evidence (relistEvidence), never on the address alone:
+ * - the same matrikkel unit: kommune, gnr, bnr and seksjonsnummer, the
+ *   official ID of the flat (or the andelsnummer in a borettslag); or, for a property with no seksjon, the same
+ *   kommune/gnr/bnr plus the same flat number in the address (H0301), since
+ *   a borettslag shares one gnr/bnr for the whole building; without a flat
+ *   number only a detached house or cabin counts (one home per plot);
+ * - or the same broker's case number (oppdragsnummer) at the same address.
+ * Different matrikkel numbers always mean different homes. The earlier
+ * finnkode must be lower (Finn hands them out in order) and of the same kind.
+ *
+ * Search cards carry no matrikkel, so a card only says "seen before" for a
+ * match the listing page has confirmed (see confirmMatch).
+ *
+ * sameHome (the address rules) is kept to find earlier homes saved before we
+ * stored the matrikkel: their IDs are read once from Finn, and to measure the
+ * address rules against the matrikkel (scripts/measure).
  * The user can always say "not the same home", and we remember that.
  */
 import { browser } from 'wxt/browser';
@@ -24,8 +29,6 @@ import { sanitizeFacts, MAX_PREVIOUS } from './sanitize';
 import { MAX_CHANGES } from './tracking';
 import type { ChangeEvent, ListingFacts, ListingKind, TrackedListing } from './types';
 
-/** How long an "active" status counts as current, before we stop trusting it. */
-const ACTIVE_FRESH_MS = 3 * 24 * 3600 * 1000;
 
 const SUFFIXES: [RegExp, string][] = [
   [/(veien|vegen|veiens|vn|vei|veg)$/, 'vei'],
@@ -106,52 +109,193 @@ export function sameHome(a: ListingFacts, b: ListingFacts): boolean {
   return true;
 }
 
+export type Evidence = 'same' | 'different' | 'unknown';
+
+/** Whether a matrikkel key names one home: a seksjonsnummer (s) or a borettslag andelsnummer (a). */
+const sectionOf = (key: string) => /;[as]=\d+/.test(key);
+/** The key without its seksjon or andel: the plot (kommune-gnr/bnr and any festenummer). */
+const plotOf = (key: string) => key.replace(/;[as]=\d+/g, '');
+
+/**
+ * Whether two listings are the same home by hard IDs: 'same' and
+ * 'different' are certain; 'unknown' means the IDs don't settle it, and then
+ * we say nothing.
+ */
+export function relistEvidence(a: ListingFacts, b: ListingFacts): Evidence {
+  const byMatrikkel = matrikkelEvidence(a, b);
+  if (byMatrikkel !== 'unknown') return byMatrikkel;
+  const ca = a.caseNumber?.toLowerCase();
+  if (ca && ca === b.caseNumber?.toLowerCase()) {
+    const sameBroker = !differs(a.broker?.toLowerCase(), b.broker?.toLowerCase());
+    const addr = normalizeAddress(a.address);
+    if (sameBroker && addr && addr === normalizeAddress(b.address) && !differs(unitOf(a.address), unitOf(b.address))) return 'same';
+  }
+  return 'unknown';
+}
+
+/** Kinds of home that are one home per plot. */
+const ONE_PER_PLOT = /enebolig|hytte|fritidsbolig|småbruk|gårdsbruk|landbruk/i;
+
+function matrikkelEvidence(a: ListingFacts, b: ListingFacts): Evidence {
+  const ma = a.matrikkel ?? [];
+  const mb = b.matrikkel ?? [];
+  if (!ma.length || !mb.length) return 'unknown';
+  if (ma.some((k) => sectionOf(k) && mb.includes(k))) return 'same';
+  const plotsB = new Set(mb.map(plotOf));
+  if (!ma.some((k) => plotsB.has(plotOf(k)))) return 'different';
+  const secA = ma.some((k) => sectionOf(k));
+  const secB = mb.some((k) => sectionOf(k));
+  // Two seksjoner on the same plot: two flats in one building.
+  if (secA && secB) return 'different';
+  // One seksjon against none: a flat and the whole property.
+  if (secA !== secB) return 'unknown';
+  // No seksjon: the gnr/bnr is the whole property, which can be a building of
+  // flats (a borettslag, an aksjeselskap, or a listing that leaves the seksjon
+  // out). The flat number in the address (H0301) tells flats apart; without
+  // it, only a kind of home that is one per plot counts.
+  const ua = unitOf(a.address);
+  const ub = unitOf(b.address);
+  if (differs(ua, ub)) return 'different';
+  if (differs(a.rooms, b.rooms) || differs(a.bedrooms, b.bedrooms) || differs(a.floor, b.floor)) return 'unknown';
+  if (differs(a.propertyType?.toLowerCase(), b.propertyType?.toLowerCase())) return 'unknown';
+  if (a.area != null && b.area != null && Math.abs(a.area - b.area) > 0.1 * Math.max(a.area, b.area)) return 'unknown';
+  if (ua && ua === ub) return 'same';
+  const kind = `${a.propertyType ?? ''} ${b.propertyType ?? ''}`;
+  return ONE_PER_PLOT.test(a.propertyType ?? '') && ONE_PER_PLOT.test(b.propertyType ?? '') && !/leilighet|rekkehus|tomannsbolig|flermannsbolig/i.test(kind) ? 'same' : 'unknown';
+}
+
+/** True when a saved home has neither matrikkel nor case number, so relistEvidence can't judge it. */
+export const lacksIds = (f: ListingFacts) => !f.matrikkel?.length && !f.caseNumber;
+
 export interface RelistCandidate {
   id: string;
   kind: ListingKind;
   facts: ListingFacts;
 }
 
+const earlierSameKind = (current: RelistCandidate, l: TrackedListing, dismissed: readonly string[]) =>
+  l.id !== current.id && l.kind === current.kind && !dismissed.includes(l.id) && Number(l.id) < Number(current.id);
+
 /** The followed or ruled-out home that `current` is a relisting of, if any. */
 export function findRelisted(
   current: RelistCandidate,
   book: Iterable<TrackedListing>,
   dismissed: readonly string[] = [],
-  now = Date.now(),
 ): TrackedListing | undefined {
   let best: TrackedListing | undefined;
   for (const l of book) {
-    if (l.id === current.id || l.kind !== current.kind || dismissed.includes(l.id)) continue;
-    if (!(Number(l.id) < Number(current.id))) continue;
-    const stillForSale = (l.facts.status ?? 'active') === 'active' && l.checkedAt != null && now - l.checkedAt < ACTIVE_FRESH_MS;
-    if (stillForSale) continue;
-    if (!sameHome(current.facts, l.facts)) continue;
+    if (!earlierSameKind(current, l, dismissed)) continue;
+    if (relistEvidence(current.facts, l.facts) !== 'same') continue;
     // Several earlier listings: the most recent one carries the latest notes.
     if (!best || Number(l.id) > Number(best.id)) best = l;
   }
   return best;
 }
 
+/**
+ * Earlier homes in the book that pass the address rules but were saved
+ * without IDs: worth reading their IDs from Finn once, so relistEvidence can
+ * decide. Only when the current listing has IDs to compare with.
+ */
+export function needsIdLookup(current: RelistCandidate, book: Iterable<TrackedListing>, dismissed: readonly string[] = []): TrackedListing[] {
+  if (lacksIds(current.facts)) return [];
+  const out: TrackedListing[] = [];
+  for (const l of book) {
+    if (earlierSameKind(current, l, dismissed) && lacksIds(l.facts) && sameHome(current.facts, l.facts)) out.push(l);
+  }
+  return out;
+}
+
 /* ---------------- Address index ---------------- */
 
 /**
  * Storage key the background keeps with the book's homes by normalized street
- * address (see background.ts), so a search page can find possible relistings
- * without reading the whole book.
+ * address and by matrikkel number (see background.ts), so a listing page can
+ * find possible relistings without reading the whole book.
  */
 export const RELIST_INDEX_KEY = 'relistIndex';
 export type RelistIndex = Record<string, string[]>;
 
+/** The index keys for a home: its street address and each matrikkel number ("m:…"). */
+export function indexKeys(f: ListingFacts): string[] {
+  const a = normalizeAddress(f.address);
+  return [...(a ? [a] : []), ...(f.matrikkel ?? []).map((k) => `m:${k}`)];
+}
+
 export function buildRelistIndex(book: Iterable<TrackedListing>): RelistIndex {
   const out: RelistIndex = {};
   for (const l of book) {
-    const a = normalizeAddress(l.facts.address);
-    if (a) (out[a] ??= []).push(l.id);
+    for (const key of indexKeys(l.facts)) (out[key] ??= []).push(l.id);
   }
   return out;
 }
 
 export const priceField = (kind: ListingKind) => (kind === 'rent' ? 'rentMonthly' : 'askingPrice');
+
+/* ---------------- Confirmed matches, for search cards ---------------- */
+
+/**
+ * Relistings the listing page confirmed by hard IDs: { [new finnkode]:
+ * earlier finnkode }. Search cards carry no matrikkel, so they only show
+ * these.
+ */
+export const CONFIRMED_KEY = 'relistConfirmed';
+const MAX_CONFIRMED = 500;
+export type Confirmed = Record<string, string>;
+
+export async function getConfirmed(): Promise<Confirmed> {
+  const r = await browser.storage.local.get(CONFIRMED_KEY);
+  const v = r[CONFIRMED_KEY];
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+  const out: Confirmed = {};
+  for (const [k, p] of Object.entries(v)) if (/^\d{5,12}$/.test(k) && typeof p === 'string' && /^\d{5,12}$/.test(p)) out[k] = p;
+  return out;
+}
+
+/** Remembers that listing `id` is a relisting of `previousId`, confirmed by hard IDs. */
+export async function confirmMatch(id: string, previousId: string): Promise<void> {
+  const all = await getConfirmed();
+  if (all[id] === previousId) return;
+  const next: Confirmed = { ...all, [id]: previousId };
+  const keys = Object.keys(next);
+  for (const k of keys.slice(0, Math.max(0, keys.length - MAX_CONFIRMED))) delete next[k];
+  await browser.storage.local.set({ [CONFIRMED_KEY]: next });
+}
+
+/** Earlier homes whose IDs we tried to read from Finn: { [finnkode]: time }. Tried again after a week. */
+const LOOKUP_KEY = 'relistLookup';
+export const LOOKUP_AGAIN_MS = 7 * 24 * 3600 * 1000;
+
+export async function lookedUpRecently(id: string, now = Date.now()): Promise<boolean> {
+  const r = await browser.storage.local.get(LOOKUP_KEY);
+  const at = (r[LOOKUP_KEY] as Record<string, number> | undefined)?.[id];
+  return typeof at === 'number' && now - at < LOOKUP_AGAIN_MS;
+}
+
+export async function noteLookup(id: string, now = Date.now()): Promise<void> {
+  const r = await browser.storage.local.get(LOOKUP_KEY);
+  const prev = r[LOOKUP_KEY];
+  const all: Record<string, number> = prev && typeof prev === 'object' && !Array.isArray(prev) ? { ...(prev as Record<string, number>) } : {};
+  for (const [k, at] of Object.entries(all)) if (typeof at !== 'number' || now - at > LOOKUP_AGAIN_MS) delete all[k];
+  all[id] = now;
+  await browser.storage.local.set({ [LOOKUP_KEY]: all });
+}
+
+/**
+ * Reads an earlier home's matrikkel and case number from its Finn page and
+ * stores them on the home, so relistEvidence can judge it. One page, only for
+ * a saved home that passed the address rules; at most once a week per home.
+ */
+export async function fillIds(prev: TrackedListing, read: (l: TrackedListing) => Promise<ListingFacts | undefined>): Promise<void> {
+  if (await lookedUpRecently(prev.id)) return;
+  await noteLookup(prev.id);
+  const facts = await read(prev);
+  if (!facts || lacksIds(facts)) return;
+  const now = await getListing(prev.id);
+  if (!now || !lacksIds(now.facts)) return;
+  const ids = sanitizeFacts({ matrikkel: facts.matrikkel, caseNumber: facts.caseNumber });
+  await putListing({ ...now, facts: { ...now.facts, ...ids } });
+}
 
 /* ---------------- "Not the same home" ---------------- */
 

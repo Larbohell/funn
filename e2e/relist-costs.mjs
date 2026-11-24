@@ -1,4 +1,4 @@
-// Relisted homes (and shared-cost notes staying off), in the PRODUCTION build (closed
+// Relisted homes, matched by matrikkel or case number only (and shared-cost notes staying off), in the PRODUCTION build (closed
 // shadow roots), against live finn.no, with real mouse clicks.
 //
 //   npm run build && node e2e/relist-costs.mjs
@@ -138,6 +138,28 @@ check('relist: "not the same home" is remembered', await until(async () => (awai
 check('relist: and the note goes away', await until(async () => (await P('.bb-relist').count()) === 0));
 await go(`https://www.finn.no/${plainId}`);
 check('relist: stays away after reload', (await ui.loc('.bb-panel').count()) === 1 && (await P('.bb-relist').count()) === 0);
+
+// ---------------- Relisted homes: hard IDs only ----------------
+check('relist: the listing page carries a matrikkel number', Array.isArray(followed.facts.matrikkel) && followed.facts.matrikkel.length > 0, JSON.stringify(followed.facts.matrikkel));
+check('relist: confirmed match remembered for search cards', (await store()).relistConfirmed?.[plainId] === FAKE);
+await remove(['relistDismissed', 'relistConfirmed', 'relistLookup']);
+// Same address, rooms and area, but another seksjon: a neighbour, never a match.
+const otherUnit = (earlier.facts.matrikkel ?? []).map((k) => `${k.replace(/;s=\d+/, '')};s=9999`);
+await set({ [`listing:${FAKE}`]: { ...earlier, facts: { ...earlier.facts, matrikkel: otherUnit, caseNumber: undefined } } });
+await go(`https://www.finn.no/${plainId}`);
+await page.waitForTimeout(2500);
+check('relist: same address but another matrikkel unit is not matched', (await ui.loc('.bb-panel').count()) === 1 && (await P('.bb-relist').count()) === 0);
+// Saved before we kept IDs: the address alone is not enough. Its IDs are read from Finn once
+// (this made-up finnkode has no page, so none come back) and nothing is shown.
+await set({ [`listing:${FAKE}`]: { ...earlier, facts: { ...earlier.facts, matrikkel: undefined, caseNumber: undefined } } });
+await go(`https://www.finn.no/${plainId}`);
+check('relist: an earlier home without IDs gets one lookup', await until(async () => typeof (await store()).relistLookup?.[FAKE] === 'number'));
+check('relist: and the address alone shows nothing', (await P('.bb-relist').count()) === 0);
+// Back to the real earlier home for the search cards.
+await set({ [`listing:${FAKE}`]: earlier });
+await go(`https://www.finn.no/${plainId}`);
+check('relist: matched again with its IDs', await until(async () => (await P('.bb-relist-title').count()) === 1));
+await remove(['relistLookup']);
 
 // ---------------- Relisted homes: search cards ----------------
 await remove(['relistDismissed', `listing:${plainId}`]);

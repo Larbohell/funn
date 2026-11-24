@@ -66,11 +66,47 @@ mocks the flag on, `test/flags.test.ts` checks it ships off.
 4. Decide a bar (e.g. no wrong TG3 counts, recall stated in the UI copy) and
    re-check every few months, since agents change their templates.
 
+## Relisted homes: now on hard IDs only (24 Nov 2026)
+
+Lars chose to keep relisting detection but only on hard evidence
+(`relistEvidence` in `src/lib/relisting.ts`):
+
+- **Same home:** the same matrikkel unit from Finn's `ad.cadastres`
+  (kommune-gnr/bnr plus seksjonsnummer, or andelsnummer in a borettslag);
+  without a unit number, the same flat number in the address (H0301) or a
+  detached house/cabin on the same gnr/bnr; or the same broker case number
+  (oppdragsnummer, `externalAdId`) with the same broker and address.
+- **Never the same:** different matrikkel units or plots, whatever the address says.
+- **Otherwise nothing is shown.** The old address rules (`sameHome`) only pick
+  earlier homes saved without IDs, whose IDs are then read from Finn once
+  (at most weekly per home).
+- Search cards carry no matrikkel, so they only show matches a listing page
+  confirmed (`relistConfirmed` in storage).
+
+Measured with `npm run measure:relist` (Oslo, 25 search pages, 1 250 cards,
+69 same-address groups, 137 listing pages, 95 pairs of different homes in one
+building):
+
+| | Old address rules | Hard IDs |
+| --- | --- | --- |
+| Neighbouring flats called the same home | **4 of 95 (4 %)** | **0 of 95** |
+| Pairs left undecided (nothing shown) | n/a | 7 |
+
+- All 137 listings had a matrikkel; 127 (93 %) had a unit-specific number
+  (70 seksjon, 74 andelsnummer). Those are recognised by the matrikkel alone.
+  The other 7 % rely on the case number (134 of 137 have one) or the
+  detached-house rule, so some of their relistings will go unnoticed. That is
+  the trade we chose: a miss shows nothing, a false match shows someone
+  else's flat next to your notes.
+- No case number was shared by two different homes (0 clashes).
+- Not measured: genuine relistings over time (none were in this one-day
+  sample). The matrikkel is the official ID, so a relisting keeps it; re-run
+  the script now and then, and keep the report under scripts/measure/out/.
+
 ## Other guesses, kept on for now (Lars to decide)
 
 | Feature | How it guesses | Confidence | Suggestion |
 | --- | --- | --- | --- |
-| Relisted homes (`src/lib/relisting.ts`) | Same street address (normalized), same postal code or pins within 100 m, area within 3 %, no conflicting rooms/floor/unit, older finnkode not for sale | Precise rules, 12 unit tests, never measured on live relistings. Shows "Du har sett denne boligen før" and offers to move notes | Candidate to pull: it's a warning-like claim with unknown error rate. The move is undoable and "Ikke samme bolig" exists |
 | Municipal fees inside felleskost (`sharedCostCovers`) | Reads "Felleskostnader inkluderer" text for kommunale avgifter / eiendomsskatt so they aren't counted twice | Narrow text, few phrasings; a miss double-counts a few hundred kr a month | Keep, it only changes a number shown under "Slik er det regnet" |
 | Shared debt split on search cards (`finnParts`) | Cards only give asking + total price; the difference is split with estimated purchase costs | Checked on 32 live listings, error up to ~11 000 kr; marked "estimate" | Keep |
 | Purchase costs when missing (`estimateSalesCosts`) | 2.5 % duty + fees for freehold, 9 500 kr for co-op; unknown ownership counted as freehold | Rule-based, marked estimate | Keep |

@@ -80,6 +80,16 @@ export interface ListingFacts {
    *  report live (Finn's `prospectusView`). */
   prospectusUrl?: string;
   condition?: ConditionFacts;
+  /**
+   * The property's matrikkel numbers (Finn's `ad.cadastres`), one per plot,
+   * as "kommune-gnr/bnr" plus ";s=<seksjonsnr>" and any other number Finn
+   * gives (see finn/parse-listing.ts matrikkelKeys). The official ID of the
+   * property, and of the flat itself when it has a seksjonsnummer. Used to
+   * recognise relisted homes (relisting.ts).
+   */
+  matrikkel?: string[];
+  /** The broker's own case number (oppdragsnummer, Finn's `externalAdId`). */
+  caseNumber?: string;
 
   // Buying
   askingPrice?: number;

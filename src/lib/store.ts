@@ -10,6 +10,9 @@
  *   lastRecheck         { at, checked, failed }
  *   opened              { [finnkode]: time }  (listings you opened, for the "seen" mark; newest 3000)
  *   relistDismissed     { [finnkode]: finnkode[] }  ("not the same home", see relisting.ts)
+ *   relistConfirmed     { [finnkode]: finnkode }    (relistings confirmed by matrikkel or case number, for search cards)
+ *   relistLookup        { [finnkode]: time }        (earlier homes whose IDs we read from Finn, once a week at most)
+ *   relistIndex         { [address or "m:"matrikkel]: finnkode[] }  (kept by the background)
  *   agreement           AgreementDraft  (answers for the samboeravtale, see agreement/types.ts)
  */
 import { browser } from 'wxt/browser';

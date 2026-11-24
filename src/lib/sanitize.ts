@@ -231,6 +231,10 @@ function viewings(v: unknown): Viewing[] | undefined {
   return out.length ? out : undefined;
 }
 
+/** "4627-14/375;s=49", see finn/parse-listing.ts matrikkelKeys. */
+const MATRIKKEL_KEY = /^\d{4}-\d{1,6}\/\d{1,6}(;[a-zA-Z]{1,12}=\d{1,6})*$/;
+const CASE_NUMBER = /^[\w./-]{2,40}$/;
+
 export function sanitizeFacts(raw: unknown): ListingFacts {
   const f = obj(raw);
   const out: Record<string, unknown> = {};
@@ -260,6 +264,11 @@ export function sanitizeFacts(raw: unknown): ListingFacts {
   if (prospectus) out.prospectusUrl = prospectus;
   const cond = condition(f.condition);
   if (cond) out.condition = cond;
+  if (Array.isArray(f.matrikkel)) {
+    const keys = f.matrikkel.filter((k): k is string => typeof k === 'string' && MATRIKKEL_KEY.test(k)).slice(0, 10);
+    if (keys.length) out.matrikkel = keys;
+  }
+  if (typeof f.caseNumber === 'string' && CASE_NUMBER.test(f.caseNumber)) out.caseNumber = f.caseNumber;
   return out as ListingFacts;
 }
 
