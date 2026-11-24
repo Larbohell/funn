@@ -30,7 +30,9 @@ function parseHash(): Route {
   const h = location.hash.replace(/^#/, '');
   const [view, rest] = h.split('=');
   if (view === 'compare') return { view, ids: (rest ?? '').split(',').filter((x) => /^\d+$/.test(x)) };
-  if (view === 'money' || view === 'settings') return { view, ids: [] };
+  // #money=start opens the walk-through, from the welcome page or a search card.
+  if (view === 'money') return { view, ids: rest === 'start' ? ['start'] : [] };
+  if (view === 'settings') return { view, ids: [] };
   // The samboeravtale, optionally for one saved home (#agreement=<finnkode>).
   if (view === 'agreement') return { view, ids: /^\d+$/.test(rest ?? '') ? [rest] : [] };
   // Viewings and the map used to be tabs of their own; they are now views
@@ -42,7 +44,7 @@ function parseHash(): Route {
 }
 
 export function go(view: View, ids: string[] = []) {
-  location.hash = view === 'compare' && ids.length ? `compare=${ids.join(',')}` : view;
+  location.hash = (view === 'compare' || view === 'money') && ids.length ? `${view}=${ids.join(',')}` : view;
 }
 
 export function App() {
@@ -140,7 +142,7 @@ export function App() {
         {route.view === 'compare' && (
           <Compare book={book} settings={settings} ids={route.ids.length ? route.ids : selected.length <= 5 ? selected : []} tooMany={route.ids.length ? 0 : selected.length > 5 ? selected.length : 0} kind={kind} />
         )}
-        {route.view === 'money' && <Money book={book} settings={settings} />}
+        {route.view === 'money' && <Money key={route.ids[0] ?? ''} book={book} settings={settings} start={route.ids[0] === 'start'} />}
         {route.view === 'agreement' && <Agreement book={book} settings={settings} homeId={route.ids[0]} />}
         {route.view === 'settings' && <SettingsView book={book} settings={settings} />}
       </main>

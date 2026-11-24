@@ -1,4 +1,4 @@
-import { ArrowUpToLine, CalendarCheck, CalendarPlus, CalendarX2, Check, Columns3, Eye, FileSearchCorner, NotebookPen, Tag, TrendingDown, Undo2, X } from 'lucide-preact';
+import { ArrowUpToLine, Calculator, CalendarCheck, CalendarPlus, CalendarX2, Check, Columns3, Eye, FileSearchCorner, NotebookPen, Tag, TrendingDown, Undo2, X } from 'lucide-preact';
 import { createPortal, memo } from 'preact/compat';
 import { finnTopInset } from './finnChrome';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -6,6 +6,7 @@ import { monthlyCost } from '../lib/cost';
 import { amount, date, kr, sqm, weekdayTime } from '../lib/format';
 import { pick } from '../lib/explain';
 import { fitNotes, limitMark, type FitNote } from '../lib/fit';
+import { financesUnknown } from '../lib/finance';
 import { isInCalendar, PLANNED_KEY, upcoming, viewingClash } from '../lib/viewings';
 import { browser } from 'wxt/browser';
 import { addedMessage, CalendarAction } from '../ui/CalendarAction';
@@ -132,6 +133,11 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
   const [viewer, setViewer] = useState<{ slot: CardSlot; open: string | undefined }>();
   const openViewer = useMemo(() => (slot: CardSlot, open: string | undefined) => setViewer({ slot, open }), []);
   const photos = usePhotoMounts(props.slots, focusId);
+  // With nothing in Økonomi the monthly cost is built on example numbers.
+  // One card says so, the first home for sale still in play, never all.
+  const inviteId = financesUnknown(props.settings)
+    ? props.slots.find((s) => s.ctx.kind === 'buy' && !book?.get(s.id)?.rejected)?.id
+    : undefined;
   // A click on a card's photo opens the photo viewer (CardPhotos.tsx photoClick).
   const slotsRef = useRef(props.slots);
   slotsRef.current = props.slots;
@@ -465,6 +471,7 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
             clash={clashes.get(slot.id)}
             peeking={peekId === slot.id}
             picked={picks.some((p) => p.id === slot.id)}
+            invite={inviteId === slot.id}
           />,
           slot.mount,
         ),
@@ -596,6 +603,8 @@ const CardBar = memo(function CardBar(props: {
   clash?: TrackedListing;
   peeking: boolean;
   picked: boolean;
+  /** Ask, quietly, for the user's own numbers (see Cards inviteId). */
+  invite?: boolean;
 }) {
   const { slot, listing, settings, on } = props;
   const stop = (e: Event) => e.stopPropagation();
@@ -654,15 +663,10 @@ const CardBar = memo(function CardBar(props: {
   const limitWhy = mark?.kind !== 'limit' && mark?.kind !== 'equity'
     ? ''
     : mark.kind === 'limit'
-      ? settings.canBorrowSet
-        ? pick([
-            `Totalprisen er ${kr(roughUp(mark.over))} over det banken låner ${we ? 'dere' : 'deg'} pluss egenkapitalen ${we ? 'deres' : 'din'}`,
-            `The total price is ${kr(roughUp(mark.over))} above what the bank lends you plus your equity`,
-          ])
-        : pick([
-            `Totalprisen er ${kr(roughUp(mark.over))} over ${kr(settings.canBorrow ?? 0)} i lån pluss egenkapitalen ${we ? 'deres' : 'din'}. Lånet er bare et eksempel: skriv inn hva banken låner ${we ? 'dere' : 'deg'} under Økonomi.`,
-            `The total price is ${kr(roughUp(mark.over))} above a ${kr(settings.canBorrow ?? 0)} loan plus your equity. That loan is only an example: enter what the bank lends you under Finances.`,
-          ])
+      ? pick([
+          `Totalprisen er ${kr(roughUp(mark.over))} over det banken låner ${we ? 'dere' : 'deg'} pluss egenkapitalen ${we ? 'deres' : 'din'}`,
+          `The total price is ${kr(roughUp(mark.over))} above what the bank lends you plus your equity`,
+        ])
       : pick([`${we ? 'Dere' : 'Du'} trenger trolig ${kr(roughUp(mark.over))} mer i egenkapital`, `You likely need ${kr(roughUp(mark.over))} more in equity`]);
 
   return (
@@ -691,6 +695,22 @@ const CardBar = memo(function CardBar(props: {
             {mark.kind === 'limit' ? pick(['Over det du kan kjøpe for', 'More than you can buy for', 'Over det dere kan kjøpe for']) : pick(['For lite egenkapital', 'Not enough equity'])}
             <span class="bb-sr">. {limitWhy}</span>
           </span>
+        )}
+        {props.invite && (
+          <button
+            type="button"
+            class="bb-card-invite"
+            data-bb-tip={pick([
+              'Svar på noen få spørsmål i Økonomi, så ser du hva hver bolig koster deg i måneden, rett her i søket.',
+              'Answer a few questions in Finances to see what each home costs you a month, right here in the search.',
+            ])}
+            onClick={() => void act.openDashboard('money=start')}
+          >
+            <Calculator aria-hidden="true" />
+            {cost && !cost.incomplete
+              ? pick(['Regn med dine tall', 'Use your own numbers'])
+              : pick(['Hva koster den deg i måneden?', 'What would it cost you a month?'])}
+          </button>
         )}
         {firstLine && (
           <button type="button" class="bb-card-note" onClick={(e) => on.open('note', slot, e.currentTarget)} data-bb-tip={listing && listing.note.trim() !== firstLine ? listing.note : undefined}>

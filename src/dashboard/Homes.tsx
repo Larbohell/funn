@@ -15,10 +15,9 @@ import { addedMessage, CalendarAction } from '../ui/CalendarAction';
 import { isInCalendar, viewingPlan, type PlanItem } from '../lib/viewings';
 import { byDay, DayHead, noViewingLine, PlanEmpty, PlanExport, PlanNotes, TimeCell, useNow, ViewingWhen } from './ViewingPlan';
 import { go } from './App';
+import { Welcome } from './Welcome';
 import { hasCoord, lookup } from '../lib/travel';
 import { minutesLabel, travelActive, useTravel } from '../ui/travel';
-import { useOffers } from '../ui/state';
-import { saveSettings } from '../lib/store';
 
 type TravelCell = ReturnType<typeof lookup>;
 import { MapView } from './MapView';
@@ -240,7 +239,7 @@ export function Homes(props: {
     return () => clearTimeout(id);
   }, [notice]);
 
-  if (all.length === 0) return <Empty kind={kind} aim={settings.aim} />;
+  if (all.length === 0) return <Welcome settings={settings} />;
 
   // In the viewing view the order is the clock's, so headers are plain labels.
   const header = (key: SortKey, label: string, numeric = false) => byViewing ? (
@@ -703,50 +702,6 @@ function HomeRowImpl(props: RowProps) {
         </div>
       </td>
     </tr>
-  );
-}
-
-/** Opened right after install (the background opens `#welcome`). */
-const firstRun = location.hash === '#welcome';
-
-function Empty({ kind, aim }: { kind: ListingKind; aim: Settings['aim'] }) {
-  const offers = useOffers();
-  // Until buying or renting is known, both doors are open, and the one
-  // taken answers it.
-  const both = aim === 'ask';
-  return (
-    <section class="bb-empty">
-      <h2 class="bb-serif">{t(firstRun ? 'welcomeTitle' : 'emptyTitle')}</h2>
-      <p>{t('emptyBody')}</p>
-      <ol class="bb-steps">
-        <li>{t('emptyStep1')}</li>
-        <li>{t('emptyStep2')}</li>
-        <li>{t('emptyStep3')}</li>
-      </ol>
-      <p class="bb-row">
-        {(both || kind === 'buy') && (
-          <a class={`bb-btn ${both ? 'bb-btn--quiet bb-btn--outline' : 'bb-btn--primary'}`} href="https://www.finn.no/realestate/homes/search.html" target="_blank" rel="noopener" onClick={() => both && saveSettings({ aim: 'buy' })}>
-            <House aria-hidden="true" />
-            {t('goToFinnBuy')}
-          </a>
-        )}
-        {(both || kind === 'rent') && (
-          <a class={`bb-btn ${both ? 'bb-btn--quiet bb-btn--outline' : 'bb-btn--primary'}`} href="https://www.finn.no/realestate/lettings/search.html" target="_blank" rel="noopener" onClick={() => both && saveSettings({ aim: 'rent' })}>
-            <KeyRound aria-hidden="true" />
-            {t('goToFinnRent')}
-          </a>
-        )}
-      </p>
-      {offers && offers.offers.length === 0 && aim !== 'rent' && (
-        <p class="bb-small bb-muted">
-          {t(both ? 'setUpFinancingLeadAsk' : 'setUpFinancingLead')}{' '}
-          <button type="button" class="bb-link" onClick={() => go('money')}>
-            {t('setUpFinancing')}
-          </button>
-        </p>
-      )}
-      {firstRun && <p class="bb-small bb-muted bb-pin-tip">{t('pinTip')}</p>}
-    </section>
   );
 }
 

@@ -15,7 +15,7 @@
     "compile": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "wxt build && node e2e/controls.mjs && node e2e/save.mjs && node e2e/calendar.mjs && node e2e/calendar-ask.mjs && node e2e/photos.mjs && node e2e/viewer.mjs && node e2e/relist-costs.mjs && node e2e/tips.mjs && node e2e/overlay.mjs && node e2e/flows.mjs && node e2e/card-photos.mjs && node e2e/card-photos-more.mjs && node e2e/wide-cards.mjs && node e2e/compare-sticky.mjs && node e2e/card-viewer-keys.mjs && node e2e/watch-ask.mjs && node e2e/no-shift.mjs && node e2e/number-input.mjs && node e2e/ribbon.mjs && node e2e/aim.mjs",
+    "e2e": "wxt build && node e2e/controls.mjs && node e2e/save.mjs && node e2e/calendar.mjs && node e2e/calendar-ask.mjs && node e2e/photos.mjs && node e2e/viewer.mjs && node e2e/relist-costs.mjs && node e2e/tips.mjs && node e2e/overlay.mjs && node e2e/flows.mjs && node e2e/card-photos.mjs && node e2e/card-photos-more.mjs && node e2e/wide-cards.mjs && node e2e/compare-sticky.mjs && node e2e/card-viewer-keys.mjs && node e2e/watch-ask.mjs && node e2e/no-shift.mjs && node e2e/number-input.mjs && node e2e/ribbon.mjs && node e2e/aim.mjs && node e2e/welcome.mjs",
     "e2e:sideways": "wxt build && node e2e/sideways.mjs",
     "e2e:map": "wxt build && node e2e/map-travel.mjs",
     "e2e:perf": "wxt build && GUARD=1 node e2e/perf-search.mjs && GUARD=1 node e2e/perf-book.mjs",

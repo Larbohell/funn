@@ -59,13 +59,11 @@ const open = async (hash) => {
 // 1. Nothing saved, not said: both doors, and the one taken answers it.
 await reset({ ...base });
 await open('homes');
-check('empty, unknown: both Finn buttons', (await page.locator('.bb-empty a.bb-btn').count()) === 2);
-const popup = ctx.waitForEvent('page', { timeout: 4000 }).catch(() => null);
-await page.locator('.bb-empty a.bb-btn', { hasText: 'Boliger til leie' }).click();
-(await popup)?.close().catch(() => {});
-check('empty: going to rentals means renting', await until(async () => (await store()).settings?.aim === 'rent'));
+check('empty, unknown: asks buy or rent, no Finn buttons yet', (await page.locator('.bb-welcome [data-bb-aim]').count()) === 2 && (await page.locator('.bb-empty a.bb-btn').count()) === 0);
+await page.locator('.bb-welcome [data-bb-aim="rent"]').click();
+check('empty: picking rent means renting', await until(async () => (await store()).settings?.aim === 'rent'));
 await page.waitForTimeout(300);
-check('empty, renting: only the rentals button', (await page.locator('.bb-empty a.bb-btn').count()) === 1 && (await page.locator('.bb-empty a.bb-btn').innerText()).includes('leie'));
+check('empty, renting (guide done): one quiet link to rentals', (await page.locator('.bb-welcome a[href*="lettings"]').count()) === 1 && (await page.locator('.bb-welcome a[href*="realestate/homes"]').count()) === 0);
 
 // 2. Homes all of one kind answer it without a question.
 await reset({ ...base }, 8, 'rent');

@@ -307,6 +307,8 @@ export interface Settings {
   canBorrow?: number;
   /** The user typed `canBorrow` themselves. */
   canBorrowSet?: boolean;
+  /** The user has given their equity (see lib/finance.ts equitySet). Filled in when read, never stored. */
+  equitySet?: boolean;
 }
 
 export interface Buyer {

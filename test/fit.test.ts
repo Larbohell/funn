@@ -8,6 +8,8 @@ const s = (p: Partial<Settings> = {}): Settings => ({
   ...DEFAULT_SETTINGS,
   equity: 600_000,
   canBorrow: 4_000_000,
+  canBorrowSet: true,
+  equitySet: true,
   loan: { offerId: 'o1', bank: 'Test', ratePct: 5, years: 30, feeMonthly: 50 },
   ...p,
 });
@@ -39,10 +41,13 @@ describe('fit marks', () => {
     expect(mark({ rentMonthly: 20_000 }, s({ budgetMonthly: 15_000 }), 'rent')?.kind).toBe('budget');
     expect(mark({ rentMonthly: 20_000 }, s({ canBorrow: 1 }), 'rent')).toBeUndefined();
   });
-  it('uses the example loan until the user types one', () => {
-    // 3 mill. example + 600 000 equity.
-    expect(mark({ askingPrice: 3_800_000, ownershipType: 'Selveier' }, s({ canBorrow: undefined }))?.kind).toBe('limit');
-    expect(mark({ askingPrice: 3_400_000, ownershipType: 'Selveier' }, s({ canBorrow: undefined }))).toBeUndefined();
+  it('never calls a home too expensive from example numbers', () => {
+    // Nothing typed in Økonomi: the example loan and equity say nothing.
+    const none = s({ canBorrow: undefined, canBorrowSet: false, equitySet: false, equity: DEFAULT_SETTINGS.equity });
+    expect(mark({ askingPrice: 12_000_000, ownershipType: 'Selveier' }, none)).toBeUndefined();
+    // Equity given but no loan amount: an equity shortfall is real, a limit is not.
+    const eq = s({ canBorrow: undefined, canBorrowSet: false, equity: 100_000 });
+    expect(mark({ askingPrice: 12_000_000, ownershipType: 'Selveier' }, eq)?.kind).toBe('equity');
   });
   it('counts shared debt toward the limit', () => {
     expect(mark({ askingPrice: 3_000_000, sharedDebt: 1_700_000, ownershipType: 'Andel' }, s())?.kind).toBe('limit');
@@ -67,5 +72,21 @@ describe('fit marks', () => {
     expect(fitMark(monthlyCost('buy', f, {}, s()), f, s(), { listing: followed({ facts: f }) })).toBeUndefined();
     const big = { ...f, askingPrice: 6_000_000 };
     expect(fitMark(monthlyCost('buy', big, {}, s()), big, s(), { listing: followed({ facts: { askingPrice: 7_000_000 } }), openedAt: 5 })?.kind).toBe('limit');
+  });
+});
+
+import { equitySet, financesUnknown } from '../src/lib/finance';
+
+describe('what the user has told us', () => {
+  const none = { amount: 0, offers: [] };
+  it('the starting equity alone is only an example', () => {
+    expect(equitySet(DEFAULT_SETTINGS, none)).toBe(false);
+    expect(equitySet({ ...DEFAULT_SETTINGS, equity: 750_000 }, none)).toBe(true);
+    expect(equitySet({ ...DEFAULT_SETTINGS, together: true }, none)).toBe(true);
+  });
+  it('nothing in Økonomi until a loan amount or an equity is given', () => {
+    expect(financesUnknown({ canBorrowSet: false, equitySet: false })).toBe(true);
+    expect(financesUnknown({ canBorrowSet: true, equitySet: false })).toBe(false);
+    expect(financesUnknown({ canBorrowSet: false, equitySet: true })).toBe(false);
   });
 });

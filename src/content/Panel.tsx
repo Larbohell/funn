@@ -360,7 +360,7 @@ export function Panel({ ctx, settings, gallery, peek }: { ctx: ListingContext; s
                   {split.map((p) => `${p.name} ${kr(p.amount)}`).join(' · ')}
                 </p>
               )}
-              {cost.kind === 'buy' && cost.equityShortfall > 0 && (
+              {cost.kind === 'buy' && cost.equityShortfall > 0 && settings.equitySet && (
                 <p class="bb-callout bb-callout--warn bb-equity-short" tabIndex={0} {...equityTip(cost, settings.together)}>
                   <TriangleAlert aria-hidden="true" />
                   <span>{t(settings.together ? 'equityShortTogether' : 'equityShort', { amount: kr(cost.equityShortfall) })}</span>

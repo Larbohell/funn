@@ -140,7 +140,7 @@ const CARD = '[data-boligbok="card"]';
   // 10. Empty overview.
   await open('homes');
   const intro = await page.locator('.bb-empty p').first().innerText();
-  check('empty overview: the intro is one sentence', intro.trim() === 'Boligene du lagrer på finn.no havner her, med pris, månedskostnad og notatene dine.', intro);
+  check('empty overview: the intro is one sentence', (intro.trim().endsWith('.') && !/\.\s/.test(intro.trim())), intro);
 
   // 3. Unanswered watch question: no "off" line; answered no: the line is back.
   await sw.evaluate(seedBook, [8]);

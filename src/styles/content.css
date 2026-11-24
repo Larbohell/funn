@@ -487,6 +487,34 @@
   color: var(--pen);
 }
 
+.bb-card-invite {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  font: inherit;
+  font-size: 12.5px;
+  font-style: italic;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.bb-card-invite:hover,
+.bb-card-invite:focus-visible {
+  color: var(--ink);
+}
+.bb-card-invite svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2;
+  color: var(--pen);
+}
+
 .bb-card-note {
   font-style: italic;
   color: var(--ink-2);

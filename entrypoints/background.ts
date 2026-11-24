@@ -11,7 +11,7 @@ import { PLANNED_KEY, plannedIds } from '../src/lib/viewings';
 /** Opens the book (dashboard), reusing a tab that already shows it. */
 async function openDashboard(hash = '') {
   const base = browser.runtime.getURL('/dashboard.html');
-  const safeHash = /^[a-z]+(=[\d,]+)?$/.test(hash) ? hash : '';
+  const safeHash = /^[a-z]+(=([\d,]+|start))?$/.test(hash) ? hash : '';
   const url = safeHash ? `${base}#${safeHash}` : base;
   // runtime.getContexts finds our own tabs without the "tabs" permission.
   const rt = browser.runtime as unknown as {

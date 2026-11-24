@@ -114,10 +114,10 @@ try {
   await driver.switchTo().window(main);
   check('fresh install: not said yet', ((await settings()).aim ?? 'ask') === 'ask', (await settings()).aim);
 
-  // 1. Empty overview: both doors to Finn.
+  // 1. Empty overview: buying or renting asked first, no door to Finn yet.
   await open('homes');
-  const doors = await $('.bb-empty a.bb-btn');
-  check('empty overview: both Finn buttons', doors.length === 2, (await Promise.all(doors.map((d) => d.getText()))).join(' | '));
+  const doors = await $('.bb-welcome [data-bb-aim]');
+  check('empty overview: asks buy or rent first', doors.length === 2 && (await $('.bb-empty a[href*="finn.no"]')).length === 0);
 
   // 2. The first saved home settles it: a rental.
   await inBook(() => browser.storage.local.get('settings').then(({ settings }) => browser.storage.local.set({ settings: { ...settings, guideDone: true, twinPhotos: 'two', calendarAsked: true } })));

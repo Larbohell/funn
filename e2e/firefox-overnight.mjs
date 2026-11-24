@@ -164,7 +164,7 @@ try {
   // The book.
   await reset({ ...answered, aim: 'buy' });
   await open('homes');
-  check('empty overview: the intro is one sentence', (await text('.bb-empty p')) === 'Boligene du lagrer på finn.no havner her, med pris, månedskostnad og notatene dine.', await text('.bb-empty p'));
+  check('empty overview: the intro is one sentence', ((t) => t.endsWith('.') && !/\.\s/.test(t))((await text('.bb-empty p')).trim()), await text('.bb-empty p'));
   await inBook(() =>
     browser.storage.local.set({
       'listing:100000001': { id: '100000001', kind: 'buy', url: 'https://www.finn.no/100000001', facts: { address: 'Testveien 1', city: 'Oslo', askingPrice: 4000000, status: 'active' }, note: '', tags: [], overrides: {}, addedAt: Date.now(), updatedAt: Date.now(), changes: [] },

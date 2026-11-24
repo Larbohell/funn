@@ -160,7 +160,8 @@ function BuyLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'bu
         <ExplainNote k="afterTax" x={x} why={c.incomplete ? undefined : why.afterTax(c, s.together)} class="bb-l-explain" />
         {!c.incomplete && <SplitLine settings={props.settings} monthly={c.monthly} kind="buy" />}
       </div>
-      {!c.incomplete &&
+      {/* Only about an equity the user gave; the example says nothing either way. */}
+      {!c.incomplete && s.equitySet &&
         (c.equityShortfall > 0 ? (
           <p class="bb-callout bb-callout--warn">
             <TriangleAlert aria-hidden="true" />

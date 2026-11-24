@@ -4,7 +4,7 @@
  * With no offer there is no loan cost, and the UI asks for one (a guess is
  * fine) instead of inventing a rate.
  */
-import { DEFAULT_BORROW, DEFAULT_YEARS } from './defaults';
+import { DEFAULT_BORROW, DEFAULT_SETTINGS, DEFAULT_YEARS } from './defaults';
 import { annuityPayment, effectiveRate, totalCostOfCredit } from './loan';
 import type { Household, LoanOffer, LoanTerms, OffersState, Settings } from './types';
 
@@ -34,9 +34,22 @@ export function canBorrow(offers: OffersState | undefined): number {
   return offers?.amount || DEFAULT_BORROW;
 }
 
+/**
+ * Has the user told us their equity? Buying together, an equity other than
+ * the starting value, or a loan offer (entered after the equity question)
+ * all say yes. Until then the equity is only an example, and nothing may
+ * claim it falls short.
+ */
+export function equitySet(s: Settings, offers: OffersState | undefined): boolean {
+  return s.together || s.equity !== DEFAULT_SETTINGS.equity || !!offers?.offers.length;
+}
+
+/** Nothing in Økonomi yet: the loan and the equity are both examples. */
+export const financesUnknown = (s: Pick<Settings, 'canBorrowSet' | 'equitySet'>) => !s.canBorrowSet && !s.equitySet;
+
 /** Settings plus what they imply (the loan in use, household totals, what you can borrow), for the cost model. */
 export function withLoan<S extends Settings>(settings: S, offers: OffersState | undefined): S {
-  return { ...settings, loan: loanTerms(offers), household: household(settings), canBorrow: canBorrow(offers), canBorrowSet: !!offers?.amount };
+  return { ...settings, loan: loanTerms(offers), household: household(settings), canBorrow: canBorrow(offers), canBorrowSet: !!offers?.amount, equitySet: equitySet(settings, offers) };
 }
 
 /**

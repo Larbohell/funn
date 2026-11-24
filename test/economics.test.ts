@@ -45,6 +45,8 @@ const settings = (p: Partial<Settings> = {}): Settings => ({
   incomeMonthly: 0,
   loan: offer,
   canBorrow: 3_000_000,
+  canBorrowSet: true,
+  equitySet: true,
   ...p,
 });
 

@@ -26,7 +26,7 @@ export interface FitContext {
   openedAt?: number;
 }
 
-type FitSettings = Pick<Settings, 'equity' | 'budgetMonthly' | 'household' | 'loan' | 'canBorrow'>;
+type FitSettings = Pick<Settings, 'equity' | 'budgetMonthly' | 'household' | 'loan' | 'canBorrow' | 'canBorrowSet' | 'equitySet'>;
 
 /**
  * How much the price fell since you followed the home: the first recorded
@@ -63,9 +63,11 @@ export function limitMark(cost: MonthlyCost | undefined, facts: ListingFacts, s:
     // The home in all (price, purchase costs and shared debt, like Finn's
     // totalpris) against what the bank lends plus your equity. Shared debt is
     // a loan too, so it uses up the same room.
+    // Only against numbers the user gave: an example loan or equity must
+    // never call a home too expensive.
     const reach = (s.canBorrow ?? DEFAULT_BORROW) + hh.equity;
-    if (cost.total > reach) return { kind: 'limit', over: cost.total - reach };
-    if (cost.equityShortfall > 0) return { kind: 'equity', over: cost.equityShortfall };
+    if (s.canBorrowSet && s.equitySet && cost.total > reach) return { kind: 'limit', over: cost.total - reach };
+    if (s.equitySet && cost.equityShortfall > 0) return { kind: 'equity', over: cost.equityShortfall };
   }
   if (s.budgetMonthly > 0 && !cost.incomplete && cost.monthly > s.budgetMonthly) {
     return { kind: 'budget', over: cost.monthly - s.budgetMonthly };

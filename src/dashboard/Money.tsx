@@ -12,13 +12,14 @@ import { Buyers } from './Buyers';
 import { Guide, guideFirst } from './Guide';
 import { Offers } from './Offers';
 import { aimKind } from '../lib/aim';
+import { go } from './App';
 
 /**
  * Your own numbers: what you bring to the purchase, your budget and the loan
  * offers you have; renting, only who pays and the budget. All of it feeds the monthly cost of every
  * home, so it lives together and apart from the extension's settings.
  */
-export function Money({ book, settings }: { book: Map<string, TrackedListing>; settings: Settings }) {
+export function Money({ book, settings, start }: { book: Map<string, TrackedListing>; settings: Settings; start?: boolean }) {
   const set = (p: Partial<Settings>) => saveSettings(p);
   const x = useExplain();
   const offers = useOffers();
@@ -27,7 +28,8 @@ export function Money({ book, settings }: { book: Map<string, TrackedListing>; s
   // Decided once, so answering a question doesn't close the guide.
   useEffect(() => {
     if (guide === undefined && offers) {
-      const open = guideFirst(settings, offers);
+      // Asked for (#money=start): the walk-through, whatever is set up.
+      const open = start || guideFirst(settings, offers);
       setGuide(open);
       if (open && !settings.guideOpen) void saveSettings({ guideOpen: true });
     }
@@ -41,7 +43,7 @@ export function Money({ book, settings }: { book: Map<string, TrackedListing>; s
   if (guide && offers)
     return (
       <section class="bb-money">
-        <Guide settings={settings} offers={offers} onClose={() => setGuide(false)} />
+        <Guide settings={settings} offers={offers} onClose={() => (start ? go('homes') : setGuide(false))} />
       </section>
     );
   return (

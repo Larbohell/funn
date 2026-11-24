@@ -347,7 +347,8 @@ check('book: monthly budget field in Finances', (await dash.locator('.bb-set-row
 check('book: no budget yet shows the same blank line', (await dash.locator('.bb-set-row', { hasText: 'Budsjett i måneden' }).locator('button.bb-editable').getAttribute('data-empty')) === '' && !(await dash.locator('main').innerText()).includes('Ikke satt'));
 const setS = (p) => sw.evaluate(async (p) => { const { settings } = await chrome.storage.local.get('settings'); await chrome.storage.local.set({ settings: { ...settings, ...p } }); }, p);
 const setO = (p) => sw.evaluate(async (p) => { const { offers } = await chrome.storage.local.get('offers'); await chrome.storage.local.set({ offers: { ...offers, ...p } }); }, p);
-await setO({ amount: 0 });
+// What the bank lends is given (3 mill.): an example loan never marks a home (welcome.mjs).
+await setO({ amount: 3000000 });
 await setS({ together: false, equity: 400000, budgetMonthly: 0 });
 await page.bringToFront();
 await go('https://www.finn.no/realestate/homes/search.html');
@@ -379,7 +380,7 @@ check('card: homes over the borrowing limit get a pencil mark', limitMarks > 3, 
 const marks = (await cardStates()).filter((s) => s.mark);
 const overMarks = marks.filter((s) => s.over);
 check('card: the mark says why', overMarks.length > 0 && marks.every((s) => s.over || s.equity), `${overMarks.length} over, ${marks.filter((s) => s.equity).length} short on equity, ${marks.filter((s) => !s.over && !s.equity).length} other`);
-check('card: with the example loan, the mark says where to change it', overMarks.length > 0 && overMarks.every((s) => s.tip.includes('bare et eksempel')), `${overMarks.filter((s) => !s.tip.includes('bare et eksempel')).length} of ${overMarks.length} without`);
+check('card: the over-limit tip speaks of what the bank lends', overMarks.length > 0 && overMarks.every((s) => s.tip.includes('over det banken låner')), `${overMarks.filter((s) => !s.tip.includes('over det banken låner')).length} of ${overMarks.length} without`);
 // Over what you can buy for is then the one money verdict, however high the
 // budget: the budget scale goes grey and says nothing about room under it.
 await setS({ budgetMonthly: 10000000 });
