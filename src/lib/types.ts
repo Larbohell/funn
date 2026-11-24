@@ -273,6 +273,8 @@ export interface Settings {
   /** The user has answered which calendar to use (asked on their first "Add to calendar"). */
   calendarAsked: boolean;
   tags: TagDef[];
+  /** The user has typed their equity, even if it happens to equal the example amount. */
+  equityGiven: boolean;
   /** The walk-through in Finances was finished or skipped. */
   guideDone: boolean;
   /** The walk-through opened by itself and hasn't been finished or skipped: it

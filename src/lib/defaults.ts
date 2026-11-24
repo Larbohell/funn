@@ -23,6 +23,7 @@ export const DEFAULT_SETTINGS: Settings = {
   calendarLink: 'ics',
   calendarAsked: false,
   tags: DEFAULT_TAGS,
+  equityGiven: false,
   guideDone: false,
   guideOpen: false,
   together: false,

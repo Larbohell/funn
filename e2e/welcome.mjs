@@ -137,7 +137,13 @@ const cardsReady = async () => {
   await finn.goto('https://www.finn.no/realestate/homes/search.html?location=0.20061', { waitUntil: 'domcontentloaded' });
   const ok = await until(async () => (await onCards('.bb-card').count()) >= 5, 20000);
   // Finn's cookie notice would sit over the cards.
-  await until(() => finn.evaluate(() => { const d = document.querySelectorAll('[id^="sp_message_container"]'); d.forEach((e) => e.remove()); return d.length > 0; }), 5000);
+  // Removing it leaves the page unable to scroll, so give scrolling back too.
+  await until(() => finn.evaluate(() => {
+    const d = document.querySelectorAll('[id^="sp_message_container"]');
+    d.forEach((e) => e.remove());
+    if (d.length) for (const el of [document.documentElement, document.body]) { el.classList.remove('sp-message-open'); el.style.overflow = 'auto'; el.style.position = ''; }
+    return d.length > 0;
+  }), 5000);
   return ok;
 };
 if (await cardsReady()) {
@@ -152,7 +158,15 @@ if (await cardsReady()) {
     const box = await card.boundingBox();
     if (box) await finn.screenshot({ path: `${shots}/4-card-invite.png`, fullPage: true, clip: { x: Math.max(0, box.x - 30), y: Math.max(0, box.y - 70), width: 600, height: 130 } });
   }
-  await onCards('.bb-card-invite').click();
+  // Finn moves the page about after load: make sure the invite is on screen before the click.
+  const invite = onCards('.bb-card-invite');
+  await until(async () => {
+    await invite.scrollIntoViewIfNeeded().catch(() => {});
+    await finn.waitForTimeout(300);
+    const b = await invite.boundingBox();
+    return b && b.y > 80 && b.y + b.height < 880;
+  }, 6000);
+  await invite.click();
   // The overview opens, or the open one comes forward, on the walk-through.
   const atStart = () => ctx.pages().find((p) => p.url().includes('dashboard.html#money=start'));
   check('invite opens the walk-through', await until(async () => !!atStart(), 6000), ctx.pages().map((p) => p.url()).join(' | '));

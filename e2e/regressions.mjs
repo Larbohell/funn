@@ -42,9 +42,12 @@ async function go(page, url, wait = 3000) {
 }
 const storage = (page) => page.evaluate(() => chrome.storage.local.get(null));
 
-const { ctx, extId, errors } = await launch();
+const { ctx, sw, extId, errors } = await launch();
 const page = await ctx.newPage();
 const D = `chrome-extension://${extId}/dashboard.html`;
+// One-time questions (buy or rent, the Økonomi walk-through, two photos, calendar,
+// price watch) are tested in their own scripts; answer them here so they don't cover the page.
+await sw.evaluate(() => chrome.storage.local.set({ settings: { aim: 'buy', guideDone: true, twinPhotos: 'two', calendarAsked: true, autoCheckAsked: true } }));
 const st = async () => { const p = await ctx.newPage(); await p.goto(D); const s = await p.evaluate(() => chrome.storage.local.get(null)); await p.close(); return s; };
 const ui = await closedUI(page);
 const bars = { nth: (i) => ui.loc('.bb-card', { host: '[data-boligbok="card"]', hostIndex: i }) };
@@ -99,7 +102,7 @@ await page.goto(D + '#compare=200001,200002,200003'); await page.waitForTimeout(
 console.log('5 kind tabs on compare', await page.locator('.bb-kind').count());
 console.log('5 best marks', await page.$$eval('.bb-cmp tbody tr', (trs) => trs.map((tr) => tr.querySelector('th,td').innerText + ':' + [...tr.querySelectorAll('td')].map((td) => (td.querySelector('.is-best, [data-best], .bb-best') || td.className.includes('best') ? '*' : '') + td.innerText.trim()).join('/')).slice(0, 8)));
 await page.screenshot({ path: `${out}/v-compare.png`, fullPage: true });
-await page.goto(D + '#offers'); await page.waitForTimeout(300);
+await page.goto(D + '#money'); await page.waitForTimeout(300);
 console.log('6 offers label', await page.locator('.bb-loan-amount').innerText());
 const f = page.locator('.bb-offer-form input');
 await f.nth(1).fill('abc'); await page.locator('.bb-offer-form button[type=submit]').click(); await page.waitForTimeout(200);

@@ -424,6 +424,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     calendarLink: oneOf(s.calendarLink, ['ics', 'google', 'outlook', 'office'] as const) ?? d.calendarLink,
     calendarAsked: bool(s.calendarAsked, d.calendarAsked),
     tags: tagDefs(s.tags) ?? d.tags,
+    equityGiven: bool(s.equityGiven, d.equityGiven),
     guideDone: bool(s.guideDone, d.guideDone),
     guideOpen: bool(s.guideOpen, d.guideOpen),
     together: bool(s.together, d.together),

@@ -41,7 +41,7 @@ export function canBorrow(offers: OffersState | undefined): number {
  * claim it falls short.
  */
 export function equitySet(s: Settings, offers: OffersState | undefined): boolean {
-  return s.together || s.equity !== DEFAULT_SETTINGS.equity || !!offers?.offers.length;
+  return s.together || !!s.equityGiven || s.equity !== DEFAULT_SETTINGS.equity || !!offers?.offers.length;
 }
 
 /** Nothing in Økonomi yet: the loan and the equity are both examples. */

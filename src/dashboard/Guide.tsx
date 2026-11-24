@@ -30,7 +30,7 @@ export function guideFirst(s: Settings, o: OffersState): boolean {
   // Once it has opened by itself it stays until Ferdig or Hopp over, even if
   // the answers given so far (two of you, an equity) would now say otherwise.
   if (s.guideOpen) return true;
-  return o.offers.length === 0 && !s.together && s.equity === DEFAULT_SETTINGS.equity;
+  return o.offers.length === 0 && !s.together && !s.equityGiven && s.equity === DEFAULT_SETTINGS.equity;
 }
 
 /**
@@ -59,7 +59,7 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
   const [partnerName, setPartnerName] = useState(settings.partner.name);
   // Answers already given are filled in, so coming back half-way or
   // reopening shows them as yours, not as grey examples.
-  const [equity, setEquity] = useState(settings.equity !== DEFAULT_SETTINGS.equity ? given(settings.equity) : '');
+  const [equity, setEquity] = useState(settings.equityGiven || settings.equity !== DEFAULT_SETTINGS.equity ? given(settings.equity) : '');
   const [partnerEquity, setPartnerEquity] = useState(given(settings.partner.equity));
   const [own, setOwn] = useState(settings.ownershipPct);
   const [start] = useState(() => ({ equity: settings.equity, partnerEquity: settings.partner.equity, own: settings.ownershipPct }));

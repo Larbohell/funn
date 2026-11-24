@@ -512,7 +512,8 @@
   width: 14px;
   height: 14px;
   stroke-width: 2;
-  color: var(--pen);
+  /* Quiet, in the text colour: red pen is for real over-budget marks. */
+  color: currentColor;
 }
 
 .bb-card-note {

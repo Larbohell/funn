@@ -59,7 +59,9 @@ let settingsQueue: Promise<unknown> = Promise.resolve();
 export function saveSettings(patch: Partial<Settings>): Promise<Settings> {
   const run = settingsQueue.then(async () => {
     // `loan` is derived from the offers on every read; never store it.
-    const { loan: _derived, household: _totals, ...next } = { ...(await getSettings()), ...patch };
+    // Equity typed anywhere counts as the user's own number, even at the example amount.
+    const given = 'equity' in patch && patch.equity != null ? { equityGiven: true } : {};
+    const { loan: _derived, household: _totals, ...next } = { ...(await getSettings()), ...patch, ...given };
     await area().set({ settings: next });
     return next as Settings;
   });

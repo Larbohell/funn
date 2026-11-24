@@ -83,10 +83,25 @@ describe('what the user has told us', () => {
     expect(equitySet(DEFAULT_SETTINGS, none)).toBe(false);
     expect(equitySet({ ...DEFAULT_SETTINGS, equity: 750_000 }, none)).toBe(true);
     expect(equitySet({ ...DEFAULT_SETTINGS, together: true }, none)).toBe(true);
+    // Typed, and it happens to be the example amount: still the user's own number.
+    expect(equitySet({ ...DEFAULT_SETTINGS, equityGiven: true }, none)).toBe(true);
   });
   it('nothing in Økonomi until a loan amount or an equity is given', () => {
     expect(financesUnknown({ canBorrowSet: false, equitySet: false })).toBe(true);
     expect(financesUnknown({ canBorrowSet: true, equitySet: false })).toBe(false);
     expect(financesUnknown({ canBorrowSet: false, equitySet: true })).toBe(false);
+  });
+});
+
+import { fakeBrowser } from 'wxt/testing/fake-browser';
+import { getSettings, saveSettings } from '../src/lib/store';
+
+describe('equity typed at the example amount', () => {
+  it('saving an equity marks it as given, so marks and the walk-through treat it as the user\'s own', async () => {
+    fakeBrowser.reset();
+    await saveSettings({ equity: DEFAULT_SETTINGS.equity });
+    const s = await getSettings();
+    expect(s.equityGiven).toBe(true);
+    expect(equitySet(s, { amount: 0, offers: [] })).toBe(true);
   });
 });
