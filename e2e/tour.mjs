@@ -159,7 +159,7 @@ await page.goto(dash('#homes'));
 // front, so no toast sits at the bottom of the search shot.
 await page.evaluate(async ([loc, theme, store]) => {
   await chrome.storage.local.set({
-    settings: { locale: loc, theme, equity: 900000, incomeMonthly: 52000, budgetMonthly: 26000, guideDone: true, ...(store ? { autoCheck: true, autoCheckAsked: true, twinPhotos: 'two', calendarAsked: true } : {}) },
+    settings: { locale: loc, theme, equity: 900000, incomeMonthly: 52000, budgetMonthly: 26000, guideDone: true, ...(store ? { autoCheck: true, autoCheckAsked: true, twinPhotos: 'two', calendarAsked: true, aim: 'buy' } : {}) },
     offers: { amount: 0, offers: [{ id: 'o1', bank: 'DNB', ratePct: 5.24, feeMonthly: 50, setupFee: 0, years: 30 }, { id: 'o2', bank: 'Sbanken', ratePct: 5.09, feeMonthly: 0, setupFee: 2500, years: 30 }], selected: 'o1' },
   });
 }, [locale, process.env.THEME ?? 'system', STORE]);
@@ -240,11 +240,17 @@ if (STORE) {
 }
 const listing = process.env.LISTING ?? fake?.galleryListing() ?? 'https://www.finn.no/realestate/homes/ad.html?finnkode=481331672';
 await go(listing);
+if (/404|finnes ikke/i.test(await page.locator('h1').first().textContent().catch(() => ''))) throw new Error(`listing page is gone: ${listing}`);
 const panel = ui.loc('.bb-panel');
+for (let t = 0; t < 30 && !(await panel.count()); t++) await page.waitForTimeout(300);
+await page.waitForTimeout(900); // the panel's slide-in fade is over
 await shot('20-listing');
 await shotEl('21-panel', panel);
 await ui.loc('.bb-panel .bb-tagpick .bb-mark').first().click();
 await ui.loc('.bb-panel .bb-note').click();
+// A home saved earlier may already have a note: carry on after it.
+const hadNote = String((await ui.loc('.bb-panel .bb-note').evaluate((el) => el.value ?? el.innerText).catch(() => '')) ?? '').trim();
+if (hadNote) { await page.keyboard.press('Control+End'); await page.keyboard.type(' '); }
 await page.keyboard.type(L('Fin utsikt fra stua. Spør megleren om fuktmåling i kjelleren.', 'Lovely view from the living room. Ask the agent about damp in the basement.'));
 await page.waitForTimeout(900);
 await ui.loc('.bb-panel .bb-disclose').click();
@@ -318,7 +324,7 @@ await page.locator('.bb-kind button').nth(0).click().catch(() => {});
 if (process.env.PLACEHOLDERS) {
   await page.evaluate(async () => {
     const { settings } = await chrome.storage.local.get('settings');
-    await chrome.storage.local.set({ settings: { ...settings, autoCheck: true, autoCheckAsked: true, twinPhotos: 'two', calendarAsked: true } });
+    await chrome.storage.local.set({ settings: { ...settings, autoCheck: true, autoCheckAsked: true, twinPhotos: 'two', calendarAsked: true, aim: 'buy' } });
   });
   await page.reload();
   await page.waitForTimeout(900);

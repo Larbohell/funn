@@ -146,16 +146,16 @@ export function App() {
       </main>
       <BookPhotosHost />
       <footer class="bb-foot">
+        <p class="bb-made">
+          {t('madeByBefore')}
+          <Heart class="bb-made-heart" fill="currentColor" aria-label={t('madeByLove')} role="img" />
+          {t('madeByAfter')}
+        </p>
         <p class="bb-foot-about">
           {t('aboutBody')}{' '}
           <a class="bb-link" href={`mailto:funn@larshellesy.lt?subject=${encodeURIComponent(`${BRAND.name} ${browser.runtime.getManifest().version}`)}`}>
             {t('feedback')}
           </a>
-        </p>
-        <p class="bb-made">
-          {t('madeByBefore')}
-          <Heart class="bb-made-heart" fill="currentColor" aria-label={t('madeByLove')} role="img" />
-          {t('madeByAfter')}
         </p>
       </footer>
     </div>

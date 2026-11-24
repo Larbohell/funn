@@ -210,6 +210,7 @@ for name, path in json.loads(sys.argv[1]):
       const id = String(o.ad_id ?? o.id ?? '');
       if (!/^\d+$/.test(id)) continue;
       const ident = identity(id, kind, o.property_type_description, o.organisation_name, o.heading);
+      if (typeof o.canonical_url === 'string') ident.url ??= o.canonical_url;
       add(long, o.heading, ident.title);
       add(long, o.location, `${ident.street}, ${ident.city}`);
       const [addr] = o.location.split(',');
@@ -365,8 +366,14 @@ for name, path in json.loads(sys.argv[1]):
     identities: ids,
     /** The listing page of the home that gets the gallery photos. */
     galleryListing() {
-      for (const ident of ids.values()) if (ident.kind === 'buy' && ident.photo === 'home-3' && !ident.round) return `https://www.finn.no/realestate/homes/ad.html?finnkode=${ident.id}`;
-      return undefined;
+      // The Bergen villa when today's results gave one, else another house,
+      // else any home for sale (a fixed finnkode goes stale and 404s).
+      // Only plain homes-for-sale pages: a new-build project's finnkode 404s there.
+      const all = [...ids.values()].filter((i) => i.kind === 'buy' && !i.round && (!i.url || /\/realestate\/homes\/ad/.test(i.url)));
+      // GALLERY_SKIP=n passes over the first n picks (one whose own text leaks).
+      const ranked = [...all.filter((i) => i.photo === 'home-3'), ...all.filter((i) => i.cat === 'house' && i.photo !== 'home-3'), ...all.filter((i) => i.cat !== 'house')];
+      const pick = ranked[Number(process.env.GALLERY_SKIP ?? 0)];
+      return pick && `https://www.finn.no/realestate/homes/ad.html?finnkode=${pick.id}`;
     },
     /** Listing pages of homes that got each of these photos first. */
     firstWith(photos) {

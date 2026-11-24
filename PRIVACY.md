@@ -1,6 +1,6 @@
 # Funn privacy policy
 
-*Last updated 23 November 2026. Norsk versjon nedenfor.*
+*Last updated 24 November 2026. Norsk versjon nedenfor.*
 
 Funn is a browser extension that adds a private notebook to home listings on finn.no.
 
@@ -28,7 +28,7 @@ Funn is not affiliated with FINN.no AS.
 
 # Personvernerklæring for Funn
 
-*Sist oppdatert 23. november 2026.*
+*Sist oppdatert 24. november 2026.*
 
 Funn er en nettleserutvidelse som legger en privat notatbok til boligannonser på finn.no.
 

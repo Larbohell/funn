@@ -30,5 +30,5 @@ No account, no server, no tracking. Everything is stored in your browser. Only i
 
 Available in Norwegian (bokmål) and English.
 
-**New in 1.2.0**
-Flip through photos right in the results, take a quick look at homes, use the keyboard and compare up to five homes without leaving the search.
+**New in 1.3.0**
+Make a draft cohabitation agreement for the home you bought together. Funn asks once whether you are buying or renting, and shows only what fits you.

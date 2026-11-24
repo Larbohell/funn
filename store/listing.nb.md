@@ -30,5 +30,5 @@ Ingen konto, ingen server, ingen sporing. Alt lagres i nettleseren din. Bare hvi
 
 På norsk (bokmål) og engelsk.
 
-**Nytt i 1.2.0**
-Bla i bildene rett i søket, forhåndsvis boliger, bruk tastaturet og sammenlign opptil fem boliger uten å forlate søket.
+**Nytt i 1.3.0**
+Lag et utkast til samboeravtale for boligen dere har kjøpt sammen. Funn spør én gang om du kjøper eller leier, og viser bare det som passer for deg.
