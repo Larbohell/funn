@@ -39,7 +39,7 @@ try {
   await driver.get(D + '#money'); await sleep(1200);
   const money = await driver.findElement(By.css('main')).getText();
   check('Finances: buying together totals', money.includes('Egenkapital, sammen') && money.includes('1 100 000'));
-  check('Finances: what the bank lends sits with the offers', money.includes('Banken låner deg opptil') && !money.includes('Hva dere kan kjøpe for'));
+  check('Finances: what the bank lends sits with the offers', money.includes('Banken låner dere opptil') && !money.includes('Hva dere kan kjøpe for'));
   check('Finances: Finansportalen link', money.includes('Finansportalen'));
   // Guide reopens
   await driver.findElement(By.xpath('//button[contains(., "steg for steg")]')).click(); await sleep(400);
