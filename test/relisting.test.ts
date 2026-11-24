@@ -109,6 +109,22 @@ describe('hard evidence', () => {
     expect(relistEvidence({ ...f, address: 'Østgaards gate 44, H0201' }, { ...f, address: 'Østgaards gate 44 H0201' })).toBe('same');
   });
 
+  it('without a seksjon, the flat-number and house rules also need the same street address', () => {
+    // One borettslag over several entrances: the same H0201 in 12 A and 12 B are two flats.
+    const a: ListingFacts = { address: 'Sognsveien 12 A, H0201', ownershipType: 'Andel', propertyType: 'Leilighet', area: 60, matrikkel: ['0301-36/120'] };
+    expect(relistEvidence({ ...a, address: 'Sognsveien 12 B, H0201' }, a)).toBe('unknown');
+    expect(relistEvidence({ ...a }, a)).toBe('same');
+    // Two detached houses on one undivided plot.
+    const h: ListingFacts = { address: 'Granveien 5 A', propertyType: 'Enebolig', area: 140, matrikkel: ['4627-14/375'] };
+    expect(relistEvidence({ ...h, address: 'Granveien 5 B' }, h)).toBe('unknown');
+  });
+
+  it('a new-build unit\'s apartment number counts as its own ID', () => {
+    const u: ListingFacts = { address: 'Martin Strandlis vei 10', propertyType: 'Leilighet', area: 70, matrikkel: ['0301-93/450;apartmentNum=1024'] };
+    expect(relistEvidence({ ...u, area: 71 }, u)).toBe('same');
+    expect(relistEvidence({ ...u, matrikkel: ['0301-93/450;apartmentNum=1025'] }, u)).toBe('different');
+  });
+
   it('the broker\'s case number counts with the same broker and address', () => {
     const noIds = (f: ListingFacts) => ({ ...f, matrikkel: undefined });
     expect(relistEvidence(noIds(relisted().facts), noIds(flat))).toBe('same');
@@ -183,6 +199,25 @@ describe('reading IDs once, and remembering matches', () => {
     expect(l.facts.matrikkel).toEqual(['0301-36/120;s=14']);
     expect(l.facts.askingPrice).toBe(4_990_000); // nothing else changes
     expect(findRelisted(relisted(), [l], [])?.id).toBe('400111222');
+  });
+
+  it('a read cut short (the user left the page) is tried again on the next visit', async () => {
+    const legacy = old({}, { matrikkel: undefined, caseNumber: undefined });
+    await putListing(legacy);
+    await expect(fillIds(legacy, async () => { throw new Error('page closed'); })).rejects.toThrow();
+    let reads = 0;
+    await fillIds(legacy, async () => (reads++, { matrikkel: ['0301-36/120;s=14'] }));
+    expect(reads).toBe(1);
+    expect((await getListing('400111222'))!.facts.matrikkel).toEqual(['0301-36/120;s=14']);
+  });
+
+  it('reads each page once even when asked twice at the same time', async () => {
+    const legacy = old({}, { matrikkel: undefined, caseNumber: undefined });
+    await putListing(legacy);
+    let reads = 0;
+    const read = async () => (reads++, await new Promise((r) => setTimeout(r, 10)), { caseNumber: '1-0123/26' });
+    await Promise.all([fillIds(legacy, read), fillIds(legacy, read)]);
+    expect(reads).toBe(1);
   });
 
   it('remembers confirmed matches for search cards', async () => {

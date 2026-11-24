@@ -111,10 +111,14 @@ export function sameHome(a: ListingFacts, b: ListingFacts): boolean {
 
 export type Evidence = 'same' | 'different' | 'unknown';
 
-/** Whether a matrikkel key names one home: a seksjonsnummer (s) or a borettslag andelsnummer (a). */
-const sectionOf = (key: string) => /;[as]=\d+/.test(key);
-/** The key without its seksjon or andel: the plot (kommune-gnr/bnr and any festenummer). */
-const plotOf = (key: string) => key.replace(/;[as]=\d+/g, '');
+/**
+ * Whether a matrikkel key names one home: a seksjonsnummer (s), a borettslag
+ * andelsnummer (a), or the apartment number Finn gives some new-build units.
+ */
+const UNIT_PART = /;(?:a|s|apartmentNum)=\d+/g;
+const sectionOf = (key: string) => new RegExp(UNIT_PART.source).test(key);
+/** The key without its unit number: the plot (kommune-gnr/bnr and any festenummer). */
+const plotOf = (key: string) => key.replace(UNIT_PART, '');
 
 /**
  * Whether two listings are the same home by hard IDs: 'same' and
@@ -156,6 +160,11 @@ function matrikkelEvidence(a: ListingFacts, b: ListingFacts): Evidence {
   const ua = unitOf(a.address);
   const ub = unitOf(b.address);
   if (differs(ua, ub)) return 'different';
+  // A borettslag or a shared plot can span several street addresses (12 A and
+  // 12 B both with an H0201, or two houses on one undivided plot), so these
+  // rules also need the same street address. It narrows, never decides.
+  const addr = normalizeAddress(a.address);
+  if (!addr || addr !== normalizeAddress(b.address)) return 'unknown';
   if (differs(a.rooms, b.rooms) || differs(a.bedrooms, b.bedrooms) || differs(a.floor, b.floor)) return 'unknown';
   if (differs(a.propertyType?.toLowerCase(), b.propertyType?.toLowerCase())) return 'unknown';
   if (a.area != null && b.area != null && Math.abs(a.area - b.area) > 0.1 * Math.max(a.area, b.area)) return 'unknown';
@@ -286,10 +295,22 @@ export async function noteLookup(id: string, now = Date.now()): Promise<void> {
  * stores them on the home, so relistEvidence can judge it. One page, only for
  * a saved home that passed the address rules; at most once a week per home.
  */
+/** Homes whose page is being read right now, so one visit reads each once. */
+const reading = new Set<string>();
+
 export async function fillIds(prev: TrackedListing, read: (l: TrackedListing) => Promise<ListingFacts | undefined>): Promise<void> {
-  if (await lookedUpRecently(prev.id)) return;
+  if (reading.has(prev.id)) return;
+  reading.add(prev.id);
+  let facts: ListingFacts | undefined;
+  try {
+    if (await lookedUpRecently(prev.id)) return;
+    facts = await read(prev);
+  } finally {
+    reading.delete(prev.id);
+  }
+  // Noted only once the page was read: leaving the page mid-read must not
+  // put the home off for a week.
   await noteLookup(prev.id);
-  const facts = await read(prev);
   if (!facts || lacksIds(facts)) return;
   const now = await getListing(prev.id);
   if (!now || !lacksIds(now.facts)) return;

@@ -81,6 +81,9 @@ check('costs: a listing with such text was checked', costChecked > 0, String(cos
 await go('https://www.finn.no/realestate/homes/search.html');
 const plainHref = await page.locator('article a[href*="finnkode="]').nth(3).getAttribute('href');
 const plainId = plainHref.match(/finnkode=(\d+)/)[1];
+// Another live home with a lower finnkode: stands in for a neighbour saved before IDs were kept.
+const otherIds = (await page.locator('article a[href*="finnkode="]').evaluateAll((as) => as.map((x) => x.getAttribute('href')))).filter((h) => h?.includes('/realestate/homes/ad.html')).map((h) => h.match(/finnkode=(\d+)/)?.[1]).filter(Boolean);
+const neighbourId = otherIds.find((x) => Number(x) < Number(plainId));
 
 // ---------------- Relisted homes: listing panel ----------------
 await go(`https://www.finn.no/${plainId}`);
@@ -155,6 +158,17 @@ await set({ [`listing:${FAKE}`]: { ...earlier, facts: { ...earlier.facts, matrik
 await go(`https://www.finn.no/${plainId}`);
 check('relist: an earlier home without IDs gets one lookup', await until(async () => typeof (await store()).relistLookup?.[FAKE] === 'number'));
 check('relist: and the address alone shows nothing', (await P('.bb-relist').count()) === 0);
+// Saved before we kept IDs, with a real Finn page: its IDs are read once and kept on the home
+// (the backfill), and since they name another home, still nothing is shown.
+if (neighbourId) {
+  await remove([`listing:${FAKE}`, 'relistLookup', 'relistConfirmed']);
+  await set({ [`listing:${neighbourId}`]: { ...earlier, id: neighbourId, url: `https://www.finn.no/realestate/homes/ad.html?finnkode=${neighbourId}`, facts: { ...earlier.facts, matrikkel: undefined, caseNumber: undefined } } });
+  await go(`https://www.finn.no/${plainId}`);
+  const filled = await until(async () => (await listing(neighbourId))?.facts?.matrikkel?.length > 0, 15000);
+  check('relist: an earlier home saved without IDs gets them from its Finn page', !!filled, JSON.stringify((await listing(neighbourId))?.facts?.matrikkel));
+  check('relist: and with another home\'s IDs it is not matched', (await P('.bb-relist').count()) === 0 && !(await store()).relistConfirmed?.[plainId]);
+  await remove([`listing:${neighbourId}`, 'relistLookup']);
+} else console.log('skip backfill check: no lower finnkode on the search page');
 // Back to the real earlier home for the search cards.
 await set({ [`listing:${FAKE}`]: earlier });
 await go(`https://www.finn.no/${plainId}`);
@@ -163,8 +177,17 @@ await remove(['relistLookup']);
 
 // ---------------- Relisted homes: search cards ----------------
 await remove(['relistDismissed', `listing:${plainId}`]);
-await go('https://www.finn.no/realestate/homes/search.html');
 const host = `article:has(a[href*="finnkode=${plainId}"]) > [data-boligbok="card"]`;
+// Not confirmed by a listing page: the card says nothing, even at the same address.
+const confirmedBefore = (await store()).relistConfirmed;
+await remove(['relistConfirmed']);
+await go('https://www.finn.no/realestate/homes/search.html');
+if (await ui.hosts(host)) {
+  await page.waitForTimeout(1500);
+  check('card: an unconfirmed match shows nothing', (await ui.loc('.bb-card-relist', { host }).count()) === 0);
+}
+await set({ relistConfirmed: confirmedBefore });
+await go('https://www.finn.no/realestate/homes/search.html');
 if (await ui.hosts(host)) {
   const line = ui.loc('.bb-card-relist', { host });
   check('card: relisting marked on the card', await until(async () => (await line.count()) === 1, 5000));
