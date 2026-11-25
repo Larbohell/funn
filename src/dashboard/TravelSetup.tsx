@@ -75,7 +75,6 @@ export function TravelSetup() {
         >
           {t('travelTurnOff')}
         </button>
-        <span class="bb-small bb-muted">{t('travelOffNote')}</span>
       </p>
     </section>
   );

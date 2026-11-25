@@ -286,7 +286,6 @@ describe('a co-op flat with shared debt, worked by hand', () => {
     setLocale('nb');
     const tip = afterTaxTip(c, false);
     expect(tip['data-bb-tip']).toContain('22 % av rentene og termingebyret tilbake i lavere skatt');
-    expect(tip['data-bb-tip']).toContain('første måned');
     // 27 995.77 a month, 18 387.88 deductible, 4 045.33 back: shown as 28 000 − 4 050 = 23 950.
     expect(tip['data-bb-tip-rows'].replace(/\u00a0/g, ' ').split('\n')).toEqual([
       'I måneden\t28 000 kr',

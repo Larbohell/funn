@@ -42,8 +42,8 @@ const NOTES = {
     'How many years you pay the loan back over. A longer term lowers the monthly amount, but you pay more interest overall.', 'Hvor mange år dere betaler ned lånet over. Lengre tid gir lavere beløp hver måned, men dere betaler mer rente til sammen.',
   ],
   monthlyPayment: [
-    'Renter, avdrag og termingebyr. Vi regner med like store innbetalinger hver måned (annuitetslån), som er det vanligste.',
-    'Interest, repayment and the monthly fee. We assume equal payments every month (an annuity loan), the most common kind.',
+    'Renter, avdrag og termingebyr.',
+    'Interest, repayment and the monthly fee.',
   ],
   totalCredit: [
     'Alt lånet koster utover beløpet du låner: renter og gebyrer gjennom hele lånetiden, om renten holder seg som nå. Den blir høyere jo lengre lånetiden er, så sammenlign tilbudene på effektiv rente.',
@@ -66,16 +66,16 @@ const NOTES = {
     'Your share of the co-op’s or owners’ association’s loan. You pay its interest and repayments through the monthly shared costs, and banks count it as part of the price.', 'Deres del av lånet til borettslaget eller sameiet. Renter og avdrag på den betaler dere gjennom felleskostnadene, og banken regner den som en del av prisen.',
   ],
   municipal: [
-    'Vann, avløp og renovasjon til kommunen, og eiendomsskatt der kommunen har det. Annonsen oppgir det ofte per år; her står det per måned. I mange borettslag og sameier er det med i felleskostnadene.',
-    'Water, sewage and waste charges, plus property tax where the municipality has it. Listings often give it per year; here it is per month. In many co-ops and owners’ associations it is part of the shared costs.',
+    'Vann, avløp og renovasjon til kommunen, og eiendomsskatt der kommunen har det. I mange borettslag og sameier er det med i felleskostnadene.',
+    'Water, sewage and waste charges, plus property tax where the municipality has it. In many co-ops and owners’ associations it is part of the shared costs.',
   ],
   loanPayment: [
     'Det du betaler banken hver måned: renter, og avdrag som betaler ned selve lånet.',
     'What you pay the bank each month: interest, and repayments that pay down the loan itself.', 'Det dere betaler banken hver måned: renter, og avdrag som betaler ned selve lånet.',
   ],
   afterTax: [
-    'Renter og termingebyr gjør skatten din lavere, med 22 % av beløpet (18,5 % i Finnmark og deler av Nord-Troms). Det gjelder også din del av rentene på fellesgjelden. Tallet gjelder første måned; fradraget blir mindre etter hvert som lånet går ned.',
-    'Interest and loan fees lower your tax by 22 % of the amount (18.5 % in Finnmark and parts of Nord-Troms). Your share of the interest on the shared debt counts too. The figure is for the first month; the deduction shrinks as the loan goes down.', 'Renter og termingebyr gjør skatten deres lavere, med 22 % av beløpet (18,5 % i Finnmark og deler av Nord-Troms). Det gjelder også deres del av rentene på fellesgjelden. Tallet gjelder første måned; fradraget blir mindre etter hvert som lånet går ned.',
+    'Renter og termingebyr gjør skatten din lavere. Det gjelder også din del av rentene på fellesgjelden.',
+    'Interest and loan fees lower your tax. Your share of the interest on the shared debt counts too.', 'Renter og termingebyr gjør skatten deres lavere. Det gjelder også deres del av rentene på fellesgjelden.',
   ],
   equityNeeded: [
     'Lånet kan være høyst 90 % av prisen, og fellesgjelden regnes med. Du trenger altså 10 % selv, pluss omkostningene. Stiller noen tilleggssikkerhet for deg, for eksempel foreldrene dine, kan banken låne deg mer.',

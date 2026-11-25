@@ -54,7 +54,7 @@ function AimStage() {
       <h2 class="bb-serif">{title()}</h2>
       <p>
         {pick([
-          'Her samler du boligene du vil huske, med egne notater og automatisk kalkulasjon av månedlige kostnader.',
+          'Her samler du boligene du vil huske, med egne notater og hva de koster i måneden.',
           'This is where you keep the homes you want to remember, with your own notes and monthly costs worked out for you.',
         ])}
       </p>
