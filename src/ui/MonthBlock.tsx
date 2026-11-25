@@ -45,7 +45,7 @@ export function MonthBlock({ m, cost, mark, settings }: { m: MonthSplit; cost: M
         </span>
       </button>
       {open && (
-        <div id="bb-month-more" class={`bb-month-more${clicked ? ' bb-month-more--new' : ''}`}>
+        <div id="bb-month-more" class={`bb-month-more${clicked ? ' bb-month-more--new' : ''}${limit || mark?.kind === 'equity' ? ' bb-month-more--muted' : ''}`}>
       <MonthBar m={m} muted={!!limit || mark?.kind === 'equity'} class="bb-mb--wide" />
       <dl class="bb-month-rows">
         <Row
