@@ -413,7 +413,7 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
             key="gross"
             q={together ? pick(['Hva tjener dere i året, før skatt?', 'What do you each earn a year, before tax?']) : pick(['Hva tjener du i året, før skatt?', 'What do you earn a year, before tax?'])}
             note={pick([
-              'Står på skattemeldingen. Banker låner sjelden ut mer enn fem ganger det, så vi bruker det til du har beløpet fra banken.',
+              'Står på skattemeldingen. Banker låner sjelden ut mer enn fem ganger det, så vi bruker det frem til du har beløpet fra banken.',
               'It’s on your tax return. Banks rarely lend more than five times that, so we use it until you have the bank’s amount.',
             ])}
           >
