@@ -98,12 +98,12 @@ const STRINGS = {
   municipalEstateTaxInShared: ['eiendomsskatt i felleskostnadene', 'property tax in the shared costs'],
   afterTax: ['Etter rentefradrag', 'After interest deduction'],
   afterTaxTipText: [
-    'Du får 22 % av rentene og termingebyret tilbake i lavere skatt. Hele beløpet går likevel fra kontoen hver måned. Tallene gjelder første måned, da er fradraget størst.',
-    'You get 22 % of the interest and loan fee back as lower tax. The full amount still leaves your account each month. These are the first month’s figures, when the deduction is largest.', 'Dere får 22 % av rentene og termingebyret tilbake i lavere skatt. Hele beløpet går likevel fra kontoen hver måned. Tallene gjelder første måned, da er fradraget størst.',
+    'Du får {rate} av rentene og termingebyret tilbake i lavere skatt. Hele beløpet går likevel fra kontoen hver måned. Tallene gjelder første måned, da er fradraget størst.',
+    'You get {rateEn} of the interest and loan fee back as lower tax. The full amount still leaves your account each month. These are the first month’s figures, when the deduction is largest.', 'Dere får {rate} av rentene og termingebyret tilbake i lavere skatt. Hele beløpet går likevel fra kontoen hver måned. Tallene gjelder første måned, da er fradraget størst.',
   ],
   afterTaxTipTextTogether: [
-    'Dere får 22 % av rentene og termingebyret tilbake i lavere skatt. Hele beløpet går likevel fra kontoen hver måned. Tallene gjelder første måned, da er fradraget størst.',
-    'You get 22 % of the interest and loan fee back as lower tax. The full amount still leaves your account each month. These are the first month’s figures, when the deduction is largest.',
+    'Dere får {rate} av rentene og termingebyret tilbake i lavere skatt. Hele beløpet går likevel fra kontoen hver måned. Tallene gjelder første måned, da er fradraget størst.',
+    'You get {rateEn} of the interest and loan fee back as lower tax. The full amount still leaves your account each month. These are the first month’s figures, when the deduction is largest.',
   ],
   afterTaxTipMonthly: ['I måneden', 'Each month'],
   afterTaxTipInterest: ['Av dette renter og termingebyr', 'Of which interest and loan fee'],

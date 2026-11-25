@@ -95,22 +95,28 @@ export function explain(key: ExplainKey): string {
   return pick(NOTES[key]);
 }
 
+/** 22 % or 18,5 %, written the Norwegian way. */
+const pct = (r = 0.22) => `${String(Math.round(r * 1000) / 10).replace('.', ',')} %`;
+const pctEn = (r = 0.22) => `${Math.round(r * 1000) / 10} %`;
+
 /** "Hva betyr det for deg": the same idea in the user's own numbers. */
 export const why = {
   /** The first month's tax deduction in kroner, and what it is made of. */
-  afterTax(c: { interest: number; loanFee: number; sharedInterest: number; taxDeduction: number }, together = false): string | undefined {
+  afterTax(c: { interest: number; loanFee: number; sharedInterest: number; taxDeduction: number; taxRate?: number }, together = false): string | undefined {
     if (c.taxDeduction <= 0) return undefined;
+    const rate = pct(c.taxRate);
+    const rateEn = pctEn(c.taxRate);
     const own = kr(Math.round(c.interest + c.loanFee));
     const shared = c.sharedInterest > 0 ? kr(Math.round(c.sharedInterest)) : '';
     const total = kr(Math.round(c.taxDeduction));
     const your = together ? 'deres' : 'din';
     return pick([
       shared
-        ? `Første måned blir skatten ${your} om lag ${total} lavere: 22 % av ${own} i renter og termingebyr og ${shared} i renter på fellesgjelden. Rentene på fellesgjelden er regnet med renten i lånetilbudet ${together ? 'deres' : 'ditt'}.`
-        : `Første måned blir skatten ${your} om lag ${total} lavere: 22 % av ${own} i renter og termingebyr.`,
+        ? `Første måned blir skatten ${your} om lag ${total} lavere: ${rate} av ${own} i renter og termingebyr og ${shared} i renter på fellesgjelden. Rentene på fellesgjelden er regnet med renten i lånetilbudet ${together ? 'deres' : 'ditt'}.`
+        : `Første måned blir skatten ${your} om lag ${total} lavere: ${rate} av ${own} i renter og termingebyr.`,
       shared
-        ? `In the first month your tax is about ${total} lower: 22 % of ${own} in interest and loan fees and ${shared} in interest on the shared debt. The shared-debt interest uses the rate in your loan offer.`
-        : `In the first month your tax is about ${total} lower: 22 % of ${own} in interest and loan fees.`,
+        ? `In the first month your tax is about ${total} lower: ${rateEn} of ${own} in interest and loan fees and ${shared} in interest on the shared debt. The shared-debt interest uses the rate in your loan offer.`
+        : `In the first month your tax is about ${total} lower: ${rateEn} of ${own} in interest and loan fees.`,
     ]);
   },
   /** What 100 000 kr more equity takes off the monthly payment. */

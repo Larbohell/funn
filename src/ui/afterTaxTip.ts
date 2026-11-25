@@ -20,5 +20,7 @@ export function afterTaxTip(cost: BuyCost, together: boolean): Record<string, st
     { label: t('afterTaxTipBack'), amount: `−${kr(monthly - after)}` },
     { label: t('afterTax'), amount: kr(after), total: true },
   ]);
-  return { [TIP]: t(together ? 'afterTaxTipTextTogether' : 'afterTaxTipText'), [TIP_ROWS]: rows };
+    const r = Math.round(cost.taxRate * 1000) / 10;
+  const vars = { rate: `${String(r).replace('.', ',')} %`, rateEn: `${r} %` };
+  return { [TIP]: t(together ? 'afterTaxTipTextTogether' : 'afterTaxTipText', vars), [TIP_ROWS]: rows };
 }

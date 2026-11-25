@@ -1,4 +1,5 @@
 import { firstMonthSplit } from './loan';
+import { DEDUCTION_RATE, deductionRate } from './taxZone';
 import type { CostOverrides, ListingFacts, LoanTerms, Settings } from './types';
 
 /*
@@ -15,11 +16,12 @@ import type { CostOverrides, ListingFacts, LoanTerms, Settings } from './types';
 export const MIN_EQUITY_SHARE = 0.1;
 /**
  * Skatt på alminnelig inntekt for 2026 is 22 % (18.5 % in Finnmark and seven
- * Nord-Troms municipalities). Interest is deductible, and so are fees closely
- * tied to the loan such as termingebyr (Skatte-ABC R-12-6.10), and a co-op
- * owner's share of the interest on the shared debt (Skatte-ABC B-9).
+ * Nord-Troms municipalities, see taxZone.ts; buyCost picks the rate from the
+ * home's place). Interest is deductible, and so are fees closely tied to the
+ * loan such as termingebyr (Skatte-ABC R-12-6.10), and a co-op owner's share
+ * of the interest on the shared debt (Skatte-ABC B-9).
  */
-export const INTEREST_DEDUCTION_RATE = 0.22;
+export const INTEREST_DEDUCTION_RATE = DEDUCTION_RATE;
 /**
  * Dokumentavgift: 2.5 % of the market value of a freehold home, the buyer's
  * share of shared debt included (Skattedirektoratet's årsrundskriv for 2026,
@@ -98,8 +100,10 @@ export interface BuyCost {
    * paid through the shared costs and is deductible too.
    */
   sharedInterest: number;
-  /** First month's tax deduction: 22 % of the interest, termingebyr and shared-debt interest. */
+  /** First month's tax deduction: the rate below times the interest, termingebyr and shared-debt interest. */
   taxDeduction: number;
+  /** 0.22, or 0.185 for a home in Finnmark or the seven Nord-Troms municipalities. */
+  taxRate: number;
   /** Monthly total after the tax deduction (first month). */
   monthlyAfterTax: number;
   /** True when we lack a price or a loan offer, so the numbers mean nothing. */
@@ -252,7 +256,8 @@ export function buyCost(facts: ListingFacts, o: CostOverrides, s: CostSettings):
   // The shared costs pay the interest on the shared debt, and it is deductible like your own.
   // Never more than the shared costs themselves, in case the listing's numbers disagree.
   const sharedInterest = terms && sharedDebt > 0 && shared.amount > 0 ? Math.min(shared.amount, (sharedDebt * terms.ratePct) / 100 / 12) : 0;
-  const taxDeduction = (split.interest + loanFee + sharedInterest) * INTEREST_DEDUCTION_RATE;
+  const taxRate = deductionRate(facts);
+  const taxDeduction = (split.interest + loanFee + sharedInterest) * taxRate;
 
   // Banks count the share of joint debt (fellesgjeld) as part of the price.
   const equityNeeded = Math.ceil((price.amount + sharedDebt) * MIN_EQUITY_SHARE + salesCosts.amount);
@@ -280,6 +285,7 @@ export function buyCost(facts: ListingFacts, o: CostOverrides, s: CostSettings):
     monthly,
     sharedInterest,
     taxDeduction,
+    taxRate,
     monthlyAfterTax: monthly - taxDeduction,
     incomplete: !!missing,
     missing,
