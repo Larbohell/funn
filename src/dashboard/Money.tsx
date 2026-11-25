@@ -87,17 +87,17 @@ export function Money({ book, settings, start }: { book: Map<string, TrackedList
           <div class="bb-money-pair">
             <dl class="bb-set-list">
               <Row
-                label={pick(['Ønsker å ha igjen', 'Want left over'])}
+                label={pick(['Ønsker å ha til overs', 'Want left over'])}
                 hint={rent ? pick(['når husleia er betalt', 'once the rent is paid']) : pick(['når lånet, felleskostnadene og kommunale avgifter er betalt', 'once the loan, shared costs and municipal fees are paid'])}
               >
-                <Editable label={pick(['Ønsker å ha igjen', 'Want left over'])} value={want} format={(n) => (n ? kr(n) : '')} onSave={(n) => set({ leftMonthly: n ?? 0, budgetMonthly: 0 })} />
+                <Editable label={pick(['Ønsker å ha til overs', 'Want left over'])} value={want} format={(n) => (n ? kr(n) : '')} onSave={(n) => set({ leftMonthly: n ?? 0, budgetMonthly: 0 })} />
               </Row>
               <Row
-                label={pick(['Til boligen', 'For the home'])}
-                hint={rent ? pick(['det meste husleia kan være', 'the most the rent can be']) : pick(['lånet, felleskostnadene og kommunale avgifter, til sammen', 'the loan, shared costs and municipal fees, together'])}
+                label={pick(['Villig til å bruke på boligen', 'Willing to spend on the home'])}
+                hint={rent ? pick(['høyst, til husleia', 'at most, on the rent']) : pick(['høyst, til lånet, felleskostnadene og kommunale avgifter', 'at most, on the loan, shared costs and municipal fees'])}
               >
                 <Editable
-                  label={pick(['Til boligen', 'For the home'])}
+                  label={pick(['Villig til å bruke på boligen', 'Willing to spend on the home'])}
                   value={pay ? home : settings.budgetMonthly}
                   format={(n) => (n ? kr(n) : '')}
                   onSave={(n) =>
@@ -111,8 +111,8 @@ export function Money({ book, settings, start }: { book: Map<string, TrackedList
               <div class="bb-money-split" aria-hidden="true">
                 <MonthBar m={{ pay, bo: home, ned: 0, left: want, want, extra: 0, leftStress: want }} class="bb-mb--wide" />
                 <div class="bb-money-split-legend bb-small bb-muted bb-num">
-                  <span>{pick([`Til boligen ${amount(home)}`, `For the home ${amount(home)}`])}</span>
-                  <span>{pick([`Igjen ${amount(want)}`, `Left ${amount(want)}`])}</span>
+                  <span>{pick([`Boligen høyst ${amount(home)}`, `The home at most ${amount(home)}`])}</span>
+                  <span>{pick([`Til overs ${amount(want)}`, `Left over ${amount(want)}`])}</span>
                 </div>
               </div>
             )}

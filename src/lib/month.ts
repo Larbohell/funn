@@ -34,7 +34,7 @@ export function wantLeft(s: MonthSettings): number {
   return s.budgetMonthly > 0 && pay > 0 ? Math.max(0, pay - s.budgetMonthly) : 0;
 }
 
-/** "Til boligen": the most the home may take, pay minus what you want left. */
+/** "Villig til å bruke på boligen": the most the home may take, pay minus what you want left. */
 export function forHome(s: MonthSettings): number {
   const pay = payOf(s);
   return pay > 0 ? Math.max(0, pay - wantLeft(s)) : 0;

@@ -243,7 +243,7 @@ check('book: guide can be skipped, and stays skipped', (await dash.locator('.bb-
 await dash.locator('.bb-set-row .bb-whatis').first().click();
 check('book: "?" opens a floating note', (await dash.locator('.bb-tip--pop.is-on').innerText().catch(() => '')).includes('BSU'));
 await dash.keyboard.press('Escape');
-check('book: Finances asks take-home pay, and what you want left', (await dash.locator('.bb-set-row', { hasText: 'Utbetalt i måneden' }).count()) === 1 && (await dash.locator('.bb-set-row', { hasText: 'Ønsker å ha igjen' }).count()) === 1);
+check('book: Finances asks take-home pay, and what you want left', (await dash.locator('.bb-set-row', { hasText: 'Utbetalt i måneden' }).count()) === 1 && (await dash.locator('.bb-set-row', { hasText: 'Ønsker å ha til overs' }).count()) === 1);
 // The purchase calculator is gone; what the bank lends lives on the offers.
 check('book: no separate purchase calculator', (await dash.locator('.bb-afford').count()) === 0 && !(await dash.locator('main').innerText()).includes('Hva kan du kjøpe for'));
 const borrow = dash.locator('.bb-loan-amount');
@@ -345,7 +345,7 @@ check('upgrade: old rate settings are not kept', !('ratePct' in (after?.settings
 await dash.bringToFront();
 await dash.goto(dash.url().replace(/#.*$/, '#money'));
 await dash.waitForTimeout(500);
-check('book: "Ønsker å ha igjen" field in Finances', (await dash.locator('.bb-set-row', { hasText: 'Ønsker å ha igjen' }).count()) === 1);
+check('book: "Ønsker å ha til overs" field in Finances', (await dash.locator('.bb-set-row', { hasText: 'Ønsker å ha til overs' }).count()) === 1);
 check('book: no pay yet shows a blank line, no "Ikke satt"', (await dash.locator('.bb-set-row', { hasText: 'Utbetalt i måneden' }).locator('button.bb-editable').getAttribute('data-empty')) === '' && !(await dash.locator('main').innerText()).includes('Ikke satt'));
 const setS = (p) => sw.evaluate(async (p) => { const { settings } = await chrome.storage.local.get('settings'); await chrome.storage.local.set({ settings: { ...settings, ...p } }); }, p);
 const setO = (p) => sw.evaluate(async (p) => { const { offers } = await chrome.storage.local.get('offers'); await chrome.storage.local.set({ offers: { ...offers, ...p } }); }, p);

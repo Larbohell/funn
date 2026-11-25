@@ -243,7 +243,7 @@ export interface Settings {
   equity: number;
   /** Net monthly pay ("Utbetalt i måneden"), the first person's. What's left after the home is counted from it. 0 = not set. */
   incomeMonthly: number;
-  /** "Ønsker å ha igjen": what you (both, when together) want left each month once the home is paid. 0 = not set. */
+  /** "Ønsker å ha til overs": what you (both, when together) want left each month once the home is paid. 0 = not set. */
   leftMonthly: number;
   /** Legacy "Budsjett i måneden". Read only to work out leftMonthly (pay − budget) until that is set. */
   budgetMonthly: number;

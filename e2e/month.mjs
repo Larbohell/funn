@@ -1,6 +1,6 @@
 // The monthly money model on the PRODUCTION build, live finn.no, real clicks:
 // search cards (month bar, "X kr til overs", one verdict), the listing panel's
-// month block and ledger, Økonomi's "Ønsker å ha igjen" / "Til boligen" pair,
+// month block and ledger, Økonomi's "Ønsker å ha til overs" / "Villig til å bruke på boligen" pair,
 // Compare's month rows and the Igjen column in Boliger. Screenshots to $SHOTS.
 //   npm run build && node e2e/month.mjs
 import { createRequire } from 'node:module';
@@ -96,9 +96,9 @@ for (const fid of ids) {
 await page.goto(`chrome-extension://${extId}/dashboard.html#money`);
 await page.waitForTimeout(1200);
 const pair = norm(await page.locator('.bb-money-pair').innerText().catch(() => ''));
-check('Økonomi pair: Ønsker å ha igjen + Til boligen', /Ønsker å ha igjen.*Til boligen/.test(pair), pair.slice(0, 200));
+check('Økonomi pair: Ønsker å ha til overs + Villig til å bruke på boligen', /Ønsker å ha til overs.*Villig til å bruke på boligen.*høyst/.test(pair), pair.slice(0, 220));
 await shot('okonomi', { fullPage: true });
-// Change "Ønsker å ha igjen" with a real click and typing.
+// Change "Ønsker å ha til overs" with a real click and typing.
 async function typeInto(label, digits) {
   await page.locator(`.bb-money-pair button.bb-editable[data-bb-label="${label}"]`).first().click();
   await page.waitForTimeout(200);
@@ -107,14 +107,14 @@ async function typeInto(label, digits) {
   await page.keyboard.press('Enter');
   await page.waitForTimeout(600);
 }
-await typeInto('Ønsker å ha igjen', '25000');
+await typeInto('Ønsker å ha til overs', '25000');
 const s1 = (await store()).settings;
-check('typing 25 000 in "Ønsker å ha igjen" saves it', s1.leftMonthly === 25000, `${s1.leftMonthly}`);
-const til = norm(await page.locator('.bb-money-pair button.bb-editable[data-bb-label="Til boligen"]').innerText().catch(() => ''));
-check('"Til boligen" follows: 30 000', til.includes('30 000'), til);
-await typeInto('Til boligen', '35000');
+check('typing 25 000 in "Ønsker å ha til overs" saves it', s1.leftMonthly === 25000, `${s1.leftMonthly}`);
+const til = norm(await page.locator('.bb-money-pair button.bb-editable[data-bb-label="Villig til å bruke på boligen"]').innerText().catch(() => ''));
+check('"Villig til å bruke på boligen" follows: 30 000', til.includes('30 000'), til);
+await typeInto('Villig til å bruke på boligen', '35000');
 const s2 = (await store()).settings;
-check('typing 35 000 in "Til boligen" leaves 20 000 to keep', s2.leftMonthly === 20000, `${s2.leftMonthly}`);
+check('typing 35 000 in "Villig til å bruke på boligen" leaves 20 000 to keep', s2.leftMonthly === 20000, `${s2.leftMonthly}`);
 
 // Compare and Boliger.
 await page.goto(`chrome-extension://${extId}/dashboard.html#compare=${saved.join(',')}`);
