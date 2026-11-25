@@ -243,8 +243,6 @@ export interface Settings {
   equity: number;
   /** Net monthly pay ("Utbetalt i måneden"), the first person's. What's left after the home is counted from it. 0 = not set. */
   incomeMonthly: number;
-  /** Gross yearly income, the first person's. Only used while the bank's amount isn't typed: banks lend at most 5× it. 0 = not set. */
-  incomeYearly: number;
   /** "Ønsker å ha igjen": what you (both, when together) want left each month once the home is paid. 0 = not set. */
   leftMonthly: number;
   /** Legacy "Budsjett i måneden". Read only to work out leftMonthly (pay − budget) until that is set. */
@@ -313,10 +311,8 @@ export interface Settings {
    * example amount until you type one. Filled in when read, never stored.
    */
   canBorrow?: number;
-  /** `canBorrow` is the user's own (typed, or 5× their gross income), not the example. */
+  /** `canBorrow` is the user's own typed amount, not the example. */
   canBorrowSet?: boolean;
-  /** Where `canBorrow` comes from. Filled in when read, never stored. */
-  canBorrowFrom?: 'offer' | 'income' | 'example';
   /** The user has given their equity (see lib/finance.ts equitySet). Filled in when read, never stored. */
   equitySet?: boolean;
 }
@@ -325,14 +321,11 @@ export interface Buyer {
   name: string;
   equity: number;
   incomeMonthly: number;
-  /** Gross yearly income. 0 or missing = not given. */
-  incomeYearly?: number;
 }
 
 export interface Household {
   equity: number;
   incomeMonthly: number;
-  incomeYearly?: number;
 }
 
 /** Rate, term and fee of the offer the monthly costs use. */

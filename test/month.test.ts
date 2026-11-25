@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { buyCost, rentCost } from '../src/lib/cost';
 import { DEFAULT_SETTINGS } from '../src/lib/defaults';
-import { canBorrow, borrowSource, withLoan } from '../src/lib/finance';
+import { canBorrow, withLoan } from '../src/lib/finance';
 import { forHome, monthSplit, stressRate, wantLeft } from '../src/lib/month';
 import type { ListingFacts, OffersState, Settings } from '../src/lib/types';
 
@@ -63,12 +63,9 @@ describe('the month', () => {
     expect(wantLeft({ incomeMonthly: 41_000, leftMonthly: 0, budgetMonthly: 19_000 })).toBe(22_000);
     expect(forHome({ incomeMonthly: 41_000, leftMonthly: 22_000, budgetMonthly: 0 })).toBe(19_000);
   });
-  it('estimates what the bank lends as 5× gross income until the amount is typed', () => {
-    const st = { ...DEFAULT_SETTINGS, incomeYearly: 680_000 };
-    expect(canBorrow({ amount: 0, offers: [] }, st)).toBe(3_400_000);
-    expect(borrowSource({ amount: 0, offers: [] }, st)).toBe('income');
-    expect(canBorrow({ amount: 3_600_000, offers: [] }, st)).toBe(3_600_000);
-    expect(withLoan(st, { amount: 0, offers: [] }).canBorrowSet).toBe(true);
-    expect(withLoan({ ...DEFAULT_SETTINGS }, { amount: 0, offers: [] }).canBorrowSet).toBe(false);
+  it('only a typed bank amount counts as what the bank lends; without it there is no limit', () => {
+    expect(canBorrow({ amount: 3_600_000, offers: [] })).toBe(3_600_000);
+    expect(withLoan({ ...DEFAULT_SETTINGS, incomeMonthly: 60_000 }, { amount: 0, offers: [] }).canBorrowSet).toBe(false);
+    expect(withLoan({ ...DEFAULT_SETTINGS }, { amount: 3_600_000, offers: [] }).canBorrowSet).toBe(true);
   });
 });

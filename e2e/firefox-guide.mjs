@@ -57,10 +57,10 @@ try {
 
   await fresh();
   check('new user: walk-through is the whole page', (await $('.bb-guide')).length === 1 && (await restCount()) === 0);
-  check('first question: alone or together, six questions', (await text('.bb-guide-step h2')).includes('er dere to') && (await text('.bb-guide-count')) === '1 av 6');
+  check('first question: alone or together, five questions', (await text('.bb-guide-step h2')).includes('er dere to') && (await text('.bb-guide-count')) === '1 av 5');
   await driver.findElement(By.xpath('//button[contains(., "Vi er to")]')).click();
   await sleep(350);
-  check('one click on "Vi er to" goes on, eight questions', (await text('.bb-guide-count')) === '2 av 8' && (await $('.bb-guide-tile svg')).length === 0);
+  check('one click on "Vi er to" goes on, seven questions', (await text('.bb-guide-count')) === '2 av 7' && (await $('.bb-guide-tile svg')).length === 0);
 
   await driver.switchTo().activeElement().sendKeys('Kari');
   await (await label('Den andres')).sendKeys('Ola');
@@ -73,21 +73,18 @@ try {
   check('together, names and both equities stored', s.together === true && s.myName === 'Kari' && s.partner?.name === 'Ola' && s.equity === 600000 && s.partner?.equity === 200000, JSON.stringify(s));
   check('ownership starts at 75 / 25', (await text('.bb-guide-own .bb-num')).includes('Kari 75 % · Ola 25 %'));
   await (await label('Likt')).click();
-  check('equal split hides the share, count stays eight', (await $('#bb-guide-own')).length === 0 && (await text('.bb-guide-count')) === '4 av 8');
+  check('equal split hides the share, count stays seven', (await $('#bb-guide-own')).length === 0 && (await text('.bb-guide-count')) === '4 av 7');
   await next();
   check('then take-home pay, for the two of you', (await text('.bb-guide-step h2')).includes('utbetalt'), await text('.bb-guide-step h2'));
   await next();
   check('then what you want left', (await text('.bb-guide-step h2')).includes('ønsker dere å ha igjen'), await text('.bb-guide-step h2'));
   await next();
-  check('rate question to the two of you', (await text('.bb-guide-step h2')).includes('tilbudt dere'));
+  check('last: rate question to the two of you, 7 av 7', (await text('.bb-guide-step h2')).includes('tilbudt dere') && (await text('.bb-guide-count')) === '7 av 7');
   await (await label('Rente, %')).sendKeys('4,9');
   const typed = await (await label('Rente, %')).getAttribute('value');
   check('rate field takes a decimal comma', typed === '4,9', typed);
   await (await label('Rente, %')).sendKeys(Key.ENTER);
-  await sleep(600);
-  check('last: yearly income, 8 av 8', (await text('.bb-guide-step h2')).includes('tjener dere i året') && (await text('.bb-guide-count')) === '8 av 8', await text('.bb-guide-step h2'));
-  await next();
-  await sleep(300);
+  await sleep(900);
   const all = await exec(() => browser.storage.local.get(null));
   check('finished: split, offer and guideDone stored', all.settings?.payBy === 'equal' && all.settings?.rentPayBy === 'equal' && all.settings?.guideDone === true && all.offers?.offers?.[0]?.ratePct === 4.9, JSON.stringify({ payBy: all.settings?.payBy, rent: all.settings?.rentPayBy, offers: all.offers }));
   check('finished: the page is back', (await $('.bb-guide')).length === 0 && (await $('.bb-people')).length === 1);

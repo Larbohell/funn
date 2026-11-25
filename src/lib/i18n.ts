@@ -366,7 +366,6 @@ const STRINGS = {
     'Legg inn tilbudene dere har fått fra bankene. Spør gjerne flere banker og sett dem opp mot hverandre, det er ofte penger å spare. Vi regner ut hva hvert lån faktisk koster, med gebyrer. Vi går ut fra annuitetslån, der dere betaler like mye hver måned. Det er det vanligste.',
   ],
   loanAmount: ['Banken låner deg opptil', 'The bank lends you up to', 'Banken låner dere opptil'],
-  amountFromIncome: ['anslått: fem ganger inntekten din', 'estimated: five times your income', 'anslått: fem ganger inntekten deres'],
   bank: ['Bank', 'Bank'],
   nominalRate: ['Nominell rente', 'Nominal rate'],
   effectiveRate: ['Effektiv rente', 'Effective rate'],

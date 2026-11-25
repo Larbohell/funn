@@ -398,7 +398,6 @@ function buyer(raw: unknown): Buyer {
     name: text(b.name, 40) ?? d.name,
     equity: num(b.equity, 0) ?? d.equity,
     incomeMonthly: num(b.incomeMonthly, 0) ?? d.incomeMonthly,
-    incomeYearly: num(b.incomeYearly, 0, 1_000_000_000) ?? d.incomeYearly,
   };
 }
 
@@ -413,7 +412,6 @@ export function sanitizeSettings(raw: unknown): Settings {
     theme: oneOf(s.theme, ['system', 'light', 'dark'] as const) ?? d.theme,
     equity: num(s.equity, 0) ?? d.equity,
     incomeMonthly: num(s.incomeMonthly, 0) ?? d.incomeMonthly,
-    incomeYearly: num(s.incomeYearly, 0, 1_000_000_000) ?? d.incomeYearly,
     leftMonthly: num(s.leftMonthly, 0, 10_000_000) ?? d.leftMonthly,
     budgetMonthly: num(s.budgetMonthly, 0, 10_000_000) ?? d.budgetMonthly,
     skimKeys: oneOf(s.skimKeys, ['arrows', 'jk'] as const) ?? d.skimKeys,

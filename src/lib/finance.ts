@@ -20,35 +20,18 @@ export function loanTerms(state: OffersState | undefined): LoanTerms | undefined
 
 /** Both buyers together, or just the one. */
 export function household(s: Settings): Household {
-  const me = { equity: s.equity, incomeMonthly: s.incomeMonthly, incomeYearly: s.incomeYearly ?? 0 };
+  const me = { equity: s.equity, incomeMonthly: s.incomeMonthly };
   if (!s.together) return me;
   const p = s.partner;
   return {
     equity: me.equity + p.equity,
     incomeMonthly: me.incomeMonthly + p.incomeMonthly,
-    incomeYearly: me.incomeYearly + (p.incomeYearly ?? 0),
   };
 }
 
-/**
- * Utlånsforskriften § 6: all debt at most five times gross yearly income.
- * Used to estimate what a bank lends until the user types the bank's amount.
- */
-export const MAX_DEBT_TO_INCOME = 5;
-
-/** Where "what the bank lends you" comes from: typed from the offer, estimated from income, or the example. */
-export type BorrowSource = 'offer' | 'income' | 'example';
-
-export function borrowSource(offers: OffersState | undefined, s?: Settings): BorrowSource {
-  if (offers?.amount) return 'offer';
-  return s && (household(s).incomeYearly ?? 0) > 0 ? 'income' : 'example';
-}
-
-/** What the bank lends you: the amount typed in Lånetilbud, else 5× gross income, else the example. */
-export function canBorrow(offers: OffersState | undefined, s?: Settings): number {
-  if (offers?.amount) return offers.amount;
-  const yearly = s ? (household(s).incomeYearly ?? 0) : 0;
-  return yearly > 0 ? yearly * MAX_DEBT_TO_INCOME : DEFAULT_BORROW;
+/** What the bank lends you: the amount typed in Lånetilbud, else the example. */
+export function canBorrow(offers: OffersState | undefined): number {
+  return offers?.amount || DEFAULT_BORROW;
 }
 
 /**
@@ -70,9 +53,8 @@ export function withLoan<S extends Settings>(settings: S, offers: OffersState | 
     ...settings,
     loan: loanTerms(offers),
     household: household(settings),
-    canBorrow: canBorrow(offers, settings),
-    canBorrowSet: borrowSource(offers, settings) !== 'example',
-    canBorrowFrom: borrowSource(offers, settings),
+    canBorrow: canBorrow(offers),
+    canBorrowSet: !!offers?.amount,
     equitySet: equitySet(settings, offers),
   };
 }

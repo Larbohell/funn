@@ -117,10 +117,9 @@ function limitWords(cost: MonthlyCost, s: Settings, over: number): string | unde
   const need = Math.max(0, cost.total - equity);
   const lend = s.canBorrow ?? 0;
   const debt = cost.sharedDebt > 0;
-  const fromIncome = s.canBorrowFrom === 'income';
   return pick([
-    `${debt ? 'Lånet og fellesgjelden blir' : 'Lånet blir'} ${kr(need)}. ${fromIncome ? 'Med inntekten din låner banken trolig ut' : 'Banken låner deg'} opptil ${kr(lend)}, så du mangler ${kr(over)}.`,
-    `${debt ? 'The loan and shared debt come to' : 'The loan comes to'} ${kr(need)}. ${fromIncome ? 'With your income, banks likely lend' : 'The bank lends you'} up to ${kr(lend)}, so you're ${kr(over)} short.`,
-    `${debt ? 'Lånet og fellesgjelden blir' : 'Lånet blir'} ${kr(need)}. ${fromIncome ? 'Med inntekten deres låner banken trolig ut' : 'Banken låner dere'} opptil ${kr(lend)}, så dere mangler ${kr(over)}.`,
+    `${debt ? 'Lånet og fellesgjelden blir' : 'Lånet blir'} ${kr(need)}. Banken låner deg opptil ${kr(lend)}, så du mangler ${kr(over)}.`,
+    `${debt ? 'The loan and shared debt come to' : 'The loan comes to'} ${kr(need)}. The bank lends you up to ${kr(lend)}, so you're ${kr(over)} short.`,
+    `${debt ? 'Lånet og fellesgjelden blir' : 'Lånet blir'} ${kr(need)}. Banken låner dere opptil ${kr(lend)}, så dere mangler ${kr(over)}.`,
   ]);
 }

@@ -44,10 +44,8 @@ export function Money({ book, settings, start }: { book: Map<string, TrackedList
   const rent = aimKind(settings) === 'rent';
   const hh = household(settings);
   const pay = hh.incomeMonthly;
-  const gross = hh.incomeYearly ?? 0;
   const want = wantLeft({ ...settings, household: hh });
   const home = forHome({ ...settings, household: hh });
-  const askGross = !rent && !!offers && !offers.amount;
   // While the walk-through is open it is the whole page, so nothing competes
   // with the one question in front of you.
   if (guide && offers)
@@ -120,24 +118,6 @@ export function Money({ book, settings, start }: { book: Map<string, TrackedList
               </div>
             )}
           </div>
-          {askGross && (
-            <dl class="bb-set-list bb-money-gross">
-              <Row
-                label={settings.together ? pick(['Inntekt i året før skatt, sammen', 'Yearly income before tax, together']) : pick(['Inntekt i året, før skatt', 'Yearly income, before tax'])}
-                hint={pick([
-                  'står på skattemeldingen. Uten beløpet fra banken bruker vi den til å anslå hva banken kan låne deg.',
-                  'it’s on your tax return. Without the bank’s amount, we use it to estimate what the bank lends you.',
-                  'står på skattemeldingen. Uten beløpet fra banken bruker vi den til å anslå hva banken kan låne dere.',
-                ])}
-              >
-                {settings.together ? (
-                  gross ? kr(gross) : ''
-                ) : (
-                  <Editable label={pick(['Inntekt i året, før skatt', 'Yearly income, before tax'])} value={settings.incomeYearly} format={(n) => (n ? kr(n) : '')} onSave={(n) => set({ incomeYearly: n ?? 0 })} />
-                )}
-              </Row>
-            </dl>
-          )}
         </div>
       </div>
 

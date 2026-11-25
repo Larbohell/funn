@@ -7,11 +7,10 @@ import { saveSettings } from '../lib/store';
 import type { Buyer, Settings } from '../lib/types';
 import { aimKind } from '../lib/aim';
 import { Editable } from '../ui/components';
-import { useOffers } from '../ui/state';
 import { meLabel, partnerLabel } from '../ui/names';
 
 
-type NumField = 'equity' | 'incomeMonthly' | 'incomeYearly';
+type NumField = 'equity' | 'incomeMonthly';
 
 /**
  * Alone (the default, exactly as simple as before) or together, with one
@@ -27,13 +26,10 @@ export function Buyers({ settings }: { settings: Settings }) {
   const rent = aimKind(settings) === 'rent';
   const share = myShare(settings, rent ? 'rent' : 'buy');
 
-  // Pay is what's left is counted from; gross income only until the bank's amount is typed.
-  const offers = useOffers();
-  const askGross = !rent && !!offers && !offers.amount;
+  // What's left is counted from the pay.
   const rows: [NumField, string, string?][] = [
     ...(rent ? [] : [['equity', pick(['Egenkapital', 'Equity'])] as [NumField, string]]),
     ['incomeMonthly', pick(['Utbetalt i måneden', 'Take-home pay a month']), pick(['etter skatt', 'after tax'])],
-    ...(askGross ? [['incomeYearly', pick(['Inntekt i året', 'Yearly income']), pick(['før skatt', 'before tax'])] as [NumField, string, string]] : []),
   ];
   // Nothing entered shows as a blank line to fill in.
   const fmt = (n: number) => (n ? kr(n) : '');

@@ -2,7 +2,7 @@ import { ArrowLeft, ArrowRight, Check, User, Users } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { DEFAULT_SETTINGS, DEFAULT_YEARS } from '../lib/defaults';
 import { explain, pick } from '../lib/explain';
-import { household, MAX_DEBT_TO_INCOME, newOfferId } from '../lib/finance';
+import { household, newOfferId } from '../lib/finance';
 import { wantLeft } from '../lib/month';
 import { amount, kr, parseInput } from '../lib/format';
 import { NumberInput } from '../ui/NumberInput';
@@ -18,7 +18,7 @@ const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 /** An amount given before, as the field would show it while typing. */
 const given = (n: number) => (n ? formatTyping(String(n), 0, numStyle(0)).text : '');
 
-type Step = 'aim' | 'who' | 'names' | 'equity' | 'split' | 'pay' | 'left' | 'offer' | 'gross';
+type Step = 'aim' | 'who' | 'names' | 'equity' | 'split' | 'pay' | 'left' | 'offer';
 type PayBy = Settings['payBy'];
 
 /**
@@ -47,8 +47,6 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
   const { settings, offers } = props;
   // Fixed when the guide opens, so adding an offer mid-way doesn't shift the steps.
   const [askOffer] = useState(() => offers.offers.length === 0);
-  // Gross income only matters until the bank's amount is typed in Lånetilbud.
-  const [askGross] = useState(() => !offers.amount);
   const [askAim] = useState(() => settings.aim === 'ask');
   const [aimPicked, setAimPicked] = useState<ListingKind>();
   const aim = aimPicked ?? aimKind(settings);
@@ -69,8 +67,6 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
   const [income, setIncome] = useState(given(settings.incomeMonthly));
   const [partnerIncome, setPartnerIncome] = useState(given(settings.partner.incomeMonthly));
   const [left, setLeft] = useState(given(wantLeft({ ...settings, household: household(settings) })));
-  const [gross, setGross] = useState(given(settings.incomeYearly));
-  const [partnerGross, setPartnerGross] = useState(given(settings.partner.incomeYearly ?? 0));
   const [bank, setBank] = useState('');
   const [rate, setRate] = useState('');
   const [years, setYears] = useState('');
@@ -90,7 +86,6 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
         'pay',
         'left',
         ...(askOffer ? (['offer'] as Step[]) : []),
-        ...(askGross ? (['gross'] as Step[]) : []),
       ];
   const step = steps[Math.min(i, steps.length - 1)];
   const last = i >= steps.length - 1;
@@ -137,15 +132,6 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
     if (step === 'left') {
       const b = num(left);
       if (b != null) await saveSettings({ leftMonthly: b, budgetMonthly: 0 });
-    }
-    if (step === 'gross') {
-      const cur = await getSettings();
-      const a = num(gross);
-      const b = num(partnerGross);
-      await saveSettings({
-        ...(a != null ? { incomeYearly: a } : {}),
-        ...(together ? { partner: { ...cur.partner, ...(b != null ? { incomeYearly: b } : {}) } } : {}),
-      });
     }
     if (step === 'split' && !rent) {
       // Nobody owns a rental, so the rent follows income when the monthly
@@ -224,7 +210,6 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
 
   // What the live lines count from: the answers so far, else what was saved.
   const payNow = (num(income) ?? settings.incomeMonthly) + (together ? (num(partnerIncome) ?? settings.partner.incomeMonthly) : 0);
-  const grossNow = (num(gross) ?? 0) + (together ? (num(partnerGross) ?? 0) : 0);
 
   // Said once, on the first question.
   const calm = pick(['Alt dette kan du endre senere, så ingen stress.', 'You can change all of this later, no stress.']);
@@ -404,34 +389,6 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
                       `Then the home can cost you up to ${kr(Math.max(0, payNow - (num(left) ?? 0)))} a month.`,
                       `Da kan boligen koste dere opptil ${kr(Math.max(0, payNow - (num(left) ?? 0)))} i måneden.`,
                     ])}
-              </p>
-            )}
-          </Q>
-        )}
-        {step === 'gross' && (
-          <Q
-            key="gross"
-            q={together ? pick(['Hva tjener dere i året, før skatt?', 'What do you each earn a year, before tax?']) : pick(['Hva tjener du i året, før skatt?', 'What do you earn a year, before tax?'])}
-            note={pick([
-              'Står på skattemeldingen. Banker låner sjelden ut mer enn fem ganger det, så vi bruker det frem til du har beløpet fra banken.',
-              'It’s on your tax return. Banks rarely lend more than five times that, so we use it until you have the bank’s amount.',
-            ])}
-          >
-            {together ? (
-              <div class="bb-guide-fields">
-                <Input label={`${me}, kr`} value={gross} set={setGross} placeholder="600 000" />
-                <Input label={`${other}, kr`} value={partnerGross} set={setPartnerGross} placeholder="600 000" />
-              </div>
-            ) : (
-              <Input label="kr" value={gross} set={setGross} placeholder="600 000" />
-            )}
-            {grossNow > 0 && (
-              <p class="bb-guide-live">
-                {pick([
-                  `Da kan du trolig låne opptil ${kr(grossNow * MAX_DEBT_TO_INCOME)}.`,
-                  `Then you can likely borrow up to ${kr(grossNow * MAX_DEBT_TO_INCOME)}.`,
-                  `Da kan dere trolig låne opptil ${kr(grossNow * MAX_DEBT_TO_INCOME)}.`,
-                ])}
               </p>
             )}
           </Q>

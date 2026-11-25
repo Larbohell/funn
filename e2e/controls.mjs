@@ -236,7 +236,7 @@ await dash.waitForLoadState('domcontentloaded');
 await dash.waitForTimeout(800);
 check('panel: nudge opens Finances', dash.url().includes('#money'), dash.url());
 check('book: first visit to Finances opens the guide', (await dash.locator('.bb-guide').count()) === 1);
-check('book: the guide starts with alone or together, six or seven questions with pay and wanted left', /^1 av [67]$/.test(await dash.locator('.bb-guide-count').innerText().catch(() => '')), await dash.locator('.bb-guide-count').innerText().catch(() => ''));
+check('book: the guide starts with alone or together, five or six questions with pay and wanted left', /^1 av [56]$/.test(await dash.locator('.bb-guide-count').innerText().catch(() => '')), await dash.locator('.bb-guide-count').innerText().catch(() => ''));
 await dash.locator('.bb-guide-top button').click();
 await dash.waitForTimeout(300);
 check('book: guide can be skipped, and stays skipped', (await dash.locator('.bb-guide').count()) === 0 && (await store()).settings?.guideDone === true);

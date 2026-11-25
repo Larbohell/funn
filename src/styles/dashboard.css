@@ -2586,12 +2586,6 @@ tr:hover .bb-row-acts,
   justify-content: space-between;
   margin-top: 6px;
 }
-.bb-money-gross {
-  margin-top: 6px;
-}
-.bb-money-gross .bb-set-row {
-  border-top: 1px dashed var(--rule-strong);
-}
 .bb-set-row dd {
   white-space: nowrap;
 }
