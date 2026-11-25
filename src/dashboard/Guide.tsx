@@ -268,7 +268,7 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
             key="equity2"
             q={pick(['Hvor mye har hver av dere spart opp?', 'How much has each of you saved?'])}
             note={pick([
-              'Pengene hver av dere legger i kjøpet: sparepenger, BSU og det familien eventuelt gir. Banken vil at dere til sammen har minst 10 % av prisen selv, og omkostningene kommer i tillegg. En gave teller som egenkapital, et lån fra familien teller som gjeld.',
+              'Pengene hver av dere legger i kjøpet: sparepenger, BSU og det familien eventuelt gir. Banken krever at dere til sammen har minst 10 % av prisen selv, og omkostningene kommer i tillegg. En gave teller som egenkapital, et lån fra familien teller som gjeld.',
               'The money each of you puts into the purchase: savings, BSU and anything family gives you. Banks want at least 10 % of the price from the two of you, with purchase costs on top. A gift counts as equity; a loan from family counts as debt.',
             ])}
           >
@@ -279,9 +279,9 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
           </Q>
         )}
         {step === 'split' && rent && (
-          <Q key="split-rent" q={pick(['Hvordan deler dere husleien?', 'How do you split the rent?'])}>
+          <Q key="split-rent" q={pick(['Hvordan deler dere husleia?', 'How do you split the rent?'])}>
             <fieldset class="bb-choice bb-guide-choice">
-              <legend class="bb-sr">{pick(['Slik deles husleien', 'How the rent is split'])}</legend>
+              <legend class="bb-sr">{pick(['Slik deles husleia', 'How the rent is split'])}</legend>
               {(['equal', 'income'] as const).map((v) => (
                 <label key={v}>
                   <input type="radio" name="bb-guide-rent-pay" checked={rentPay === v} onChange={() => setRentPay(v)} />
@@ -296,8 +296,8 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
             key="split"
             q={pick(['Hvordan deler dere boligkostnadene hver måned?', 'How do you split the monthly cost of the home?'])}
             note={pick([
-              'Det er lånet, felleskostnadene og de kommunale avgiftene. Strøm, internett og forsikring er ikke med. Det vanlige er at den som legger inn mer egenkapital, eier mer, og betaler etter det.',
-              'That’s the loan, the shared costs and the municipal fees. Power, internet and insurance aren’t included. Usually whoever puts in more equity owns more, and pays by that.',
+              'Det er lånet, felleskostnadene og de kommunale avgiftene. Strøm og internett er ikke med. Det vanlige er at den som legger inn mer egenkapital, eier mer og også betaler mer.',
+              'That’s the loan, the shared costs and the municipal fees. Power and internet aren’t included. Usually whoever puts in more equity owns more and also pays more.',
             ])}
           >
             <fieldset class="bb-choice bb-guide-choice">
@@ -340,7 +340,7 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
           <Q
             key="pay"
             q={pick(['Hvor mye får du utbetalt i måneden?', 'How much do you take home a month?'])}
-            note={pick(['Lønna etter skatt, slik den kommer inn på kontoen. Da kan vi vise hva du har igjen med hver bolig.', 'Your pay after tax, as it reaches your account. Then we can show what you have left with each home.'])}
+            note={pick(['Lønna etter skatt, slik den kommer inn på kontoen. Da kan vi vise hva du har til overs med hver bolig.', 'Your pay after tax, as it reaches your account. Then we can show what you have left with each home.'])}
           >
             <Input label="kr" value={income} set={setIncome} placeholder="40 000" />
           </Q>
@@ -362,20 +362,20 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
             key="left"
             q={
               rent
-                ? pick(['Hvor mye ønsker du å ha igjen hver måned når husleia er betalt?', 'How much do you want left each month once the rent is paid?', 'Hvor mye ønsker dere å ha igjen hver måned når husleia er betalt?'])
-                : pick(['Hvor mye ønsker du å ha igjen hver måned når boligen er betalt?', 'How much do you want left each month once the home is paid for?', 'Hvor mye ønsker dere å ha igjen hver måned når boligen er betalt?'])
+                ? pick(['Hvor mye ønsker du å ha til overs hver måned når husleia er betalt?', 'How much do you want left over each month once the rent is paid?', 'Hvor mye ønsker dere å ha til overs hver måned når husleia er betalt?'])
+                : pick(['Hvor mye ønsker du å ha til overs hver måned når boligutgiftene er betalt?', 'How much do you want left over each month once the housing costs are paid?', 'Hvor mye ønsker dere å ha til overs hver måned når boligutgiftene er betalt?'])
             }
             note={
               rent
                 ? pick([
-                    'Det som er igjen av lønna når husleia er trukket. Resten går til mat, forsikringer, sparing, ferie og alt annet. Vi sier ifra når en bolig gir deg mindre.',
+                    'Det som er igjen av lønna når husleia er trukket. Resten går til mat, forsikringer, sparing, ferie og alt annet. Vi sier ifra når en bolig gir deg mindre enn det.',
                     'What’s left of your pay once the rent is taken. The rest goes to food, insurance, savings, holidays and everything else. We’ll tell you when a home leaves you less.',
-                    'Det som er igjen av lønna når husleia er trukket. Resten går til mat, forsikringer, sparing, ferie og alt annet. Vi sier ifra når en bolig gir dere mindre.',
+                    'Det som er igjen av lønna når husleia er trukket. Resten går til mat, forsikringer, sparing, ferie og alt annet. Vi sier ifra når en bolig gir dere mindre enn det.',
                   ])
                 : pick([
-                    'Det som er igjen av lønna når lånet (renter og avdrag), felleskostnadene og kommunale avgifter er trukket. Resten går til mat, forsikringer, sparing, ferie og alt annet. Vi sier ifra når en bolig gir deg mindre.',
+                    'Det som er igjen av lønna når lånet (renter og avdrag), felleskostnadene og kommunale avgifter er trukket. Resten går til mat, forsikringer, sparing, ferie og alt annet. Vi sier ifra når en bolig gir deg mindre enn det.',
                     'What’s left of your pay once the loan (interest and repayments), shared costs and municipal fees are taken. The rest goes to food, insurance, savings, holidays and everything else. We’ll tell you when a home leaves you less.',
-                    'Det som er igjen av lønna når lånet (renter og avdrag), felleskostnadene og kommunale avgifter er trukket. Resten går til mat, forsikringer, sparing, ferie og alt annet. Vi sier ifra når en bolig gir dere mindre.',
+                    'Det som er igjen av lønna når lånet (renter og avdrag), felleskostnadene og kommunale avgifter er trukket. Resten går til mat, forsikringer, sparing, ferie og alt annet. Vi sier ifra når en bolig gir dere mindre enn det.',
                   ])
             }
           >
@@ -404,11 +404,11 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
             note={
               together
                 ? pick([
-                    'Står i lånetilbudet, som nominell rente. Har dere ikke snakket med banken ennå, skriv inn et anslag. Dere kan bytte det ut når tilbudet kommer.',
+                    'Den står i lånetilbudet som nominell rente. Har dere ikke snakket med banken ennå, kan dere skrive inn et anslag og bytte det ut når tilbudet kommer.',
                     'It’s in the loan offer, as the nominal rate. If you haven’t talked to a bank yet, put in a guess. You can swap it for the real offer later.',
                   ])
                 : pick([
-                    'Står i lånetilbudet, som nominell rente. Har du ikke snakket med banken ennå, skriv inn et anslag. Du kan bytte det ut når tilbudet kommer.',
+                    'Den står i lånetilbudet som nominell rente. Har du ikke snakket med banken ennå, kan du skrive inn et anslag og bytte det ut når tilbudet kommer.',
                     'It’s in the loan offer, as the nominal rate. If you haven’t talked to a bank yet, put in a guess. You can swap it for the real offer later.',
                   ])
             }

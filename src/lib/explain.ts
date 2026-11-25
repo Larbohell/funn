@@ -14,12 +14,12 @@ type Pair = readonly [nb: string, en: string] | readonly [nb: string, en: string
 
 const NOTES = {
   equity: [
-    'Pengene du selv legger i kjøpet: sparepenger, BSU og det familien eventuelt gir deg. Banken vil at du har minst 10 % av prisen selv, og omkostningene kommer i tillegg. En gave teller som egenkapital, et lån fra familien teller som gjeld.',
-    'The money you put into the purchase yourself: savings, BSU and anything family gives you. Banks want at least 10 % of the price from you, with purchase costs on top. A gift counts as equity; a loan from family counts as debt.', 'Pengene dere selv legger i kjøpet: sparepenger, BSU og det familien eventuelt gir dere. Banken vil at dere har minst 10 % av prisen selv, og omkostningene kommer i tillegg. En gave teller som egenkapital, et lån fra familien teller som gjeld.',
+    'Pengene du selv legger i kjøpet: sparepenger, BSU og det familien eventuelt gir deg. Banken krever at du har minst 10 % av prisen selv, og omkostningene kommer i tillegg. En gave teller som egenkapital, et lån fra familien teller som gjeld.',
+    'The money you put into the purchase yourself: savings, BSU and anything family gives you. Banks want at least 10 % of the price from you, with purchase costs on top. A gift counts as equity; a loan from family counts as debt.', 'Pengene dere selv legger i kjøpet: sparepenger, BSU og det familien eventuelt gir dere. Banken krever at dere har minst 10 % av prisen selv, og omkostningene kommer i tillegg. En gave teller som egenkapital, et lån fra familien teller som gjeld.',
   ],
   loanAmount: [
-    'Beløpet som står på lånetilbudet eller finansieringsbeviset ditt. Med egenkapitalen din blir det det du kan kjøpe for, og boliger med høyere totalpris får et merke i søket. Tilbudene sammenlignes også på dette beløpet.',
-    'The amount on your loan offer or financing certificate. Together with your equity it’s what you can buy for, and homes with a higher total price get a mark in the search. The offers are compared on this amount too.', 'Beløpet som står på lånetilbudet eller finansieringsbeviset deres. Med egenkapitalen deres blir det det dere kan kjøpe for, og boliger med høyere totalpris får et merke i søket. Tilbudene sammenlignes også på dette beløpet.',
+    'Beløpet som står på lånetilbudet eller finansieringsbeviset ditt. Sammen med egenkapitalen din er det dette du kan kjøpe for, og boliger med høyere totalpris får et merke i søket. Tilbudene sammenlignes også på dette beløpet.',
+    'The amount on your loan offer or financing certificate. Together with your equity it’s what you can buy for, and homes with a higher total price get a mark in the search. The offers are compared on this amount too.', 'Beløpet som står på lånetilbudet eller finansieringsbeviset deres. Sammen med egenkapitalen deres er det dette dere kan kjøpe for, og boliger med høyere totalpris får et merke i søket. Tilbudene sammenlignes også på dette beløpet.',
   ],
   nominalRate: [
     'Renten banken oppgir, per år. Den viser hva selve lånet koster, uten gebyrene.',
@@ -34,7 +34,7 @@ const NOTES = {
     'A fixed fee the bank charges each time you pay on the loan, usually every month.', 'Et fast gebyr banken tar hver gang dere betaler på lånet, som regel hver måned.',
   ],
   setupFee: [
-    'Et engangsgebyr banken tar når lånet opprettes. Det kommer på toppen av renten, så det er med i den effektive renten.',
+    'Et engangsgebyr banken tar når lånet opprettes. Det kommer i tillegg til renten, og er derfor med i den effektive renten.',
     'A one-off fee the bank charges when the loan is set up. It comes on top of the interest, so it is part of the effective rate.',
   ],
   term: [
@@ -82,8 +82,8 @@ const NOTES = {
     'The loan can be at most 90 % of the price, shared debt included. So you need 10 % yourself, plus the purchase costs. If someone puts up extra security for you, such as your parents, the bank can lend you more.', 'Lånet kan være høyst 90 % av prisen, og fellesgjelden regnes med. Dere trenger altså 10 % selv, pluss omkostningene. Stiller noen tilleggssikkerhet for dere, for eksempel foreldrene deres, kan banken låne dere mer.',
   ],
   budget: [
-    'Det høyeste du vil bruke på boligen hver måned: lån, felleskostnader og kommunale avgifter.',
-    'The most you want to spend on the home each month: loan, shared costs and municipal fees.', 'Det høyeste dere vil bruke på boligen hver måned: lån, felleskostnader og kommunale avgifter.',
+    'Det meste du ønsker å bruke på boligen hver måned: lån, felleskostnader og kommunale avgifter.',
+    'The most you want to spend on the home each month: loan, shared costs and municipal fees.', 'Det meste dere ønsker å bruke på boligen hver måned: lån, felleskostnader og kommunale avgifter.',
   ],
 } satisfies Record<string, Pair>;
 
@@ -124,9 +124,9 @@ export const why = {
     if (!ratePct || !years) return undefined;
     const less = Math.round(annuityPayment(100_000, ratePct, years));
     return pick([
-      `Hver 100 000 kr mer i egenkapital gjør lånet like mye mindre, om lag ${kr(less)} mindre i måneden med lånetilbudet du bruker.`,
+      `Hver 100 000 kr mer i egenkapital gjør lånet like mye mindre. Det blir om lag ${kr(less)} mindre i måneden med lånetilbudet du bruker.`,
       `Every 100,000 kr more equity makes the loan that much smaller, about ${kr(less)} less a month with the loan offer you use.`,
-      `Hver 100 000 kr mer i egenkapital gjør lånet like mye mindre, om lag ${kr(less)} mindre i måneden med lånetilbudet dere bruker.`,
+      `Hver 100 000 kr mer i egenkapital gjør lånet like mye mindre. Det blir om lag ${kr(less)} mindre i måneden med lånetilbudet dere bruker.`,
     ]);
   },
   /** What 0.1 percentage point less interest is worth in the first year. */

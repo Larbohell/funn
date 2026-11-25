@@ -143,7 +143,7 @@ for (let n = 0; n < 8 && !(await dash.locator('.bb-paper--full').count()); n++) 
   if (q.includes('går fra hverandre')) {
     const deadline = (await dash.locator('.bb-deal-deadline').innerText()).replace(/\u00a0/g, ' ');
     check('the usual three months is said plainly', deadline.includes('tre måneder') && deadline.includes('rente') && (await dash.getByLabel('seks måneder').count()) === 0, deadline);
-    await dash.getByRole('button', { name: 'Vil dere ha en annen frist?' }).focus();
+    await dash.getByRole('button', { name: 'Ønsker dere en annen frist?' }).focus();
     await dash.keyboard.press('Enter');
     await dash.waitForTimeout(200);
     const six = dash.getByLabel('seks måneder');

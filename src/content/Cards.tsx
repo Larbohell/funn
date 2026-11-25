@@ -833,7 +833,7 @@ function FitLine({ note: n, rent }: { note: FitNote; rent: boolean }) {
           class="bb-card-drop"
           data-bb-tip={
             rent
-              ? pick([`Husleien har gått ned ${kr(n.by)} siden du lagret boligen`, `The rent has dropped ${kr(n.by)} since you saved this home`])
+              ? pick([`Husleia har gått ned ${kr(n.by)} siden du lagret boligen`, `The rent has dropped ${kr(n.by)} since you saved this home`])
               : pick([`Prisen har gått ned ${kr(n.by)} siden du lagret boligen`, `The price has dropped ${kr(n.by)} since you saved this home`])
           }
         >

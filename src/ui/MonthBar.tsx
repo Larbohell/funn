@@ -56,9 +56,9 @@ export function verdictWords(m: MonthSplit): string | undefined {
   if (m.verdict === 'tight') {
     if (m.left < 0)
       return pick([
-        `Boligen koster mer enn du har utbetalt i måneden.`,
+        `Boligen koster mer enn du får utbetalt i måneden.`,
         `The home costs more than you take home each month.`,
-        `Boligen koster mer enn dere har utbetalt i måneden.`,
+        `Boligen koster mer enn dere får utbetalt i måneden.`,
       ]);
     return pick([
       `Du har ${kr(v.left)} igjen, ${kr(m.want - v.left)} mindre enn du ønsket deg.`,
@@ -79,7 +79,7 @@ export function verdictWords(m: MonthSplit): string | undefined {
 export function verdictShort(m: MonthSplit): string | undefined {
   if (m.verdict === 'tight')
     return m.left < 0
-      ? pick(['Mer enn du har utbetalt', 'More than you take home', 'Mer enn dere har utbetalt'])
+      ? pick(['Mer enn du får utbetalt', 'More than you take home', 'Mer enn dere får utbetalt'])
       : pick([`Mindre igjen enn de ${kr(m.want)} du ønsket deg`, `Less left than the ${kr(m.want)} you wanted`, `Mindre igjen enn de ${kr(m.want)} dere ønsket dere`]);
   if (m.verdict === 'fragile') return pick(['Blir trangt om renta stiger 3 poeng', 'Gets tight if the rate rises 3 points']);
   return undefined;

@@ -75,7 +75,7 @@ const CARD = '[data-boligbok="card"]';
   await ui.loc('.bb-panel [data-bb-save]').click();
   check('rental listing: saved from the panel', await until(async () => (await store())[`listing:${rentalId}`]?.kind === 'rent'));
   const q = await until(async () => ((await ui.loc('.bb-watch-ask').count()) ? await ui.loc('.bb-watch-ask p').innerText() : ''));
-  check('rental listing: the watch question asks about the rent', /husleien/.test(q ?? '') && !/pris og salg|solgt/.test(q ?? ''), q);
+  check('rental listing: the watch question asks about the rent', /husleia/.test(q ?? '') && !/pris og salg|solgt/.test(q ?? ''), q);
   await ctx.close();
 }
 
@@ -91,7 +91,7 @@ const CARD = '[data-boligbok="card"]';
   await ui.loc('.bb-card', { host: CARD, hostIndex: 1 }).loc('button[data-bb-save]').click();
   check('rental search: saved from the card', await until(async () => !!(await store())[`listing:${id}`]));
   const toast = await until(async () => ((await ui.loc('.bb-watch-ask--toast').count()) ? await ui.loc('.bb-watch-ask--toast p').innerText() : ''));
-  check('rental search: the toast asks about the rent', /husleien/.test(toast ?? ''), toast);
+  check('rental search: the toast asks about the rent', /husleia/.test(toast ?? ''), toast);
   // Saved at a higher rent than the card shows now.
   await sw.evaluate(async (id) => {
     const key = `listing:${id}`;
@@ -103,7 +103,7 @@ const CARD = '[data-boligbok="card"]';
   const dropText = (await until(async () => ((await drop.count()) ? await drop.innerText() : ''))) ?? '';
   check('rental card: the drop says "lagret"', dropText.includes('lavere enn da du lagret den'), dropText);
   const tip = (await drop.count()) ? await drop.getAttribute('data-bb-tip') : '';
-  check('rental card: its note says the rent dropped', /^Husleien har gått ned/.test(tip ?? ''), tip);
+  check('rental card: its note says the rent dropped', /^Husleia har gått ned/.test(tip ?? ''), tip);
   await ctx.close();
 }
 

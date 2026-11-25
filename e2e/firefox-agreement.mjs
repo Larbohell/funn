@@ -203,7 +203,7 @@ try {
   check('breakup step', (await question()).includes('hvem får overta'));
   const deadline = (await (await $('.bb-deal-deadline')).getText()).replace(/\u00a0/g, ' ');
   check('the usual three months is said plainly', deadline.includes('tre måneder') && (await $$('input[name=bb-deal-months]')).length === 0, deadline);
-  await (await button('Vil dere ha en annen frist?')).click();
+  await (await button('Ønsker dere en annen frist?')).click();
   await sleep(200);
   check('another deadline offers two, three and six months', (await $$('input[name=bb-deal-months]')).length === 3);
   await (await byLabel('seks måneder')).click();

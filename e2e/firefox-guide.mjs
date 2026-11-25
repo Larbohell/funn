@@ -77,7 +77,7 @@ try {
   await next();
   check('then take-home pay, for the two of you', (await text('.bb-guide-step h2')).includes('utbetalt'), await text('.bb-guide-step h2'));
   await next();
-  check('then what you want left', (await text('.bb-guide-step h2')).includes('ønsker dere å ha igjen'), await text('.bb-guide-step h2'));
+  check('then what you want left', (await text('.bb-guide-step h2')).includes('ønsker dere å ha til overs'), await text('.bb-guide-step h2'));
   await next();
   check('last: rate question to the two of you, 7 av 7', (await text('.bb-guide-step h2')).includes('tilbudt dere') && (await text('.bb-guide-count')) === '7 av 7');
   await (await label('Rente, %')).sendKeys('4,9');

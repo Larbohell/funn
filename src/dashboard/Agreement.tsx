@@ -358,7 +358,7 @@ function People({ t, draft, set }: { t: Terms; draft: AgreementDraft; set: (p: P
       <fieldset class="bb-choice bb-guide-choice bb-deal-q2">
         <legend>
           {pick(['Har dere barn sammen?', 'Do you have children together?'])}
-          <small>{pick(['Det avgjør hva loven sier om arv hvis en av dere dør.', 'It decides what the law says about inheritance if one of you dies.'])}</small>
+          <small>{pick(['Det har betydning for hva loven sier om arv hvis en av dere dør.', 'It decides what the law says about inheritance if one of you dies.'])}</small>
         </legend>
         {(['none', 'yes', 'expecting'] as const).map((v) => (
           <label key={v}>
@@ -464,7 +464,7 @@ function WhyHelp() {
         link={link}
         label={link}
         text={pick([
-          'Når familien hjelper til, er pengene som regel ment for den ene av dere. Står det i avtalen, er det ingen tvil om at de regnes som den personens egenkapital, også om dere selger eller går fra hverandre. Et lån fra familien må betales tilbake, og avtalen sier hvem av dere som skylder det.',
+          'Når familien hjelper til, er pengene som regel ment for den ene av dere. Står det i avtalen, er det ingen tvil om at de regnes som den personens egenkapital, også hvis dere selger eller går fra hverandre. Et lån fra familien må betales tilbake, og avtalen sier hvem av dere som skylder det.',
           'When family helps, the money is usually meant for one of you. With it in the agreement, there is no doubt it counts as that person’s equity, also if you sell or separate. A loan from family has to be paid back, and the agreement says which of you owes it.',
         ])}
       />
@@ -656,7 +656,7 @@ function Deadline({ months, set }: { months: number; set: (m: number) => void })
       </p>
       {!open ? (
         <button type="button" class="bb-link bb-small" onClick={() => setOpen(true)}>
-          {pick(['Vil dere ha en annen frist?', 'Want a different deadline?'])}
+          {pick(['Ønsker dere en annen frist?', 'Want a different deadline?'])}
         </button>
       ) : (
         <fieldset class="bb-choice bb-choice--inline">

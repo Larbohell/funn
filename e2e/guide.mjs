@@ -81,7 +81,7 @@ check('amounts group while typing', (await dash.getByLabel('Kari, kr').inputValu
 await next();
 const s1 = await settings();
 check('both equities stored', s1.equity === 600000 && s1.partner?.equity === 200000, `${s1.equity} / ${s1.partner?.equity}`);
-check('split question names what is split', (await question()).includes('boligkostnadene') && (await dash.locator('.bb-guide-step .bb-explain').innerText()).includes('Strøm, internett og forsikring er ikke med'), await question());
+check('split question names what is split', (await question()).includes('boligkostnadene') && (await dash.locator('.bb-guide-step .bb-explain').innerText()).includes('Strøm og internett er ikke med'), await question());
 const slider = dash.locator('#bb-guide-own');
 check('ownership starts where the equity is (75 / 25)', (await slider.inputValue()) === '75' && (await dash.locator('.bb-guide-own .bb-num').innerText()).includes('Kari 75 % · Ola 25 %'));
 await dash.getByLabel('Etter hva hver får utbetalt').click();
@@ -100,7 +100,7 @@ await next();
 const s2 = await settings();
 check('split and rent split follow income', s2.payBy === 'income' && s2.rentPayBy === 'income', `${s2.payBy} / ${s2.rentPayBy}`);
 check('incomes stored', s2.incomeMonthly === 45000 && s2.partner?.incomeMonthly === 30000);
-check('then what you want left, naming what is taken first', (await question()).includes('ønsker dere å ha igjen') && (await dash.locator('.bb-guide-step .bb-explain').innerText()).includes('lånet (renter og avdrag), felleskostnadene og kommunale avgifter'), await question());
+check('then what you want left, naming what is taken first', (await question()).includes('ønsker dere å ha til overs') && (await dash.locator('.bb-guide-step .bb-explain').innerText()).includes('lånet (renter og avdrag), felleskostnadene og kommunale avgifter'), await question());
 await dash.getByLabel('kr', { exact: true }).pressSequentially('25000');
 await dash.waitForTimeout(150);
 check('live line: what the home can cost', (await dash.locator('.bb-guide-live').innerText().catch(() => '')).replace(/\s/g, ' ').includes('opptil 50 000 kr'), await dash.locator('.bb-guide-live').innerText().catch(() => ''));

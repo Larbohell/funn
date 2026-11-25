@@ -233,7 +233,7 @@ check('route details appear', await until(async () => (await ui.loc('.bb-panel .
 const routeText = await ui.loc('.bb-panel .bb-route').innerText().catch(() => '');
 check('route says when to leave', /^\d\d[:.]\d\d/.test(routeText.trim()), routeText.slice(0, 120));
 check('route ends at the place', routeText.includes('Fremme ved jobb'), routeText);
-check('route explains the morning it assumes', routeText.includes('før kl. 8 en vanlig hverdag'));
+check('route explains the morning it assumes', routeText.includes('fremme kl. 8 en vanlig hverdag'));
 check('toggle says it is open', (await toggle.getAttribute('aria-expanded')) === 'true');
 const routeReqs = entur.slice(sentForRoute).filter(isTrip);
 check('route asked Entur once', routeReqs.length === 1, `${routeReqs.length}`);

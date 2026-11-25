@@ -127,7 +127,7 @@ try {
   check('the first saved home, a rental, means renting', await until(async () => (await settings()).aim === 'rent'), (await settings()).aim);
   const ask = await until(async () => (await ours('.bb-watch-ask'))[0]);
   const askText = ask ? await ask.getText() : '';
-  check('the watch question speaks about rent', askText.includes('husleien') && !askText.includes('solgt'), askText);
+  check('the watch question speaks about rent', askText.includes('husleia') && !askText.includes('solgt'), askText);
 
   // A home for sale saved later doesn't change it.
   await search('https://www.finn.no/realestate/homes/search.html?location=0.20061');

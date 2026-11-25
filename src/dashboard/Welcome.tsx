@@ -80,11 +80,11 @@ function MoneyStage({ kind }: { kind: ListingKind }) {
       <p>
         {buy
           ? pick([
-              'Med egenkapitalen, lånetilbudet og lønna di viser vi hva hver bolig koster deg i måneden, og hva du har igjen, rett i søket på finn.no.',
+              'Med egenkapitalen, lånetilbudet og lønna di viser vi hva hver bolig koster deg i måneden, og hva du har til overs, rett i søket på finn.no.',
               'With your equity, loan offer and pay we show what each home costs you a month, and what you have left, right in the search on finn.no.',
             ])
           : pick([
-              'Legg inn hva du har utbetalt i måneden, så ser du med en gang hva du har igjen med hver bolig.',
+              'Legg inn lønna du får utbetalt, så ser du med en gang hva du har til overs med hver bolig.',
               'Add your monthly take-home pay, and you see at once what you have left with each home.',
             ])}
       </p>

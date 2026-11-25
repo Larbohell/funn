@@ -118,7 +118,7 @@ try {
   check('rental listing: saved', await until(async () => (await store())[`listing:${rentalId}`]?.kind === 'rent'));
   const band = await until(async () => (await ours('.bb-watch-ask p'))[0]);
   const bandText = band ? await band.getText() : '';
-  check('rental listing: the watch question asks about the rent', /husleien/.test(bandText), bandText);
+  check('rental listing: the watch question asks about the rent', /husleia/.test(bandText), bandText);
 
   // 1b + 7. Rental search toast and drop note.
   await reset(answered);
@@ -132,7 +132,7 @@ try {
   check('rental search: saved', await until(async () => !!(await store())[`listing:${id}`]));
   const toast = await until(async () => (await ours('.bb-watch-ask--toast p'))[0]);
   const toastText = toast ? await toast.getText() : '';
-  check('rental search: the toast asks about the rent', /husleien/.test(toastText), toastText);
+  check('rental search: the toast asks about the rent', /husleia/.test(toastText), toastText);
   await inBook(
     (id) => {
       const key = `listing:${id}`;
@@ -143,7 +143,7 @@ try {
   await sleep(900);
   const drop = await until(async () => (await (await hosts[1].getShadowRoot()).findElements(By.css('.bb-card-drop')))[0]);
   check('rental card: the drop says "lagret"', !!drop && (await drop.getText()).includes('lavere enn da du lagret den'), drop ? await drop.getText() : 'none');
-  check('rental card: its note says the rent dropped', !!drop && /^Husleien har gått ned/.test((await drop.getAttribute('data-bb-tip')) ?? ''));
+  check('rental card: its note says the rent dropped', !!drop && /^Husleia har gått ned/.test((await drop.getAttribute('data-bb-tip')) ?? ''));
 
   // 2. Card note sheet.
   await reset(answered);

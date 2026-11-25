@@ -124,7 +124,7 @@ export function Buyers({ settings }: { settings: Settings }) {
             )}
             {rent ? (
               <fieldset class="bb-choice">
-                <legend>{pick(['Husleien deles', 'The rent is split'])}</legend>
+                <legend>{pick(['Husleia deles', 'The rent is split'])}</legend>
                 {(['income', 'equal'] as const).map((v) => (
                   <label key={v}>
                     <input type="radio" name="rentPayBy" checked={settings.rentPayBy === v} onChange={() => set({ rentPayBy: v })} />
@@ -180,7 +180,7 @@ function splitSentence(s: Settings, me: string, other: string, share: number, re
           `${diff > 0 ? me : other} puts in ${kr(Math.abs(diff))} more equity. `,
         ])
       : '';
-  return equityLine + (rent ? pick([`Av husleien betaler ${pays}.`, `Of the rent: ${pays}.`]) : pick([`Hver måned betaler ${pays}.`, `Each month: ${pays}.`]));
+  return equityLine + (rent ? pick([`Av husleia betaler ${pays}.`, `Of the rent: ${pays}.`]) : pick([`Hver måned betaler ${pays}.`, `Each month: ${pays}.`]));
 }
 
 function NameInput(props: { value: string; placeholder: string; label: string; onSave: (v: string) => void }) {
