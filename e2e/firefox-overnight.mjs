@@ -179,14 +179,16 @@ try {
   await inBook(() => browser.storage.local.set({ offers: { amount: 3000000, offers: [{ id: 'a', bank: 'DNB', ratePct: 5, years: 30, feeMonthly: 50, setupFee: 0 }, { id: 'b', bank: 'Nordea', ratePct: 5.1, years: 25, feeMonthly: 60, setupFee: 0 }], selected: 'a' } }));
   await open('money');
   const money = await text('main');
-  check('Pengene dine: the hint is one sentence', money.includes('Det du selv legger i kjøpet, og hva du har å rutte med.') && !money.includes('Renten, nedbetalingstiden og termingebyret kommer fra'));
+  check('Pengene dine: the hint is one sentence', money.includes('Det du selv legger i kjøpet, og hvordan måneden din ser ut.') && !money.includes('Renten, nedbetalingstiden og termingebyret kommer fra'));
   check('Lånetilbud: no comparison-site claim, no footnote', !money.includes('sammenlign lån') && !money.includes('Kostnad over lånetiden er alle renter'));
   await open('viewings');
   check('Visninger: no hint under the download button', !(await text('main')).includes('Åpne filen, så legger kalenderen'));
   await patch({ aim: 'rent', together: true, rentPayBy: 'equal' });
   await open('money');
   const rent = await text('main');
-  check('renting together: "Ditt fornavn" and "Den andres"', rent.includes('Ditt fornavn') && rent.includes('Den andres'));
+  // With a pay row the names sit in the table header, named for screen readers.
+  const nameLabels = await driver.executeScript(() => [...document.querySelectorAll('.bb-buyers input')].map((e) => e.getAttribute('aria-label') ?? e.closest('label')?.innerText ?? ''));
+  check('renting together: "Ditt fornavn" and "Den andres fornavn"', nameLabels.some((l) => l.includes('Ditt fornavn')) && nameLabels.some((l) => l.includes('Den andres')), nameLabels.join(' | '));
   await open('settings');
   check('Settings: "Outlook-appen"', (await text('main')).includes('Apple Kalender, Outlook-appen og de fleste andre'));
   await patch({ locale: 'en', aim: 'buy', together: false });

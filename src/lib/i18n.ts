@@ -174,7 +174,7 @@ const STRINGS = {
   hideAllHits: ['Skjul disse {nw}', 'Hide these {nw}'],
   hideAllHitsTwo: ['Skjul begge', 'Hide both'],
   hideAllOthers: ['Skjul alle andre', 'Hide all others'],
-  allPhotosHidden: ['Du har skjult alle bildene. Hent fram dem du vil se igjen, nedenfor.', 'You hid every photo. Bring back the ones you want below.'],
+  allPhotosHidden: ['Du har skjult alle bildene. Nedenfor kan du hente fram dem du vil se igjen.', 'You hid every photo. Bring back the ones you want below.'],
   unhideAllPhotos: ['Vis alle igjen', 'Show all again'],
   photoViewerSetting: ['Åpne bildene i vår bildevisning, både i annonsen og i søket', 'Open photos in our photo viewer, on the listing and in search results'],
   photosGroup: ['Bilder', 'Photos'],

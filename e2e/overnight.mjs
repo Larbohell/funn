@@ -176,7 +176,7 @@ const CARD = '[data-boligbok="card"]';
   await open('money');
   const money = await main();
   const lede = await page.locator('#money-own, .bb-money-own, h2:has-text("Pengene dine") + p').first().innerText().catch(() => '');
-  check('Pengene dine: the hint is one sentence', lede.trim() === 'Det du selv legger i kjøpet, og hva du har å rutte med.', lede);
+  check('Pengene dine: the hint is one sentence', lede.trim() === 'Det du selv legger i kjøpet, og hvordan måneden din ser ut.', lede);
   check('Lånetilbud: no claim about other comparison sites', !money.includes('sammenlign lån'));
   check('Lånetilbud: no footnote under the table', !money.includes('Kostnad over lånetiden er alle renter'));
   check('Lånetilbud: Finansportalen is still explained', money.includes('Finansportalen drives av Forbrukerrådet'));
@@ -188,7 +188,9 @@ const CARD = '[data-boligbok="card"]';
   });
   await open('money');
   const rentMoney = await main();
-  check('renting together: "Ditt fornavn" and "Den andres"', rentMoney.includes('Ditt fornavn') && rentMoney.includes('Den andres') && !rentMoney.includes('Navnet til den andre'), rentMoney.slice(0, 300).replace(/\n/g, ' | '));
+  // With a pay row the names sit in the table header, named for screen readers.
+  const nameLabels = await page.locator('.bb-buyers input').evaluateAll((es) => es.map((e) => e.getAttribute('aria-label') ?? e.closest('label')?.innerText ?? ''));
+  check('renting together: "Ditt fornavn" and "Den andres fornavn"', nameLabels.some((l) => l.includes('Ditt fornavn')) && nameLabels.some((l) => l.includes('Den andres')) && !rentMoney.includes('Navnet til den andre'), nameLabels.join(' | '));
 
   // 8. Settings: "Outlook-appen".
   await open('settings');

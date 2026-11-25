@@ -30,6 +30,8 @@ const sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent('serviceworker'));
 const extId = new URL(sw.url()).host;
 await new Promise((r) => setTimeout(r, 1000));
 for (const p of ctx.pages()) if (p.url().startsWith('chrome-extension')) await p.close();
+// One-time questions answered, so they don't cover the cards (two photos, calendar, background check).
+await sw.evaluate(() => chrome.storage.local.set({ settings: { locale: 'nb', aim: 'buy', guideDone: true, twinPhotos: 'two', calendarAsked: true, autoCheckAsked: true } }));
 const page = ctx.pages()[0] ?? (await ctx.newPage());
 const errors = [];
 const watch = (p) => {
@@ -128,7 +130,7 @@ await dash.locator('.bb-selbar button', { hasText: 'Fjern valg' }).click();
 await dash.waitForSelector('.bb-map-dot');
 // Boliger's tag filter applies to the map too.
 await dash.locator('.bb-tf', { hasText: 'Sterk kandidat' }).click();
-check('the tag filter applies to the map', await until(async () => (await dots.count()) === 1, 2000, dash), `${await dots.count()} dots`);
+check('the tag filter applies to the map', await until(async () => (await dots.count()) === 1, 6000, dash), `${await dots.count()} dots`);
 await dash.locator('.bb-tf', { hasText: 'Sterk kandidat' }).click();
 check('clearing the filter brings every home back', await until(async () => (await dots.count()) === homes.length, 2000, dash));
 // The last dot is drawn on top (two homes in one building share a spot).

@@ -139,7 +139,7 @@ await shot('rent-cards');
 const rid = await page.evaluate(() => document.querySelector('article a[href*="finnkode="]')?.getAttribute('href').match(/finnkode=(\d+)/)?.[1]);
 await go(`https://www.finn.no/realestate/lettings/ad.html?finnkode=${rid}`, 4000);
 const rblock = norm(await until(async () => ui.loc('.bb-panel .bb-month').innerText(), 6000));
-check('rent panel: unfolded as left last time', /til overs av lønna/.test(rblock));
+check('rent panel: unfolded as left last time', /til overs av lønna|mer enn lønna/.test(rblock) && /Husleie/.test(rblock), rblock.slice(0, 160));
 check('rent panel: Husleie and Til overs', /Husleie.*Til overs/.test(rblock), rblock.slice(0, 200));
 await shot('rent-panel');
 

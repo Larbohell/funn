@@ -156,7 +156,7 @@ try {
   const money = await text('main');
   check('renting: no equity, no loan offers', !money.includes('Egenkapital') && (await $('#offers')).length === 0);
   check('renting: no ownership slider, no samboeravtale link', (await $('#bb-own')).length === 0 && (await $('a[href="#agreement"]')).length === 0);
-  check('renting: who pays the rent, and a rent budget', (await $('input[name="rentPayBy"]')).length === 2 && /husleie/i.test(money), money.slice(0, 200).replace(/\n/g, ' | '));
+  check('renting: who pays the rent, and a rent budget', (await $('input[name="rentPayBy"]')).length === 2 && /husleia/i.test(money), money.slice(0, 200).replace(/\n/g, ' | '));
   check('renting: no hedging', !hedge.test(money));
 
   // 5. Settings: switch to buying, the homes stay.
