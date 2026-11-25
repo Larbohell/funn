@@ -7,6 +7,7 @@
  */
 import { amount, kr } from '../lib/format';
 import { pick } from '../lib/explain';
+import type { MonthlyCost } from '../lib/cost';
 import type { MonthSplit } from '../lib/month';
 import { TIP, TIP_ROWS, tipRows } from './tips';
 
@@ -84,21 +85,37 @@ export function verdictShort(m: MonthSplit): string | undefined {
   return undefined;
 }
 
-/** The hover note on a card's bar: the month in four rows. */
-export function monthTip(m: MonthSplit, rent: boolean): Record<string, string> {
+/**
+ * The hover note on a card's bar: pay, what the home takes (the loan after
+ * the deduction, felleskostnader, kommunale avgifter when there are any),
+ * and what is left over. The bokostnad/nedbetaling split is a detail for
+ * the panel.
+ */
+export function monthTip(m: MonthSplit, cost: MonthlyCost): Record<string, string> {
   const v = shown(m);
-  const rows = rent
-    ? [
-        { label: pick(['Utbetalt lønn', 'Take-home pay']), amount: amount(v.pay) },
-        { label: pick(['Husleie', 'Rent']), amount: `−${amount(v.bo)}` },
-        { label: pick(['Igjen til deg', 'Left for you', 'Igjen til dere']), amount: amount(v.left), total: true, warn: m.verdict === 'tight' },
-      ]
-    : [
-        { label: pick(['Utbetalt lønn', 'Take-home pay']), amount: amount(v.pay) },
-        { label: pick(['Bokostnad', 'Living cost']), amount: `−${amount(v.bo)}` },
-        { label: pick(['Nedbetaling', 'Paying down']), amount: `−${amount(v.ned)}` },
-        { label: pick(['Igjen til deg', 'Left for you', 'Igjen til dere']), amount: amount(v.left), total: true, warn: m.verdict === 'tight' },
-      ];
+  const left = { label: pick(['Til overs', 'Left over']), amount: amount(v.left), total: true, warn: m.verdict === 'tight' };
+  const pay = { label: pick(['Utbetalt lønn', 'Take-home pay']), amount: amount(v.pay) };
+  let rows;
+  if (cost.kind === 'rent') {
+    rows = [pay, { label: pick(['Husleie', 'Rent']), amount: `−${amount(v.bo)}` }, left];
+  } else {
+    let shared = r10(cost.shared.amount);
+    const municipal = r10(cost.municipal.amount);
+    // The loan takes the rest, so the rows add up to the pay exactly. With no
+    // loan, a deduction on the shared debt's interest lowers felleskostnader.
+    let loan = v.bo + v.ned - shared - municipal;
+    if (loan < 0) {
+      shared += loan;
+      loan = 0;
+    }
+    rows = [
+      pay,
+      ...(loan > 0 ? [{ label: pick(['Lånet, etter rentefradrag', 'The loan, after the tax deduction']), amount: `−${amount(loan)}` }] : []),
+      ...(shared > 0 ? [{ label: pick(['Felleskostnader', 'Shared costs']), amount: `−${amount(shared)}` }] : []),
+      ...(municipal > 0 ? [{ label: pick(['Kommunale avgifter', 'Municipal fees']), amount: `−${amount(municipal)}` }] : []),
+      left,
+    ];
+  }
   let text = '';
   if (m.verdict === 'tight') text = verdictWords(m) ?? '';
   return { [TIP]: text || pick(['Måneden din med denne boligen', 'Your month with this home', 'Måneden deres med denne boligen']), [TIP_ROWS]: tipRows(rows) };

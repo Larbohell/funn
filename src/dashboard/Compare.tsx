@@ -87,7 +87,7 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
         ...(paid
           ? ([
               {
-                label: pick(['Igjen til deg', 'Left for you', 'Igjen til dere']),
+                label: pick(['Til overs', 'Left over']),
                 value: (c) => (mo(c) ? shownMonth(mo(c)!).left : undefined),
                 show: (c) => (mo(c) ? <span class={mo(c)!.verdict === 'tight' ? 'bb-warn-text' : undefined}>{amount(shownMonth(mo(c)!).left)}</span> : ''),
                 better: 'high',
@@ -112,14 +112,14 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
         ...(paid
           ? ([
               {
-                label: pick(['Igjen til deg', 'Left for you', 'Igjen til dere']),
+                label: pick(['Til overs', 'Left over']),
                 value: (c) => (mo(c) ? shownMonth(mo(c)!).left : undefined),
                 show: (c) => (mo(c) ? <span class={mo(c)!.verdict === 'tight' ? 'bb-warn-text' : undefined}>{amount(shownMonth(mo(c)!).left)}</span> : ''),
                 better: 'high',
                 group: 'cost',
               },
               {
-                label: pick(['Igjen om renta stiger 3 poeng', 'Left if the rate rises 3 points', 'Igjen om renta stiger 3 poeng']),
+                label: pick(['Til overs om renta stiger 3 poeng', 'Left over if the rate rises 3 points']),
                 value: (c) => (mo(c) && mo(c)!.extra > 0 ? shownMonth(mo(c)!).leftStress : undefined),
                 show: (c) => {
                   const m = mo(c);

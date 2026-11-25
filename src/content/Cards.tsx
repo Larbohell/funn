@@ -682,7 +682,7 @@ const CardBar = memo(function CardBar(props: {
           </span>
         )}
         {month && (
-          <span class="bb-card-month" tabIndex={0} {...monthTip(month, cost?.kind === 'rent')}>
+          <span class="bb-card-month" tabIndex={0} {...monthTip(month, cost!)}>
             <MonthBar m={month} muted={limited} />
             <span class={`bb-card-left bb-num${limited ? ' bb-muted' : month.verdict === 'tight' ? ' bb-card-left--tight' : ''}`}>
               {shown(month).left < 0

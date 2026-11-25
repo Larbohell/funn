@@ -228,7 +228,7 @@ const rateVars = (r: number) => {
   return { rate: `${String(p).replace('.', ',')} %`, rateEn: `${p} %` };
 };
 
-/** "Igjen til deg": pay, minus what the home takes, and what's left. */
+/** "Lønna di": pay, minus what the home takes, and what's left. */
 function LeftLines({ settings: s, home, label, onSettings }: { settings: Settings; home?: number; label: string; onSettings: (p: Partial<Settings>) => void }) {
   const pay = payOf(s);
   // A pair's pay is typed in Finances; until then the panel links there.

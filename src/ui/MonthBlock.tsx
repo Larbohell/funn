@@ -68,7 +68,7 @@ export function MonthBlock({ m, cost, mark, settings }: { m: MonthSplit; cost: M
           swatch="left"
           strong
           tight={m.verdict === 'tight' && !limit}
-          label={pick(['Igjen til deg', 'Left for you', 'Igjen til dere'])}
+          label={pick(['Til overs', 'Left over'])}
           hint={
             m.want > 0
               ? pick([`av ${amount(m.pay)} kr utbetalt · du ønsket deg ${amount(m.want)}`, `of NOK ${amount(m.pay)} take-home pay · you wanted ${amount(m.want)}`, `av ${amount(m.pay)} kr utbetalt · dere ønsket dere ${amount(m.want)}`])

@@ -60,7 +60,7 @@ await shot('cards');
 await ui.loc('.bb-card-month', { host: CARD }).hover().catch(() => {});
 await page.waitForTimeout(600);
 const tip = norm(await until(async () => ui.loc('.bb-tip.is-on', { host: '[data-boligbok="tips"]' }).innerText(), 3000));
-check('card month tip lists Utbetalt/Bokostnad/Nedbetaling/Igjen, no rate-rise line', /Utbetalt lønn.*Bokostnad.*Nedbetaling.*Igjen/.test(tip) && !/Stiger renta/.test(tip), tip.slice(0, 200));
+check('card month tip: Utbetalt lønn, Lånet, Felleskostnader, Til overs; no split, no rate-rise line', /Utbetalt lønn.*Lånet, etter rentefradrag.*Felleskostnader.*Til overs/.test(tip) && !/Bokostnad|Nedbetaling|Stiger renta/.test(tip), tip.slice(0, 200));
 await shot('card-tip');
 const id = await page.evaluate(() => document.querySelector('article a[href*="finnkode="]')?.getAttribute('href').match(/finnkode=(\d+)/)?.[1]);
 const ids = await page.evaluate(() => [...new Set([...document.querySelectorAll('article a[href*="/realestate/homes/ad.html?finnkode="]')].map((a) => a.getAttribute('href').match(/finnkode=(\d+)/)?.[1]).filter(Boolean))]);
@@ -81,7 +81,7 @@ for (const fid of ids) {
   }
   const block = norm(await until(async () => ui.loc('.bb-panel .bb-month-more').innerText(), 3000));
   check('panel: unfolded, and stays so on the next home', !!block && (await store()).settings.monthOpen === true);
-  check('panel month block: Bokostnad, Nedbetaling, Igjen til deg', /Bokostnad.*Nedbetaling.*Igjen til deg/.test(block), block.slice(0, 220));
+  check('panel month block: Bokostnad, Nedbetaling, Til overs', /Bokostnad.*Nedbetaling.*Til overs/.test(block), block.slice(0, 220));
   check('no insurance or "får igjen" or "vil ha"', !/forsikring|får igjen|vil ha /i.test(block), '');
   await shot(`panel-${fid}`, { fullPage: false });
   const ledger = norm(await ui.loc('.bb-panel .bb-ledger').innerText().catch(() => ''));
@@ -120,12 +120,12 @@ check('typing 35 000 in "Til boligen" leaves 20 000 to keep', s2.leftMonthly ===
 await page.goto(`chrome-extension://${extId}/dashboard.html#compare=${saved.join(',')}`);
 await page.waitForTimeout(1200);
 const cmp = norm(await page.locator('.bb-cmp').innerText().catch(() => ''));
-check('Compare: Igjen til deg and the rate row, no breakdown', /Igjen til deg.*Igjen om renta stiger 3 poeng/.test(cmp) && !/Bokostnad|Nedbetaling|Måneden din/.test(cmp), cmp.slice(0, 300));
+check('Compare: Til overs and the rate row, no breakdown', /Til overs.*Til overs om renta stiger 3 poeng/.test(cmp) && !/Bokostnad|Nedbetaling|Måneden din/.test(cmp), cmp.slice(0, 300));
 await shot('compare', { fullPage: true });
 await page.goto(`chrome-extension://${extId}/dashboard.html#homes`);
 await page.waitForTimeout(1200);
 const head = norm(await page.locator('thead').first().innerText().catch(() => ''));
-check('Boliger: Igjen column', /Igjen/.test(head), head);
+check('Boliger: Til overs column', /Til overs/.test(head), head);
 await shot('homes');
 
 // Renting.
@@ -140,7 +140,7 @@ const rid = await page.evaluate(() => document.querySelector('article a[href*="f
 await go(`https://www.finn.no/realestate/lettings/ad.html?finnkode=${rid}`, 4000);
 const rblock = norm(await until(async () => ui.loc('.bb-panel .bb-month').innerText(), 6000));
 check('rent panel: unfolded as left last time', /igjen av lønna/.test(rblock));
-check('rent panel: Husleie and Igjen til deg', /Husleie.*Igjen til deg/.test(rblock), rblock.slice(0, 200));
+check('rent panel: Husleie and Til overs', /Husleie.*Til overs/.test(rblock), rblock.slice(0, 200));
 await shot('rent-panel');
 
 check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));

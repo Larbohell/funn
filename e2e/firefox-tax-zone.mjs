@@ -93,12 +93,12 @@ try {
   };
   const am = await month(altaId, true);
   check('panel: folded line "kr igjen av lønna"', /kr igjen av lønna/.test(am.line) && am.before === 0, am.line);
-  check('panel: a click unfolds Bokostnad, Nedbetaling, Igjen til deg', /Bokostnad.*Nedbetaling.*Igjen til deg/.test(am.rows), am.rows);
+  check('panel: a click unfolds Bokostnad, Nedbetaling, Til overs', /Bokostnad.*Nedbetaling.*Til overs/.test(am.rows), am.rows);
   const om = await month(osloId, false);
   check('panel: still unfolded on the next home', om.before === 1, String(om.before));
   await driver.get(`${D}#compare=${altaId},${osloId}`); await sleep(1500);
   const cmp = norm(await (await driver.findElements(By.css('.bb-cmp')))[0]?.getText() ?? '');
-  check('Compare: Igjen til deg and the rate row, no breakdown or bar', /Igjen til deg.*Igjen om renta stiger 3 poeng/.test(cmp) && !/Bokostnad|Nedbetaling|Måneden din/.test(cmp) && (await driver.findElements(By.css('.bb-cmp .bb-mb'))).length === 0, cmp.slice(0, 300));
+  check('Compare: Til overs and the rate row, no breakdown or bar', /Til overs.*Til overs om renta stiger 3 poeng/.test(cmp) && !/Bokostnad|Nedbetaling|Måneden din/.test(cmp) && (await driver.findElements(By.css('.bb-cmp .bb-mb'))).length === 0, cmp.slice(0, 300));
 } catch (e) {
   check('run', false, String(e).slice(0, 300));
 } finally {
