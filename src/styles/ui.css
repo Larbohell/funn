@@ -1213,6 +1213,8 @@ html.bb-theme-dark .bb-funn-brand {
 }
 .bb-mb-ned {
   background: var(--accent);
+  /* A hairline of paper where it meets bokostnad, so the two never run together. */
+  box-shadow: inset 1.5px 0 0 var(--paper);
 }
 .bb-mb-hot {
   background: var(--warn);
@@ -1232,11 +1234,14 @@ html.bb-theme-dark .bb-funn-brand {
   margin-left: -0.75px;
   background: var(--ink);
 }
+/* Muted (over what you can buy for): the same shapes in grey, still at
+   least 3:1 against the track. Nedbetaling is hatched so it stays apart
+   from bokostnad without a second colour. */
 .bb-mb--muted .bb-mb-bo {
-  background: var(--rule-strong);
+  background: color-mix(in srgb, var(--ink-3) 85%, var(--paper));
 }
 .bb-mb--muted .bb-mb-ned {
-  background: color-mix(in srgb, var(--rule-strong) 60%, var(--rule));
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink-3) 85%, var(--paper)) 0 2px, transparent 2px 4px);
 }
 .bb-mb--muted .bb-mb-tick {
   background: var(--ink-3);
@@ -1263,6 +1268,14 @@ html.bb-theme-dark .bb-funn-brand {
 .bb-swatch--left {
   background: var(--rule);
   box-shadow: inset 0 0 0 1px var(--rule-strong);
+}
+/* With a muted bar the legend follows it: grey, nedbetaling hatched. */
+.bb-month-more--muted .bb-swatch--bo {
+  background: color-mix(in srgb, var(--ink-3) 85%, var(--paper));
+}
+.bb-month-more--muted .bb-swatch--ned {
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink-3) 85%, var(--paper)) 0 2px, transparent 2px 4px);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink-3) 85%, var(--paper));
 }
 
 /* ---------- The month under a listing's monthly cost ---------- */

@@ -31,6 +31,7 @@ import { useListingsFor, useOpened } from '../ui/state';
 import { CompareTray, MAX_PICKS, type Pick } from './CompareTray';
 import { release, setKeyHandler } from './keys';
 import { Peek } from './Peek';
+import { usePage } from './pages';
 import { WatchAsk } from '../ui/WatchAsk';
 import { SkimKeys } from './SkimKeys';
 import { BookRibbon } from './BookRibbon';
@@ -628,6 +629,7 @@ const CardBar = memo(function CardBar(props: {
 }) {
   const { slot, listing, settings, on } = props;
   const stop = (e: Event) => e.stopPropagation();
+  const page = usePage(slot.id);
 
   if (listing?.rejected) {
     return (
@@ -666,7 +668,8 @@ const CardBar = memo(function CardBar(props: {
     );
   }
 
-  const facts = listing ? { ...listing.facts, ...slot.ctx.facts } : slot.ctx.facts;
+  // The same layering as the panel: what's saved, then the card, then the listing page once read.
+  const facts = { ...(listing?.facts ?? {}), ...slot.ctx.facts, ...(page?.facts ?? {}) };
   const cost = monthlyCost(slot.ctx.kind, facts, listing?.overrides ?? {}, settings);
   // A relisting already has its own line about the earlier price, so no drop or seen mark.
   // The first line keeps the one money mark; the second line says how the home fits.

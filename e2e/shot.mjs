@@ -120,7 +120,7 @@ await page.goto(`chrome-extension://${extId}/dashboard.html#money`);
 await page.waitForTimeout(600);
 for (const [bank, rate, fee, setup] of [['DNB', '5,24', '50', '0'], ['Sbanken', '4,99', '0', '0'], ['Nordea', '5,09', '65', '2500']]) {
   const f = page.locator('.bb-offer-form input');
-  await f.nth(0).fill(bank); await f.nth(1).fill(rate); await f.nth(2).fill(fee); await f.nth(3).fill(setup);
+  await f.nth(0).fill(bank); await f.nth(2).fill(rate); await f.nth(3).fill(fee); await f.nth(4).fill(setup);
   await page.locator('.bb-offer-form button[type=submit]').click();
 }
 await page.waitForTimeout(400);

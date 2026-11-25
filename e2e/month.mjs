@@ -63,6 +63,25 @@ const tip = norm(await until(async () => ui.loc('.bb-tip.is-on', { host: '[data-
 check('card month tip: Utbetalt lønn, Lånet, (Felleskostnader when any), Til overs; no split, no rate-rise line', /Utbetalt lønn.*Lånet, etter rentefradrag.*Til overs/.test(tip) && !/Bokostnad|Nedbetaling|Stiger renta/.test(tip), tip.slice(0, 200));
 await shot('card-tip');
 const id = await page.evaluate(() => document.querySelector('article a[href*="finnkode="]')?.getAttribute('href').match(/finnkode=(\d+)/)?.[1]);
+// Card and quick look side by side must show the same numbers once the page is read.
+const OVER = '[data-boligbok="overlay"]';
+let agree = 0, tried = 0, mismatch = '';
+for (const i of [1, 2, 3, 4]) {
+  await ui.loc('[data-bb-peek-btn]', { host: CARD, hostIndex: i }).click().catch(() => {});
+  // Wait for the page read to land (the panel first counts with the card's facts too).
+  if (!(await until(async () => ui.loc('.bb-panel--peek .bb-month-toggle', { host: OVER }).innerText(), 8000))) { await page.keyboard.press('Escape'); continue; }
+  await page.waitForTimeout(3000);
+  const line = norm(await ui.loc('.bb-panel--peek .bb-month-toggle', { host: OVER }).innerText().catch(() => ''));
+  const cardLeft = norm(await ui.loc('.bb-card-left', { host: CARD, hostIndex: i }).innerText().catch(() => ''));
+  const num = (t) => Number((t.match(/\d[\d ]*/)?.[0] ?? '').replace(/\s/g, ''));
+  tried++;
+  // The card rounds to 100 kr, the panel to 10 kr.
+  if (Math.abs(num(cardLeft) - num(line)) < 100) agree++; else mismatch += ` [${cardLeft} vs ${line}]`;
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(400);
+}
+check('card and open quick look agree on what is left over', tried > 0 && agree === tried, `${agree}/${tried}${mismatch}`);
+
 const ids = await page.evaluate(() => [...new Set([...document.querySelectorAll('article a[href*="/realestate/homes/ad.html?finnkode="]')].map((a) => a.getAttribute('href').match(/finnkode=(\d+)/)?.[1]).filter(Boolean))]);
 const saved = [];
 
@@ -76,7 +95,7 @@ for (const fid of ids) {
   saved.push(fid);
   if (saved.length === 1) {
     await shot('panel-folded');
-    check('panel: one small line, "kr til overs av lønna", folded at first', /kr til overs av lønna/.test(line) && (await ui.loc('.bb-panel .bb-month-rows').count()) === 0, line);
+    check('panel: one small line, "kr til overs av lønna", folded at first', /kr til overs av lønna|kr mer enn lønna/.test(line) && (await ui.loc('.bb-panel .bb-month-rows').count()) === 0, line);
     await ui.loc('.bb-panel .bb-month-toggle').click();
   }
   const block = norm(await until(async () => ui.loc('.bb-panel .bb-month-more').innerText(), 3000));
