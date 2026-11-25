@@ -194,7 +194,11 @@ try {
   check('then alone or together, about renting', (await text('#bb-guide-q')).includes('Leier du alene'));
   await (await $('.bb-guide-tile'))[0].click();
   await sleep(300);
-  check('renting asks a rent budget, not equity', (await text('#bb-guide-q')).includes('husleie'), await text('#bb-guide-q'));
+  check('renting asks take-home pay, not equity', (await text('#bb-guide-q')).includes('utbetalt'), await text('#bb-guide-q'));
+  check('renting alone is four questions', (await text('.bb-guide-count')) === '3 av 4', await text('.bb-guide-count'));
+  await (await $('.bb-guide-nav button[type=submit]'))[0].click();
+  await sleep(350);
+  check('then what you want left once the rent is paid', (await text('#bb-guide-q')).includes('når husleia er betalt'), await text('#bb-guide-q'));
   await inBook(() => browser.storage.local.clear().then(() => browser.storage.local.set({ settings: { aim: 'buy', twinPhotos: 'two', calendarAsked: true } })));
   await open('money');
   check('known already: starts with alone or together', (await text('#bb-guide-q')).includes('Kjøper du alene'));

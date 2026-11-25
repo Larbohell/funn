@@ -123,7 +123,7 @@ export function Money({ book, settings, start }: { book: Map<string, TrackedList
           {askGross && (
             <dl class="bb-set-list bb-money-gross">
               <Row
-                label={settings.together ? pick(['Inntekt i året, sammen', 'Yearly income, together']) : pick(['Inntekt i året, før skatt', 'Yearly income, before tax'])}
+                label={settings.together ? pick(['Inntekt i året før skatt, sammen', 'Yearly income before tax, together']) : pick(['Inntekt i året, før skatt', 'Yearly income, before tax'])}
                 hint={pick([
                   'står på skattemeldingen. Uten beløpet fra banken bruker vi den til å anslå hva banken kan låne deg.',
                   'it’s on your tax return. Without the bank’s amount, we use it to estimate what the bank lends you.',

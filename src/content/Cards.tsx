@@ -8,7 +8,7 @@ import { pick } from '../lib/explain';
 import { fitNotes, limitMark, type FitNote } from '../lib/fit';
 import { financesUnknown } from '../lib/finance';
 import { monthSplit } from '../lib/month';
-import { MonthBar, monthTip, verdictShort } from '../ui/MonthBar';
+import { MonthBar, monthTip, shown, verdictShort } from '../ui/MonthBar';
 import { isInCalendar, PLANNED_KEY, upcoming, viewingClash } from '../lib/viewings';
 import { browser } from 'wxt/browser';
 import { addedMessage, CalendarAction } from '../ui/CalendarAction';
@@ -685,9 +685,9 @@ const CardBar = memo(function CardBar(props: {
           <span class="bb-card-month" tabIndex={0} {...monthTip(month, cost?.kind === 'rent')}>
             <MonthBar m={month} muted={limited} />
             <span class={`bb-card-left bb-num${limited ? ' bb-muted' : month.verdict === 'tight' ? ' bb-card-left--tight' : ''}`}>
-              {month.left < 0
-                ? pick([`${amount(roundUp(-month.left))} for lite`, `${amount(roundUp(-month.left))} short`])
-                : pick([`${kr(Math.floor(month.left / 100) * 100)} igjen`, `${kr(Math.floor(month.left / 100) * 100)} left`])}
+              {shown(month).left < 0
+                ? pick([`${amount(-shown(month).left)} for lite`, `${amount(-shown(month).left)} short`])
+                : pick([`${kr(shown(month).left)} igjen`, `${kr(shown(month).left)} left`])}
             </span>
           </span>
         )}
