@@ -109,3 +109,15 @@ describe('buying together', () => {
     expect(splitMonthly(s, 10_000, names, 'buy')?.map((p) => p.amount)).toEqual([8_000, 2_000]);
   });
 });
+
+describe('offer amounts in backups', () => {
+  it('keeps a positive amount per offer and drops junk', () => {
+    const s = sanitizeOffers({ amount: 0, offers: [
+      { id: 'a', bank: 'A', ratePct: 5, feeMonthly: 0, setupFee: 0, years: 30, amount: 3_100_000 },
+      { id: 'b', bank: 'B', ratePct: 5, feeMonthly: 0, setupFee: 0, years: 30, amount: 'lots' },
+      { id: 'c', bank: 'C', ratePct: 5, feeMonthly: 0, setupFee: 0, years: 30, amount: -4 },
+    ] });
+    expect(s.offers.map((o) => o.amount)).toEqual([3_100_000, undefined, undefined]);
+    expect('amount' in s.offers[1]).toBe(false);
+  });
+});

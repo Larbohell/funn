@@ -278,8 +278,8 @@ check('book: no standalone rate field', (await dash.locator('.bb-set-list', { ha
 const addOffer = async (bank, rate, years = '') => {
   const f = dash.locator('.bb-offer-form input');
   await f.nth(0).fill(bank);
-  await f.nth(1).fill(rate);
-  await f.nth(4).fill(years);
+  await f.nth(2).fill(rate);
+  await f.nth(5).fill(years);
   await dash.locator('.bb-offer-form button[type=submit]').click();
   await dash.waitForTimeout(300);
 };
@@ -304,6 +304,22 @@ await dash.locator('.bb-offer-table tr', { hasText: 'Sbanken' }).locator('input[
 await dash.waitForTimeout(300);
 const second = (await offers()).offers.find((o) => o.bank === 'Sbanken');
 check('book: Bruk switches the offer in use', (await offers()).selected === second?.id);
+// Each offer can lend its own amount; the chosen one sets the limit and the headline.
+const sbRow = dash.locator('.bb-offer-table tr', { hasText: 'Sbanken' });
+check('book: an offer without its own amount shows the general one', ((await sbRow.locator('button.bb-editable[data-bb-label="Lånebeløp"]').innerText()).replace(/\s/g, '')).includes('4200000'));
+await sbRow.locator('button.bb-editable[data-bb-label="Lånebeløp"]').click();
+await dash.waitForTimeout(200);
+await dash.keyboard.press('Control+A');
+await dash.keyboard.type('3900000');
+await dash.keyboard.press('Enter');
+await dash.waitForTimeout(300);
+check('book: per-offer amount saved on that offer', (await offers()).offers.find((o) => o.bank === 'Sbanken')?.amount === 3900000 && (await offers()).amount === 4200000, JSON.stringify(await offers()));
+check('book: headline follows the chosen offer', /3\s900\s000/.test(await borrow.innerText()) && (await borrow.innerText()).includes('fra Sbanken'), await borrow.innerText());
+await dash.locator('.bb-offer-table tr', { hasText: 'Anslag' }).locator('input[name=bb-offer]').check();
+await dash.waitForTimeout(300);
+check('book: choosing an offer without an amount falls back to the general one', /4\s200\s000/.test(await borrow.innerText()) && (await borrow.innerText()).includes('ditt tall'), await borrow.innerText());
+await sbRow.locator('input[name=bb-offer]').check();
+await dash.waitForTimeout(300);
 await page.bringToFront();
 check('panel: follows the offer in use', await until(async () => (await P('.bb-ledger').innerText()).replace(/\u00a0/g, ' ').includes('Sbanken · 4,50 % · 25'), 3000), await P('.bb-ledger').innerText().catch(() => ''));
 await dash.bringToFront();

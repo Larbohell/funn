@@ -138,19 +138,22 @@ check('book: loan amount stored plain', await until(async () => (await store()).
 const form = dash.locator('.bb-offer-form');
 await form.locator('input').nth(0).fill('Testbank');
 await form.locator('input').nth(1).click();
+await dash.keyboard.type('3200000');
+check('book: offer amount groups', (await field(dash)) === '3 200 000|', await field(dash));
+await form.locator('input').nth(2).click();
 check('book: rate field has a decimal keypad', (await dash.evaluate(() => document.activeElement.inputMode)) === 'decimal');
 await dash.keyboard.type('4.895');
 check('book: rate turns "." into a comma and keeps two decimals', (await field(dash)) === '4,89|', await field(dash));
-await form.locator('input').nth(2).click();
+await form.locator('input').nth(3).click();
 await dash.keyboard.type('1250');
 check('book: monthly fee groups', (await field(dash)) === '1 250|', await field(dash));
 await copy(dash, '2 500,- kr');
-await form.locator('input').nth(3).click();
+await form.locator('input').nth(4).click();
 await dash.keyboard.press('Control+V');
 check('book: pasted setup fee "2 500,- kr" becomes 2 500', (await field(dash)) === '2 500|', await field(dash));
 await form.locator('button[type=submit]').click();
 const offer = async () => (await store()).offers?.offers?.find((o) => o.bank === 'Testbank');
-check('book: offer stored with plain numbers', await until(async () => { const o = await offer(); return o?.ratePct === 4.89 && o.feeMonthly === 1250 && o.setupFee === 2500; }), JSON.stringify(await offer()));
+check('book: offer stored with plain numbers', await until(async () => { const o = await offer(); return o?.ratePct === 4.89 && o.feeMonthly === 1250 && o.setupFee === 2500 && o.amount === 3200000; }), JSON.stringify(await offer()));
 
 // ---- Rate in the offers table ----
 await dash.locator('button.bb-editable[data-bb-label="Nominell rente"]').first().click();

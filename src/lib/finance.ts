@@ -29,10 +29,18 @@ export function household(s: Settings): Household {
   };
 }
 
-/** What the bank lends you: the amount typed in Lånetilbud, else the example. */
-export function canBorrow(offers: OffersState | undefined): number {
-  return offers?.amount || DEFAULT_BORROW;
+/** What one bank lends you: the amount on its offer, else the general amount, else the example. */
+export function offerAmount(state: OffersState | undefined, o: LoanOffer | undefined): number {
+  return o?.amount || state?.amount || DEFAULT_BORROW;
 }
+
+/** What the bank lends you: the chosen offer's amount, else the amount typed in Lånetilbud, else the example. */
+export function canBorrow(offers: OffersState | undefined): number {
+  return offerAmount(offers, activeOffer(offers));
+}
+
+/** The user typed what the bank lends (on the chosen offer or in general). */
+export const canBorrowGiven = (offers: OffersState | undefined) => !!(activeOffer(offers)?.amount || offers?.amount);
 
 /**
  * Has the user told us their equity? Buying together, an equity other than
@@ -54,7 +62,7 @@ export function withLoan<S extends Settings>(settings: S, offers: OffersState | 
     loan: loanTerms(offers),
     household: household(settings),
     canBorrow: canBorrow(offers),
-    canBorrowSet: !!offers?.amount,
+    canBorrowSet: canBorrowGiven(offers),
     equitySet: equitySet(settings, offers),
   };
 }
@@ -102,6 +110,8 @@ export function splitMonthly(
 
 export interface OfferRow {
   o: LoanOffer;
+  /** What this offer lends, the amount it is worked out on. */
+  amount: number;
   /** Interest, repayment and termingebyr each month. */
   monthly: number;
   eff: number;
@@ -120,10 +130,17 @@ export interface OfferRow {
  * less interest in kroner, not a cheaper loan). Kroner are compared only
  * between offers over the same number of years.
  */
-export function compareOffers(amount: number, offers: LoanOffer[]): OfferRow[] {
+/**
+ * Each offer on its own amount (a number = the same for all). Sorted by
+ * effective rate; "more" only next to offers with the same term and amount,
+ * since a bigger loan always costs more in total.
+ */
+export function compareOffers(amountOf: number | ((o: LoanOffer) => number), offers: LoanOffer[]): OfferRow[] {
   const rows = offers
-    .map((o) => ({
+    .map((o) => ({ o, amount: typeof amountOf === 'number' ? amountOf : amountOf(o) }))
+    .map(({ o, amount }) => ({
       o,
+      amount,
       monthly: annuityPayment(amount, o.ratePct, o.years) + o.feeMonthly,
       eff: effectiveRate(amount, o.ratePct, o.years, o.feeMonthly, o.setupFee),
       total: totalCostOfCredit(amount, o.ratePct, o.years, o.feeMonthly, o.setupFee),
@@ -134,7 +151,7 @@ export function compareOffers(amount: number, offers: LoanOffer[]): OfferRow[] {
   const best = rows.length > 1 ? rows[0] : undefined;
   if (!best) return rows;
   best.best = true;
-  for (const r of rows) if (r !== best && r.o.years === best.o.years) r.more = Math.max(0, Math.round(r.total - best.total));
+  for (const r of rows) if (r !== best && r.o.years === best.o.years && r.amount === best.amount) r.more = Math.max(0, Math.round(r.total - best.total));
   return rows;
 }
 

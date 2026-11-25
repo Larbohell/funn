@@ -4,7 +4,7 @@ import { amount, kr, parseInput, pct } from '../lib/format';
 import { NumberInput } from '../ui/NumberInput';
 import { t } from '../lib/i18n';
 import { DEFAULT_YEARS } from '../lib/defaults';
-import { activeOffer, canBorrow, compareOffers, newOfferId } from '../lib/finance';
+import { activeOffer, canBorrow, compareOffers, newOfferId, offerAmount } from '../lib/finance';
 import { saveOffers } from '../lib/store';
 import type { LoanOffer, Settings } from '../lib/types';
 import { Editable } from '../ui/components';
@@ -15,16 +15,19 @@ import { useOffers } from '../ui/state';
 
 export function Offers(props: { settings: Settings }) {
   const state = useOffers();
-  const [draft, setDraft] = useState({ bank: '', rate: '', fee: '', setup: '', years: '' });
+  const [draft, setDraft] = useState({ bank: '', amount: '', rate: '', fee: '', setup: '', years: '' });
   if (!state) return null;
 
-  // What the bank lends you; the offers are compared on this amount too.
+  // What the bank lends you: the chosen offer's amount, else the general one.
   const loan = canBorrow(state);
   const offers = state.offers;
 
-  // Cheapest first: lowest effective rate (see compareOffers).
-  const rows = compareOffers(loan, offers);
+  // Cheapest first: lowest effective rate, each offer on its own amount (see compareOffers).
+  const rows = compareOffers((o) => offerAmount(state, o), offers);
   const inUse = activeOffer(state);
+  // The headline edits the chosen offer's amount once there is an offer.
+  const saveLoan = (n: number | undefined) => (inUse ? update(inUse.id, { amount: n || undefined }) : saveOffers({ ...state, amount: n ?? 0 }));
+  const loanSource = inUse?.amount ? t('amountFromOffer', { bank: inUse.bank }) : state.amount ? t('sourceYou') : t('amountExample');
 
   const ref = inUse ?? offers[0];
   const whyFor = (k: ExplainKey) =>
@@ -47,6 +50,7 @@ export function Offers(props: { settings: Settings }) {
     const offer: LoanOffer = {
       id: newOfferId(),
       bank: draft.bank.trim(),
+      ...(num(draft.amount) > 0 ? { amount: num(draft.amount) } : {}),
       ratePct: rate,
       feeMonthly: num(draft.fee) || 0,
       setupFee: num(draft.setup) || 0,
@@ -54,7 +58,7 @@ export function Offers(props: { settings: Settings }) {
     };
     // The first offer is the one in use until the user picks another.
     saveOffers({ ...state, offers: [...offers, offer], selected: inUse?.id ?? offer.id });
-    setDraft({ bank: '', rate: '', fee: '', setup: '', years: '' });
+    setDraft({ bank: '', amount: '', rate: '', fee: '', setup: '', years: '' });
   };
 
   return (
@@ -76,9 +80,9 @@ export function Offers(props: { settings: Settings }) {
         <span>{t('loanAmount')}</span>
         <Help k="loanAmount" label={t('loanAmount')} />{' '}
         <span class="bb-serif bb-big">
-          <Editable label={t('loanAmount')} value={loan} source={state.amount ? 'you' : undefined} onSave={(n) => saveOffers({ ...state, amount: n ?? 0 })} />
+          <Editable label={t('loanAmount')} value={loan} source={inUse?.amount || state.amount ? 'you' : undefined} onSave={saveLoan} />
         </span>{' '}
-        <span class="bb-small bb-muted">{state.amount ? t('sourceYou') : t('amountExample')}</span>
+        <span class="bb-small bb-muted">{loanSource}</span>
       </p>
 
       <div class="bb-table-wrap">
@@ -89,6 +93,7 @@ export function Offers(props: { settings: Settings }) {
                 <span class="bb-sr">{t('offerChosen')}</span>
               </th>
               <th scope="col">{t('bank')}</th>
+              <th scope="col" class="bb-num-col">{t('offerAmount')}</th>
               {head('nominalRate', 'nominalRate')}
               {head('loanFee', 'loanFee')}
               {head('setupFee', 'setupFee')}
@@ -104,12 +109,12 @@ export function Offers(props: { settings: Settings }) {
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td colSpan={10} class="bb-none">
+                <td colSpan={11} class="bb-none">
                   {t('noOffers')}
                 </td>
               </tr>
             )}
-            {rows.map(({ o, monthly, eff, total, best: isBest, more }) => (
+            {rows.map(({ o, amount: lends, monthly, eff, total, best: isBest, more }) => (
                   <tr key={o.id} class={[isBest && 'is-best', inUse?.id === o.id && 'is-chosen'].filter(Boolean).join(' ') || undefined}>
                     <td class="bb-pick-col">
                       <label class="bb-pick" data-bb-tip={t(inUse?.id === o.id ? 'tipOfferChosen' : 'tipOfferChoose', { bank: o.bank })}>
@@ -124,6 +129,9 @@ export function Offers(props: { settings: Settings }) {
                     </td>
                     <td>
                       <span class="bb-serif bb-bank">{o.bank}</span>
+                    </td>
+                    <td class="bb-num-col">
+                      <Editable label={t('offerAmount')} value={lends} source={o.amount ? 'you' : undefined} onSave={(n) => update(o.id, { amount: n || undefined })} />
                     </td>
                     <td class="bb-num-col">
                       <Editable label={t('nominalRate')} value={o.ratePct} digits={2} format={(n) => pct(n, 2)} onSave={(n) => n && update(o.id, { ratePct: n })} />
@@ -177,6 +185,7 @@ export function Offers(props: { settings: Settings }) {
         <h3 class="bb-h">{t('addOffer')}</h3>
         <div class="bb-fields">
           <Field label={t('bank')} hint={pick(['Banken, eller «Mitt anslag» om du gjetter', 'The bank, or “My estimate” if guessing', 'Banken, eller «Mitt anslag» om dere gjetter'])} value={draft.bank} placeholder={t('bankPlaceholder')} onInput={(v) => setDraft({ ...draft, bank: v })} wide required />
+          <Field label={`${t('offerAmount')} (${pick(['kr', 'NOK'])})`} hint={pick(['Det banken vil låne deg', 'What the bank will lend you', 'Det banken vil låne dere'])} value={draft.amount} placeholder={amount(loan)} onInput={(v) => setDraft({ ...draft, amount: v })} numeric />
           <Field label={`${t('nominalRate')} (%)`} hint={pick(['Står i tilbudet, før gebyrer', 'In the offer, before fees'])} value={draft.rate} placeholder={pick(['4,89', '4.89'])} onInput={(v) => setDraft({ ...draft, rate: v })} numeric decimals={2} required pattern="\s*\d+([.,]\d+)?\s*" />
           <Field label={`${t('loanFee')} (${pick(['kr', 'NOK'])})`} hint={pick(['Fast gebyr hver måned', 'Fixed fee each month'])} value={draft.fee} placeholder="50" onInput={(v) => setDraft({ ...draft, fee: v })} numeric />
           <Field label={`${t('setupFee')} (${pick(['kr', 'NOK'])})`} hint={pick(['Én gang, når lånet opprettes', 'Once, when the loan is set up'])} value={draft.setup} placeholder="0" onInput={(v) => setDraft({ ...draft, setup: v })} numeric />
