@@ -96,7 +96,7 @@ for (const fid of ids) {
 await page.goto(`chrome-extension://${extId}/dashboard.html#money`);
 await page.waitForTimeout(1200);
 const pair = norm(await page.locator('.bb-money-pair').innerText().catch(() => ''));
-check('Økonomi pair: Ønsker å ha til overs + Villig til å bruke på boligen', /Ønsker å ha til overs.*Villig til å bruke på boligen.*høyst/.test(pair), pair.slice(0, 220));
+check('Økonomi pair: Ønsker å ha til overs + Villig til å bruke på boligen', /Ønsker å ha til overs.*Villig til å bruke på boligen.*til lånet/.test(pair), pair.slice(0, 220));
 await shot('okonomi', { fullPage: true });
 // Change "Ønsker å ha til overs" with a real click and typing.
 async function typeInto(label, digits) {

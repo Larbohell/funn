@@ -94,7 +94,7 @@ export function Money({ book, settings, start }: { book: Map<string, TrackedList
               </Row>
               <Row
                 label={pick(['Villig til å bruke på boligen', 'Willing to spend on the home'])}
-                hint={rent ? pick(['høyst, til husleia', 'at most, on the rent']) : pick(['høyst, til lånet, felleskostnadene og kommunale avgifter', 'at most, on the loan, shared costs and municipal fees'])}
+                hint={rent ? pick(['til husleia', 'on the rent']) : pick(['til lånet, felleskostnadene og kommunale avgifter', 'on the loan, shared costs and municipal fees'])}
               >
                 <Editable
                   label={pick(['Villig til å bruke på boligen', 'Willing to spend on the home'])}

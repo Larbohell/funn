@@ -8,6 +8,7 @@ import { pick } from '../lib/explain';
 import { fitNotes, limitMark, type FitNote } from '../lib/fit';
 import { financesUnknown } from '../lib/finance';
 import { monthSplit } from '../lib/month';
+import { equityTip } from '../ui/equityTip';
 import { MonthBar, monthTip, shown, verdictShort } from '../ui/MonthBar';
 import { isInCalendar, PLANNED_KEY, upcoming, viewingClash } from '../lib/viewings';
 import { browser } from 'wxt/browser';
@@ -692,7 +693,7 @@ const CardBar = memo(function CardBar(props: {
           </span>
         )}
         {limited && (
-          <span class="bb-card-limit" data-bb-tip={limitWhy}>
+          <span class="bb-card-limit" {...(mark.kind === 'equity' && cost?.kind === 'buy' ? equityTip(cost, we) : { 'data-bb-tip': limitWhy })}>
             <ArrowUpToLine aria-hidden="true" />
             {mark.kind === 'limit' ? pick(['Over det du kan kjøpe for', 'More than you can buy for', 'Over det dere kan kjøpe for']) : pick(['For lite egenkapital', 'Not enough equity'])}
             <span class="bb-sr">. {limitWhy}</span>
