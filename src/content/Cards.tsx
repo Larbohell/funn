@@ -687,7 +687,7 @@ const CardBar = memo(function CardBar(props: {
             <span class={`bb-card-left bb-num${limited ? ' bb-muted' : month.verdict === 'tight' ? ' bb-card-left--tight' : ''}`}>
               {shown(month).left < 0
                 ? pick([`${amount(-shown(month).left)} for lite`, `${amount(-shown(month).left)} short`])
-                : pick([`${kr(shown(month).left)} igjen`, `${kr(shown(month).left)} left`])}
+                : pick([`${kr(shown(month).left)} til overs`, `${kr(shown(month).left)} left over`])}
             </span>
           </span>
         )}

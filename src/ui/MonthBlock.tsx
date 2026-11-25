@@ -39,7 +39,7 @@ export function MonthBlock({ m, cost, mark, settings }: { m: MonthSplit; cost: M
         <ChevronRight aria-hidden="true" />
         <span>
           <span class={`bb-num${tight ? ' bb-month-tight' : ''}`}>{v.left < 0 ? `−${kr(-v.left)}` : kr(v.left)}</span>{' '}
-          {pick(['igjen av lønna', 'left of your pay', 'igjen av lønna deres'])}
+          {pick(['til overs av lønna', 'left over from your pay', 'til overs av lønna deres'])}
         </span>
       </button>
       {open && (

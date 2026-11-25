@@ -92,7 +92,7 @@ try {
     return { line, before, rows };
   };
   const am = await month(altaId, true);
-  check('panel: folded line "kr igjen av lønna"', /kr igjen av lønna/.test(am.line) && am.before === 0, am.line);
+  check('panel: folded line "kr til overs av lønna"', /kr til overs av lønna/.test(am.line) && am.before === 0, am.line);
   check('panel: a click unfolds Bokostnad, Nedbetaling, Til overs', /Bokostnad.*Nedbetaling.*Til overs/.test(am.rows), am.rows);
   const om = await month(osloId, false);
   check('panel: still unfolded on the next home', om.before === 1, String(om.before));

@@ -1,5 +1,5 @@
 // The monthly money model on the PRODUCTION build, live finn.no, real clicks:
-// search cards (month bar, "X kr igjen", one verdict), the listing panel's
+// search cards (month bar, "X kr til overs", one verdict), the listing panel's
 // month block and ledger, Økonomi's "Ønsker å ha igjen" / "Til boligen" pair,
 // Compare's month rows and the Igjen column in Boliger. Screenshots to $SHOTS.
 //   npm run build && node e2e/month.mjs
@@ -50,7 +50,7 @@ await until(async () => (await ui.loc('.bb-card-month', { host: CARD }).count())
 const n = await ui.loc('.bb-card-month', { host: CARD }).count().catch(() => 0);
 check('cards show the month bar', n > 0, `${n}`);
 const left = norm(await ui.loc('.bb-card-month', { host: CARD }).innerText().catch(() => ''));
-check('card says "kr igjen" or "for lite"', /kr igjen|for lite/.test(left), left);
+check('card says "kr til overs" or "for lite"', /kr til overs|for lite/.test(left), left);
 const verdicts = await ui.loc('.bb-card-verdict', { host: CARD }).count().catch(() => 0);
 const limits = await ui.loc('.bb-card-limit, .bb-card-over-limit', { host: CARD }).count().catch(() => 0);
 console.log(`     verdict lines: ${verdicts}, limit marks: ${limits}`);
@@ -76,7 +76,7 @@ for (const fid of ids) {
   saved.push(fid);
   if (saved.length === 1) {
     await shot('panel-folded');
-    check('panel: one small line, "kr igjen av lønna", folded at first', /kr igjen av lønna/.test(line) && (await ui.loc('.bb-panel .bb-month-rows').count()) === 0, line);
+    check('panel: one small line, "kr til overs av lønna", folded at first', /kr til overs av lønna/.test(line) && (await ui.loc('.bb-panel .bb-month-rows').count()) === 0, line);
     await ui.loc('.bb-panel .bb-month-toggle').click();
   }
   const block = norm(await until(async () => ui.loc('.bb-panel .bb-month-more').innerText(), 3000));
@@ -133,13 +133,13 @@ await sw.evaluate(async () => { const r = await chrome.storage.local.get('settin
 await go('https://www.finn.no/realestate/lettings/search.html?location=0.20061', 4000);
 await until(async () => (await ui.loc('.bb-card-month', { host: CARD }).count()) > 0, 8000);
 const rleft = norm(await ui.loc('.bb-card-month', { host: CARD }).innerText().catch(() => ''));
-check('rent card: "kr igjen"', /kr igjen|for lite/.test(rleft), rleft);
+check('rent card: "kr til overs"', /kr til overs|for lite/.test(rleft), rleft);
 await page.evaluate(() => window.scrollTo(0, 600)); await page.waitForTimeout(600);
 await shot('rent-cards');
 const rid = await page.evaluate(() => document.querySelector('article a[href*="finnkode="]')?.getAttribute('href').match(/finnkode=(\d+)/)?.[1]);
 await go(`https://www.finn.no/realestate/lettings/ad.html?finnkode=${rid}`, 4000);
 const rblock = norm(await until(async () => ui.loc('.bb-panel .bb-month').innerText(), 6000));
-check('rent panel: unfolded as left last time', /igjen av lønna/.test(rblock));
+check('rent panel: unfolded as left last time', /til overs av lønna/.test(rblock));
 check('rent panel: Husleie and Til overs', /Husleie.*Til overs/.test(rblock), rblock.slice(0, 200));
 await shot('rent-panel');
 

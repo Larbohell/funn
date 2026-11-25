@@ -390,7 +390,7 @@ const bars = (await until(async () => { const s = (await cardStates()).filter((x
 const barsOver = bars.filter((s) => s.over);
 const barsRest = bars.filter((s) => !s.mark);
 check('card: over what you can buy for, the month bar goes grey with no verdict', barsOver.length > 3 && barsOver.every((s) => s.muted && !s.verdict), `${barsOver.length} over, ${barsOver.filter((s) => !s.muted || s.verdict).length} wrong`);
-check('card: other homes keep the coloured bar and say what is left', barsRest.length > 0 && barsRest.every((s) => !s.muted && /kr igjen/.test(s.left)), `${barsRest.length} others, ${barsRest.filter((s) => s.muted || !/kr igjen/.test(s.left)).length} wrong`);
+check('card: other homes keep the coloured bar and say what is left', barsRest.length > 0 && barsRest.every((s) => !s.muted && /kr til overs/.test(s.left)), `${barsRest.length} others, ${barsRest.filter((s) => s.muted || !/kr til overs/.test(s.left)).length} wrong`);
 await setO({ amount: 100000000 });
 await setS({ equity: 50000000, incomeMonthly: 30000, leftMonthly: 29000 });
 const tight = await until(async () => (await ui.loc('.bb-card-verdict--tight', { host: CARD }).count()) || undefined, 4000);
