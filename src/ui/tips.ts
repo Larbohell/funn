@@ -446,20 +446,32 @@ function popGlobals() {
     },
     true,
   );
-  window.addEventListener(
-    'focusin',
-    (e) => {
-      if (popOpen && !inPop(e)) closePop();
-    },
-    true,
-  );
+  window.addEventListener('focusin', popFocusIn, true);
   window.addEventListener('scroll', schedulePlace, true);
   window.addEventListener('resize', schedulePlace);
+}
+
+function popFocusIn(e: Event) {
+  if (popOpen && !inPop(e)) closePop();
+}
+
+/**
+ * Focus moving between two elements inside the same shadow root never reaches
+ * window (both ends retarget to the host), so Tab from the button to the next
+ * thing in the panel would leave the note open. Listen on that root as well.
+ */
+const popRoots = new WeakSet<ShadowRoot>();
+function watchRoot(trigger: HTMLElement) {
+  const root = trigger.getRootNode();
+  if (!(root instanceof ShadowRoot) || popRoots.has(root)) return;
+  popRoots.add(root);
+  root.addEventListener('focusin', popFocusIn, true);
 }
 
 /** Opens (or refreshes) the note for `trigger`, closing any other one. */
 export function openPop(trigger: HTMLElement, content: PopNote, onClose: () => void) {
   popGlobals();
+  watchRoot(trigger);
   if (popOpen && popOpen.trigger !== trigger) closePop();
   hide(false);
   const el = popElement();

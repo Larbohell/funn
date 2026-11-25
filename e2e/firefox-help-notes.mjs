@@ -97,6 +97,63 @@ try {
   const r2 = p2 && (await rect(p2));
   check('offers: last column note inside the viewport', r2 && r2.x >= 0 && r2.x + r2.w <= r2.vw && r2.y + r2.h <= r2.vh, JSON.stringify(r2));
   check('offers: the table did not move', (await layout()) === tb);
+
+  // The panel on finn.no: the ledger's "?" notes, in closed shadow roots, dark theme.
+  await exec(() => browser.storage.local.get('settings').then(({ settings }) => browser.storage.local.set({ settings: { ...settings, locale: 'nb', theme: 'dark', aim: 'buy', guideDone: true, twinPhotos: 'two', calendarAsked: true, autoCheckAsked: true, ledgerOpen: true } })));
+  await driver.get('https://www.finn.no/realestate/homes/search.html?location=0.20061');
+  await sleep(4000);
+  for (const f of await driver.findElements(By.css('iframe[id^="sp_message_iframe"]'))) {
+    try { await driver.switchTo().frame(f); const b = await driver.findElements(By.xpath('//button[contains(., "Godta alle")]')); if (b.length) { await b[0].click(); await sleep(600); } } catch {}
+    await driver.switchTo().defaultContent();
+  }
+  const fid = await driver.executeScript(() => document.querySelector('article a[href*="finnkode="]')?.getAttribute('href').match(/finnkode=(\d+)/)?.[1]);
+  await driver.get(`https://www.finn.no/realestate/homes/ad.html?finnkode=${fid}`);
+  await sleep(5000);
+  const root = await (await $('[data-boligbok="panel"]'))[0].getShadowRoot();
+  const tipsRoot = async () => { const h = await $('[data-boligbok="tips"]'); return h.length ? h[0].getShadowRoot() : undefined; };
+  const panelPop = async () => { const r = await tipsRoot(); return r ? (await r.findElements(By.css('.bb-tip--pop.is-on')))[0] : undefined; };
+  const qs = await root.findElements(By.css('.bb-ledger .bb-whatis'));
+  check('panel: the ledger has "?" buttons', qs.length > 3, qs.length);
+  const ledger = (await root.findElements(By.css('.bb-ledger')))[0];
+  await driver.executeScript((e) => e.scrollIntoView({ block: 'center' }), qs[0]);
+  await sleep(300);
+  const ledgerBefore = JSON.stringify(await rect(ledger));
+  await qs[0].click();
+  await sleep(250);
+  let pp = await panelPop();
+  const pr = pp && (await rect(pp));
+  check('panel: a click opens a floating note', !!pp);
+  check('panel: the note is inside the viewport (panel at the right edge)', pr && pr.x >= 0 && pr.x + pr.w <= pr.vw && pr.y >= 0 && pr.y + pr.h <= pr.vh, JSON.stringify(pr));
+  check('panel: the ledger did not grow or move', JSON.stringify(await rect(ledger)) === ledgerBefore);
+  check('panel: dark paper in dark theme', pp && /rgb\((\d{1,2}), (\d{1,2}), (\d{1,2})\)/.test(await pp.getCssValue('background-color')), pp && (await pp.getCssValue('background-color')));
+  check('panel: screen-reader copy present', ((await (await root.findElements(By.css('.bb-ledger [role="status"]'))).map((e) => e.getAttribute('textContent')).reduce(async (a, b) => (await a) + (await b), '')) || '').length > 20);
+  await driver.actions().move({ origin: pp, x: 0, y: 0 }).click().perform();
+  await sleep(200);
+  check('panel: a click on the note keeps it open', !!(await panelPop()));
+  await driver.actions().sendKeys(Key.ESCAPE).perform();
+  await sleep(250);
+  check('panel: Escape closes only the note', !(await panelPop()) && (await root.findElements(By.css('.bb-panel'))).length === 1);
+  await driver.actions().sendKeys(Key.SPACE).perform();
+  await sleep(250);
+  check('panel: focus is back on the button (Space reopens the same note)', !!(await panelPop()) && (await qs[0].getAttribute('aria-expanded')) === 'true');
+  await driver.actions().sendKeys(Key.ESCAPE).perform();
+  await sleep(250);
+  await qs[3].sendKeys(Key.SPACE);
+  await sleep(250);
+  check('panel: Space opens a note', !!(await panelPop()) && (await qs[3].getAttribute('aria-expanded')) === 'true');
+  // Another "?" pressed while it is open (a script click: the open note may cover nearby buttons).
+  await driver.executeScript((e) => e.click(), qs[1]);
+  await sleep(250);
+  const opened = (await Promise.all(qs.map((q) => q.getAttribute('aria-expanded')))).filter((x) => x === 'true').length;
+  check('panel: only one note open at a time', opened === 1 && (await qs[1].getAttribute('aria-expanded')) === 'true' && !!(await panelPop()), String(opened));
+  await qs[1].click();
+  await sleep(250);
+  check('panel: a second press closes it', !(await panelPop()));
+  await qs[3].sendKeys(Key.ENTER);
+  await sleep(200);
+  await qs[3].sendKeys(Key.TAB);
+  await sleep(250);
+  check('panel: Tab away closes it', !(await panelPop()));
 } catch (e) {
   fails++;
   console.log('FAIL  crashed:', e.message);
