@@ -105,14 +105,14 @@ await sw.evaluate(async () => {
 await page.waitForTimeout(400);
 check('equity given: no example-numbers line', !(await page.locator('.bb-welcome').innerText()).includes('eksempeltall'));
 
-// 4. Renting: budget next, "later" moves on.
+// 4. Renting: finances next, "later" moves on.
 await reset({ ...base });
 await open('homes');
 check('later visit: plain empty title', (await page.locator('.bb-welcome h2').innerText()) === 'Ingen funn ennå');
 await page.locator('.bb-welcome [data-bb-aim="rent"]').click();
 check('rent saved', await until(async () => (await store()).settings?.aim === 'rent'));
 await page.waitForTimeout(300);
-check('renting: budget next', (await stage()) === 'money' && (await page.locator('.bb-welcome h3').innerText()).includes('budsjett'));
+check('renting: finances next', (await stage()) === 'money' && (await page.locator('.bb-welcome h3').innerText()).includes('økonomien'));
 await shoot('2-money-rent');
 await page.locator('[data-bb-welcome="later"]').click();
 check('later: ready', await until(async () => (await stage()) === 'ready'));

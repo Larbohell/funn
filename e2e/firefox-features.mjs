@@ -30,10 +30,10 @@ try {
   for (const h of hs.slice(1)) { await driver.switchTo().window(h); await driver.close(); }
   await driver.switchTo().window(main);
   await driver.get(D); await sleep(1000);
-  // Cards over the buying limit show only that mark (b408817), so the budget
-  // sits low enough that homes within reach can still be over it.
+  // Cards over the buying limit show only that mark (b408817), so the pay is
+  // low enough that homes within reach still leave less than wanted.
   await exec(() => browser.storage.local.set({
-    settings: { equity: 800000, budgetMonthly: 15000, guideDone: true, twinPhotos: 'two', calendarAsked: true, together: true, ownershipPct: 50, payBy: 'ownership', partner: { name: 'Kari', equity: 300000, incomeMonthly: 35000 } },
+    settings: { equity: 800000, incomeMonthly: 30000, leftMonthly: 25000, guideDone: true, twinPhotos: 'two', calendarAsked: true, together: true, ownershipPct: 50, payBy: 'ownership', partner: { name: 'Kari', equity: 300000, incomeMonthly: 35000 } },
     offers: { amount: 0, offers: [{ bank: 'DNB', feeMonthly: 50, id: 'x1', ratePct: 5.2, setupFee: 0, years: 25 }], selected: 'x1' },
   }));
   await driver.get(D + '#money'); await sleep(1200);
@@ -48,8 +48,8 @@ try {
   await driver.get('https://www.finn.no/realestate/homes/search.html?location=0.20061'); await sleep(4500); await dismiss(); await sleep(1500);
   const bars = await driver.findElements(By.css('[data-boligbok="card"]'));
   let limit = 0, over = 0;
-  for (const b of bars) { let r; try { r = await b.getShadowRoot(); } catch { continue; } limit += (await r.findElements(By.css('.bb-card-limit'))).length; over += (await r.findElements(By.css('.bb-card-cost--over, .bb-card-over'))).length; }
-  check('search: fit marks for two buyers', limit > 0 && over > 0, `${bars.length} cards, ${limit} over limit, ${over} over budget`);
+  for (const b of bars) { let r; try { r = await b.getShadowRoot(); } catch { continue; } limit += (await r.findElements(By.css('.bb-card-limit'))).length; over += (await r.findElements(By.css('.bb-card-verdict'))).length; }
+  check('search: fit marks for two buyers', limit > 0 && over > 0, `${bars.length} cards, ${limit} over limit, ${over} with less left than wanted`);
   let tagged = 0;
   for (let i = 1; tagged < 2 && i < 10; i++) {
     let r; try { r = await (await driver.findElements(By.css('[data-boligbok="card"]')))[i].getShadowRoot(); await r.findElement(By.css('button[aria-label="Merkelapper"]')); } catch { continue; }

@@ -4,7 +4,7 @@ import { amount, kr, parseInput, pct } from '../lib/format';
 import { NumberInput } from '../ui/NumberInput';
 import { t } from '../lib/i18n';
 import { DEFAULT_YEARS } from '../lib/defaults';
-import { activeOffer, canBorrow, compareOffers, newOfferId } from '../lib/finance';
+import { activeOffer, borrowSource, canBorrow, compareOffers, newOfferId } from '../lib/finance';
 import { saveOffers } from '../lib/store';
 import type { LoanOffer, Settings } from '../lib/types';
 import { Editable } from '../ui/components';
@@ -20,7 +20,8 @@ export function Offers(props: { settings: Settings }) {
   if (!state) return null;
 
   // What the bank lends you; the offers are compared on this amount too.
-  const loan = canBorrow(state);
+  const loan = canBorrow(state, props.settings);
+  const from = borrowSource(state, props.settings);
   const offers = state.offers;
 
   // Cheapest first: lowest effective rate (see compareOffers).
@@ -79,7 +80,7 @@ export function Offers(props: { settings: Settings }) {
         <span class="bb-serif bb-big">
           <Editable label={t('loanAmount')} value={loan} source={state.amount ? 'you' : undefined} onSave={(n) => saveOffers({ ...state, amount: n ?? 0 })} />
         </span>{' '}
-        <span class="bb-small bb-muted">{state.amount ? t('sourceYou') : t('amountExample')}</span>
+        <span class="bb-small bb-muted">{from === 'offer' ? t('sourceYou') : from === 'income' ? t('amountFromIncome') : t('amountExample')}</span>
       </p>
       <ExplainNote k="loanAmount" x={x} />
 

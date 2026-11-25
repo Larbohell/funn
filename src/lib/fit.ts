@@ -1,7 +1,7 @@
 /**
  * Fit marks on search cards: one quiet note in the margin when a home is
- * beyond what the bank lends you plus your equity, or costs more each month than your budget.
- * Homes that fit get no mark at all.
+ * beyond what the bank lends you plus your equity. Whether the month leaves
+ * enough is month.ts. Homes that fit get no mark at all.
  */
 import type { MonthlyCost } from './cost';
 import { DEFAULT_BORROW } from './defaults';
@@ -12,8 +12,6 @@ export type FitMark =
   | { kind: 'limit'; over: number }
   /** The loan would do, but there isn't 10 % plus purchase costs in equity. `over` is the equity missing. */
   | { kind: 'equity'; over: number }
-  /** The monthly cost is above the monthly budget. */
-  | { kind: 'budget'; over: number }
   /** A followed home now costs less than when you followed it. */
   | { kind: 'drop'; by: number }
   /** You opened this listing before. */
@@ -26,7 +24,7 @@ export interface FitContext {
   openedAt?: number;
 }
 
-type FitSettings = Pick<Settings, 'equity' | 'budgetMonthly' | 'household' | 'loan' | 'canBorrow' | 'canBorrowSet' | 'equitySet'>;
+type FitSettings = Pick<Settings, 'equity' | 'household' | 'loan' | 'canBorrow' | 'canBorrowSet' | 'equitySet'>;
 
 /**
  * How much the price fell since you followed the home: the first recorded
@@ -43,7 +41,7 @@ export function priceDrop(listing: TrackedListing | undefined, facts: ListingFac
 
 /**
  * The one mark a card shows, if any, most important first: over the
- * borrowing limit, not enough equity, over budget, price dropped, seen.
+ * borrowing limit, not enough equity, price dropped, seen.
  */
 export function fitMark(cost: MonthlyCost | undefined, facts: ListingFacts, s: FitSettings, c: FitContext = {}): FitMark | undefined {
   return limitMark(cost, facts, s) ?? otherMark(c, facts, s);
@@ -68,9 +66,6 @@ export function limitMark(cost: MonthlyCost | undefined, facts: ListingFacts, s:
     const reach = (s.canBorrow ?? DEFAULT_BORROW) + hh.equity;
     if (s.canBorrowSet && s.equitySet && cost.total > reach) return { kind: 'limit', over: cost.total - reach };
     if (s.equitySet && cost.equityShortfall > 0) return { kind: 'equity', over: cost.equityShortfall };
-  }
-  if (s.budgetMonthly > 0 && !cost.incomplete && cost.monthly > s.budgetMonthly) {
-    return { kind: 'budget', over: cost.monthly - s.budgetMonthly };
   }
   return undefined;
 }

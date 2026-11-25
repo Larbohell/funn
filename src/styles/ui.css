@@ -517,7 +517,7 @@
 
 .bb-ledger {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: fit-content(64%) 1fr;
   column-gap: 6px;
   row-gap: 5px;
   align-items: baseline;
@@ -582,6 +582,14 @@
   padding: 6px 0 4px;
   border-top: 1px solid var(--ink-2);
   border-bottom: 3px double var(--ink-2);
+}
+
+.bb-ledger > .bb-l-total--group {
+  border-bottom: 0;
+  padding-bottom: 2px;
+}
+.bb-ledger .bb-l-total--group .bb-l-total-value {
+  font-size: 15px;
 }
 
 .bb-l-total .bb-l-total-label {
@@ -1190,4 +1198,149 @@ html.bb-theme-dark .bb-funn-brand {
   margin: 8px 0 0;
   font-size: 12.5px;
   color: var(--ink-3);
+}
+
+/* ---------- The month bar: pay as the whole width ---------- */
+.bb-mb {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 104px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--rule);
+  vertical-align: middle;
+}
+.bb-mb i,
+.bb-mb b {
+  position: absolute;
+  top: 0;
+  height: 100%;
+}
+.bb-mb-bo {
+  left: 0;
+  border-radius: 2px 0 0 2px;
+  background: var(--ink-3);
+}
+.bb-mb-ned {
+  background: var(--accent);
+}
+.bb-mb-hot {
+  background: var(--warn);
+}
+.bb-mb .bb-mb-ghost {
+  top: -1px;
+  height: calc(100% + 2px);
+  box-sizing: border-box;
+  border: 1.2px dashed var(--warn);
+  border-left: 0;
+  background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--warn) 22%, transparent) 3px 5px);
+}
+.bb-mb .bb-mb-tick {
+  top: -4px;
+  width: 1.5px;
+  height: calc(100% + 8px);
+  margin-left: -0.75px;
+  background: var(--ink);
+}
+.bb-mb--muted .bb-mb-bo {
+  background: var(--rule-strong);
+}
+.bb-mb--muted .bb-mb-ned {
+  background: color-mix(in srgb, var(--rule-strong) 60%, var(--rule));
+}
+.bb-mb--muted .bb-mb-tick {
+  background: var(--ink-3);
+}
+.bb-mb--wide {
+  display: block;
+  width: 100%;
+  height: 10px;
+}
+.bb-swatch {
+  display: inline-block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  margin-right: 8px;
+}
+.bb-swatch--bo {
+  background: var(--ink-3);
+}
+.bb-swatch--ned {
+  background: var(--accent);
+}
+.bb-swatch--left {
+  background: var(--rule);
+  box-shadow: inset 0 0 0 1px var(--rule-strong);
+}
+
+/* ---------- The month under a listing's monthly cost ---------- */
+.bb-month {
+  margin-top: 14px;
+}
+.bb-month-rows {
+  margin: 12px 0 0;
+  display: grid;
+  gap: 8px;
+}
+.bb-month-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.bb-month-row dt {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+.bb-month-row dt small {
+  display: block;
+  margin-top: 1px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+.bb-month-row dd {
+  margin: 0;
+  white-space: nowrap;
+}
+.bb-month-row--strong dt > span:last-child,
+.bb-month-row--strong dd {
+  font-weight: 600;
+}
+.bb-month-row--strong small {
+  font-weight: 400;
+}
+.bb-month-tight {
+  color: var(--warn);
+}
+.bb-month-verdict {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin: 12px 0 0;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--warn);
+}
+.bb-month-verdict svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  stroke-width: 2.25;
+}
+.bb-month-verdict--limit {
+  color: var(--pen);
+}
+.bb-month-ask {
+  margin: 10px 0 0;
+  font-size: 12.5px;
 }

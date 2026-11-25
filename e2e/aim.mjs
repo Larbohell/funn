@@ -128,13 +128,17 @@ await page.locator('.bb-guide [data-bb-aim="rent"]').click();
 check('guide: renting saved', await until(async () => (await store()).settings?.aim === 'rent'));
 await page.waitForTimeout(200);
 check('guide: then alone or together, about renting', (await page.locator('#bb-guide-q').innerText()).includes('Leier du alene'));
-check('guide: renting alone is three questions', (await page.locator('.bb-guide-count').innerText()) === '2 av 3');
+check('guide: renting alone is four questions', (await page.locator('.bb-guide-count').innerText()) === '2 av 4');
 await page.locator('.bb-guide-tile').first().click();
 await page.waitForTimeout(200);
-check('guide: asks for a rent budget', (await page.locator('#bb-guide-q').innerText()).includes('husleie'));
-await page.locator('.bb-guide input').fill('16000');
+check('guide: asks for take-home pay', (await page.locator('#bb-guide-q').innerText()).includes('utbetalt'));
+await page.locator('.bb-guide input').fill('38000');
 await page.locator('.bb-guide button[type="submit"]').click();
-check('guide: budget saved and guide done', await until(async () => { const s = (await store()).settings; return s?.budgetMonthly === 16000 && s.guideDone === true; }));
+await page.waitForTimeout(250);
+check('guide: asks what you want left once the rent is paid', (await page.locator('#bb-guide-q').innerText()).includes('når husleia er betalt'));
+await page.locator('.bb-guide input').fill('20000');
+await page.locator('.bb-guide button[type="submit"]').click();
+check('guide: pay and wanted left saved, guide done', await until(async () => { const s = (await store()).settings; return s?.incomeMonthly === 38000 && s.leftMonthly === 20000 && s.guideDone === true; }));
 
 // 7. Known already: the guide doesn't ask again.
 await reset({ aim: 'buy', twinPhotos: 'two', calendarAsked: true, autoCheckAsked: true });

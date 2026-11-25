@@ -436,16 +436,22 @@
   white-space: nowrap;
 }
 
-/* Over budget: the cost itself goes red, like a sum corrected in pen. */
-.bb-card-cost--over,
-.bb-card-cost--over .bb-muted {
-  color: var(--pen);
+/* The month after the cost: the bar, then what's left for you. */
+.bb-card-month {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--ink-2);
 }
-.bb-card-over {
-  margin-left: 6px;
-  font-family: var(--sans);
-  font-size: 12px;
-  font-style: italic;
+.bb-card-month:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+.bb-card-left--tight {
+  color: var(--warn);
 }
 
 /* Good news and plain facts, in pencil: price dropped, seen before. */
@@ -471,7 +477,8 @@
 
 /* Over what the user can buy for: a ceiling mark and a note in the margin.
    Not a cross: the cross on this bar means "rule out". */
-.bb-card-limit {
+.bb-card-limit,
+.bb-card-verdict {
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -480,11 +487,19 @@
   font-style: italic;
   white-space: nowrap;
 }
-.bb-card-limit svg {
+.bb-card-limit svg,
+.bb-card-verdict svg {
   width: 14px;
   height: 14px;
   stroke-width: 2.25;
   color: var(--pen);
+}
+/* Softer than the limit: amber words and icon. */
+.bb-card-verdict {
+  color: var(--warn);
+}
+.bb-card-verdict svg {
+  color: var(--warn);
 }
 
 .bb-card-invite {
@@ -835,57 +850,6 @@
 /* A ceiling arrow turned down: below what you want. */
 .bb-fit-down {
   transform: rotate(180deg);
-}
-
-.bb-scale-wrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  white-space: nowrap;
-}
-.bb-scale {
-  position: relative;
-  display: inline-block;
-  width: 72px;
-  height: 14px;
-}
-.bb-scale::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 6px;
-  height: 2px;
-  background: var(--rule);
-}
-.bb-scale i {
-  position: absolute;
-  left: 0;
-  top: 5px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--accent);
-}
-.bb-scale--over i {
-  background: var(--pen);
-}
-/* Over what you can buy for: the scale steps back and gives no verdict. */
-.bb-scale--muted i {
-  background: var(--rule-strong);
-}
-.bb-scale--muted b {
-  background: var(--ink-3);
-}
-.bb-scale b {
-  position: absolute;
-  top: 0;
-  width: 1.5px;
-  height: 14px;
-  background: var(--ink);
-}
-.bb-card-under {
-  font-size: 12px;
-  color: var(--good);
 }
 
 /* ---------- Quick look beside search results ---------- */

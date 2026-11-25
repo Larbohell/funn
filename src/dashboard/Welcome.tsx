@@ -25,7 +25,7 @@ export function welcomeStage(s: Settings): Stage {
   if (s.aim === 'ask') return 'aim';
   if (s.guideDone) return 'ready';
   if (aimKind(s) === 'buy') return financesUnknown(s) ? 'money' : 'ready';
-  return s.budgetMonthly > 0 || s.together ? 'ready' : 'money';
+  return s.incomeMonthly > 0 || s.leftMonthly > 0 || s.budgetMonthly > 0 || s.together ? 'ready' : 'money';
 }
 
 /**
@@ -75,23 +75,23 @@ function MoneyStage({ kind }: { kind: ListingKind }) {
         {pick(['Tilbake', 'Back'])}
       </button>
       <h3 class="bb-welcome-q bb-serif">
-        {buy ? pick(['Først: økonomien din', 'First: your finances']) : pick(['Først: budsjettet ditt', 'First: your budget'])}
+        {pick(['Først: økonomien din', 'First: your finances'])}
       </h3>
       <p>
         {buy
           ? pick([
-              'Med egenkapitalen og lånetilbudet ditt viser vi hva hver bolig faktisk koster deg i måneden, rett i søket på finn.no.',
-              'With your equity and loan offer we show what each home really costs you a month, right in the search on finn.no.',
+              'Med egenkapitalen, lånetilbudet og lønna di viser vi hva hver bolig koster deg i måneden, og hva du har igjen, rett i søket på finn.no.',
+              'With your equity, loan offer and pay we show what each home costs you a month, and what you have left, right in the search on finn.no.',
             ])
           : pick([
-              'Legg inn hva du vil bruke på husleie, så ser du med en gang hvilke boliger som passer.',
-              'Add what you want to spend on rent, and you see at once which homes fit.',
+              'Legg inn hva du har utbetalt i måneden, så ser du med en gang hva du har igjen med hver bolig.',
+              'Add your monthly take-home pay, and you see at once what you have left with each home.',
             ])}
       </p>
       <p class="bb-row bb-welcome-actions">
         <button type="button" class="bb-btn bb-btn--primary" data-bb-welcome="setup" onClick={() => go('money', ['start'])}>
           <Calculator aria-hidden="true" />
-          {buy ? pick(['Sett opp økonomien', 'Set up your finances']) : pick(['Sett opp budsjettet', 'Set up your budget'])}
+          {pick(['Sett opp økonomien', 'Set up your finances'])}
         </button>
         <button type="button" class="bb-link bb-small" data-bb-welcome="later" onClick={() => saveSettings({ guideDone: true, guideOpen: false })}>
           {pick(['Senere', 'Later'])}

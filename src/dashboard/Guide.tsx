@@ -2,8 +2,9 @@ import { ArrowLeft, ArrowRight, Check, User, Users } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { DEFAULT_SETTINGS, DEFAULT_YEARS } from '../lib/defaults';
 import { explain, pick } from '../lib/explain';
-import { newOfferId } from '../lib/finance';
-import { amount, parseInput } from '../lib/format';
+import { household, MAX_DEBT_TO_INCOME, newOfferId } from '../lib/finance';
+import { wantLeft } from '../lib/month';
+import { amount, kr, parseInput } from '../lib/format';
 import { NumberInput } from '../ui/NumberInput';
 import { formatTyping, numStyle } from '../lib/numberInput';
 import { getOffers, getSettings, saveOffers, saveSettings } from '../lib/store';
@@ -17,7 +18,7 @@ const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 /** An amount given before, as the field would show it while typing. */
 const given = (n: number) => (n ? formatTyping(String(n), 0, numStyle(0)).text : '');
 
-type Step = 'aim' | 'who' | 'names' | 'equity' | 'split' | 'income' | 'budget' | 'offer';
+type Step = 'aim' | 'who' | 'names' | 'equity' | 'split' | 'pay' | 'left' | 'offer' | 'gross';
 type PayBy = Settings['payBy'];
 
 /**
@@ -40,18 +41,19 @@ export function guideFirst(s: Settings, o: OffersState): boolean {
  * Buying together adds the questions only a pair has: names, what each of
  * you brings and how you split the monthly cost. It starts by asking whether
  * you buy or rent, unless that is known already; renting skips equity and
- * the loan offer and asks for a budget instead.
+ * the loan offer.
  */
 export function Guide(props: { settings: Settings; offers: OffersState; onClose: () => void }) {
   const { settings, offers } = props;
   // Fixed when the guide opens, so adding an offer mid-way doesn't shift the steps.
   const [askOffer] = useState(() => offers.offers.length === 0);
+  // Gross income only matters until the bank's amount is typed in Lånetilbud.
+  const [askGross] = useState(() => !offers.amount);
   const [askAim] = useState(() => settings.aim === 'ask');
   const [aimPicked, setAimPicked] = useState<ListingKind>();
   const aim = aimPicked ?? aimKind(settings);
   const rent = aim === 'rent';
   const [rentPay, setRentPay] = useState<Settings['rentPayBy']>(settings.rentPayBy);
-  const [budget, setBudget] = useState(given(settings.budgetMonthly));
   const [together, setTogether] = useState(settings.together);
   const [payBy, setPayBy] = useState<PayBy>(settings.payBy);
   const [i, setI] = useState(0);
@@ -66,6 +68,9 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
   const [ownTouched, setOwnTouched] = useState(false);
   const [income, setIncome] = useState(given(settings.incomeMonthly));
   const [partnerIncome, setPartnerIncome] = useState(given(settings.partner.incomeMonthly));
+  const [left, setLeft] = useState(given(wantLeft({ ...settings, household: household(settings) })));
+  const [gross, setGross] = useState(given(settings.incomeYearly));
+  const [partnerGross, setPartnerGross] = useState(given(settings.partner.incomeYearly ?? 0));
   const [bank, setBank] = useState('');
   const [rate, setRate] = useState('');
   const [years, setYears] = useState('');
@@ -75,15 +80,17 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
         ...(askAim ? (['aim'] as Step[]) : []),
         'who',
         ...(together ? (['names', 'split'] as Step[]) : []),
-        ...(together && rentPay === 'income' ? (['income'] as Step[]) : []),
-        'budget',
+        'pay',
+        'left',
       ]
     : [
         ...(askAim ? (['aim'] as Step[]) : []),
         'who',
         ...(together ? (['names', 'equity', 'split'] as Step[]) : (['equity'] as Step[])),
-        ...(together && payBy === 'income' ? (['income'] as Step[]) : []),
+        'pay',
+        'left',
         ...(askOffer ? (['offer'] as Step[]) : []),
+        ...(askGross ? (['gross'] as Step[]) : []),
       ];
   const step = steps[Math.min(i, steps.length - 1)];
   const last = i >= steps.length - 1;
@@ -127,9 +134,18 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
         });
     }
     if (step === 'split' && rent) await saveSettings({ rentPayBy: rentPay });
-    if (step === 'budget') {
-      const b = num(budget);
-      if (b != null) await saveSettings({ budgetMonthly: b });
+    if (step === 'left') {
+      const b = num(left);
+      if (b != null) await saveSettings({ leftMonthly: b, budgetMonthly: 0 });
+    }
+    if (step === 'gross') {
+      const cur = await getSettings();
+      const a = num(gross);
+      const b = num(partnerGross);
+      await saveSettings({
+        ...(a != null ? { incomeYearly: a } : {}),
+        ...(together ? { partner: { ...cur.partner, ...(b != null ? { incomeYearly: b } : {}) } } : {}),
+      });
     }
     if (step === 'split' && !rent) {
       // Nobody owns a rental, so the rent follows income when the monthly
@@ -140,13 +156,13 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
         ...(payBy === 'ownership' ? { ownershipPct: own } : {}),
       });
     }
-    if (step === 'income') {
+    if (step === 'pay') {
       const cur = await getSettings();
       const a = num(income);
       const b = num(partnerIncome);
       await saveSettings({
         ...(a != null ? { incomeMonthly: a } : {}),
-        partner: { ...cur.partner, ...(b != null ? { incomeMonthly: b } : {}) },
+        ...(together ? { partner: { ...cur.partner, ...(b != null ? { incomeMonthly: b } : {}) } } : {}),
       });
     }
     if (step === 'offer') {
@@ -205,6 +221,10 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
     if (last) await finish();
     else setI(i + 1);
   };
+
+  // What the live lines count from: the answers so far, else what was saved.
+  const payNow = (num(income) ?? settings.incomeMonthly) + (together ? (num(partnerIncome) ?? settings.partner.incomeMonthly) : 0);
+  const grossNow = (num(gross) ?? 0) + (together ? (num(partnerGross) ?? 0) : 0);
 
   // Said once, on the first question.
   const calm = pick(['Alt dette kan du endre senere, så ingen stress.', 'You can change all of this later, no stress.']);
@@ -286,14 +306,6 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
             </fieldset>
           </Q>
         )}
-        {step === 'budget' && (
-          <Q
-            key="budget"
-            q={together ? pick(['Hvor mye kan dere bruke på husleie i måneden?', 'How much can you spend on rent a month?']) : pick(['Hvor mye kan du bruke på husleie i måneden?', 'How much can you spend on rent a month?'])}
-          >
-            <Input label="kr" value={budget} set={setBudget} placeholder="15 000" />
-          </Q>
-        )}
         {step === 'split' && !rent && (
           <Q
             key="split"
@@ -339,19 +351,89 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
             )}
           </Q>
         )}
-        {step === 'income' && (
+        {step === 'pay' && !together && (
           <Q
-            key="income"
-            q={pick(['Hvor mye får hver av dere utbetalt i måneden?', 'How much does each of you take home a month?'])}
-            note={pick([
-              rent ? 'Etter skatt, slik det står på lønnsslippen. Vi bruker det bare til å dele husleien mellom dere.' : 'Etter skatt, slik det står på lønnsslippen. Vi bruker det bare til å dele kostnaden mellom dere.',
-              'After tax, as on your payslip. We only use it to split the cost between you.',
-            ])}
+            key="pay"
+            q={pick(['Hvor mye får du utbetalt i måneden?', 'How much do you take home a month?'])}
+            note={pick(['Lønna etter skatt, slik den kommer inn på kontoen. Da kan vi vise hva du har igjen med hver bolig.', 'Your pay after tax, as it reaches your account. Then we can show what you have left with each home.'])}
+          >
+            <Input label="kr" value={income} set={setIncome} placeholder="40 000" />
+          </Q>
+        )}
+        {step === 'pay' && together && (
+          <Q
+            key="pay2"
+            q={pick(['Hvor mye får dere utbetalt i måneden?', 'How much do you each take home a month?'])}
+            note={pick(['Lønna etter skatt for hver av dere, slik den kommer inn på kontoen.', 'Each of your pay after tax, as it reaches your account.'])}
           >
             <div class="bb-guide-fields">
               <Input label={`${me}, kr`} value={income} set={setIncome} placeholder="40 000" />
               <Input label={`${other}, kr`} value={partnerIncome} set={setPartnerIncome} placeholder="40 000" />
             </div>
+          </Q>
+        )}
+        {step === 'left' && (
+          <Q
+            key="left"
+            q={
+              rent
+                ? pick(['Hvor mye ønsker du å ha igjen hver måned når husleia er betalt?', 'How much do you want left each month once the rent is paid?', 'Hvor mye ønsker dere å ha igjen hver måned når husleia er betalt?'])
+                : pick(['Hvor mye ønsker du å ha igjen hver måned når boligen er betalt?', 'How much do you want left each month once the home is paid for?', 'Hvor mye ønsker dere å ha igjen hver måned når boligen er betalt?'])
+            }
+            note={
+              rent
+                ? pick([
+                    'Det som er igjen av lønna når husleia er trukket. Resten går til mat, sparing, ferie og alt annet. Vi sier ifra når en bolig gir deg mindre.',
+                    'What’s left of your pay once the rent is taken. The rest goes to food, savings, holidays and everything else. We’ll tell you when a home leaves you less.',
+                    'Det som er igjen av lønna når husleia er trukket. Resten går til mat, sparing, ferie og alt annet. Vi sier ifra når en bolig gir dere mindre.',
+                  ])
+                : pick([
+                    'Det som er igjen av lønna når lånet (renter og avdrag), felleskostnadene og kommunale avgifter er trukket. Resten går til mat, sparing, ferie og alt annet. Vi sier ifra når en bolig gir deg mindre.',
+                    'What’s left of your pay once the loan (interest and repayments), shared costs and municipal fees are taken. The rest goes to food, savings, holidays and everything else. We’ll tell you when a home leaves you less.',
+                    'Det som er igjen av lønna når lånet (renter og avdrag), felleskostnadene og kommunale avgifter er trukket. Resten går til mat, sparing, ferie og alt annet. Vi sier ifra når en bolig gir dere mindre.',
+                  ])
+            }
+          >
+            <Input label="kr" value={left} set={setLeft} placeholder="20 000" />
+            {payNow > 0 && num(left) != null && (
+              <p class="bb-guide-live">
+                {rent
+                  ? pick([`Da kan husleia være opptil ${kr(Math.max(0, payNow - (num(left) ?? 0)))} i måneden.`, `Then the rent can be up to ${kr(Math.max(0, payNow - (num(left) ?? 0)))} a month.`])
+                  : pick([
+                      `Da kan boligen koste deg opptil ${kr(Math.max(0, payNow - (num(left) ?? 0)))} i måneden.`,
+                      `Then the home can cost you up to ${kr(Math.max(0, payNow - (num(left) ?? 0)))} a month.`,
+                      `Da kan boligen koste dere opptil ${kr(Math.max(0, payNow - (num(left) ?? 0)))} i måneden.`,
+                    ])}
+              </p>
+            )}
+          </Q>
+        )}
+        {step === 'gross' && (
+          <Q
+            key="gross"
+            q={together ? pick(['Hva tjener dere i året, før skatt?', 'What do you each earn a year, before tax?']) : pick(['Hva tjener du i året, før skatt?', 'What do you earn a year, before tax?'])}
+            note={pick([
+              'Står på skattemeldingen. Banker låner sjelden ut mer enn fem ganger det, så vi bruker det til du har beløpet fra banken.',
+              'It’s on your tax return. Banks rarely lend more than five times that, so we use it until you have the bank’s amount.',
+            ])}
+          >
+            {together ? (
+              <div class="bb-guide-fields">
+                <Input label={`${me}, kr`} value={gross} set={setGross} placeholder="600 000" />
+                <Input label={`${other}, kr`} value={partnerGross} set={setPartnerGross} placeholder="600 000" />
+              </div>
+            ) : (
+              <Input label="kr" value={gross} set={setGross} placeholder="600 000" />
+            )}
+            {grossNow > 0 && (
+              <p class="bb-guide-live">
+                {pick([
+                  `Da kan du trolig låne opptil ${kr(grossNow * MAX_DEBT_TO_INCOME)}.`,
+                  `Then you can likely borrow up to ${kr(grossNow * MAX_DEBT_TO_INCOME)}.`,
+                  `Da kan dere trolig låne opptil ${kr(grossNow * MAX_DEBT_TO_INCOME)}.`,
+                ])}
+              </p>
+            )}
           </Q>
         )}
         {step === 'offer' && (

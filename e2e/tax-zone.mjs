@@ -75,8 +75,8 @@ async function panel(id) {
   const figure = norm(await after.innerText().catch(() => ''));
   await after.hover().catch(() => {});
   const shown = norm(await until(async () => ui.loc('.bb-tip.is-on', { host: '[data-boligbok="tips"]' }).innerText(), 3000));
-  await ui.loc('.bb-panel button.bb-whatis', { hasText: 'Etter rentefradrag' }).click().catch(() => {});
-  const why = norm(await until(async () => ui.loc('.bb-panel #bb-x-afterTax').innerText(), 3000));
+  // The ledger's Rentefradrag row says the rate.
+  const why = norm(await until(async () => ui.loc('.bb-panel .bb-ledger').innerText(), 3000));
   // Save it, with a real click, for Compare.
   await ui.loc('.bb-panel .bb-tagpick .bb-mark', { hasText: 'Kanskje' }).click().catch(() => {});
   await until(async () => !!(await store())[`listing:${id}`], 3000);
@@ -87,10 +87,10 @@ if (altaId && osloId) {
   const alta = await panel(altaId);
   check('Alta panel: hover note says 18,5 %', alta.tip.includes('18,5 %') && !alta.tip.includes('22 %'), alta.tip);
   check('Alta panel: the note on screen says 18,5 %', alta.shown.includes('18,5 %'), alta.shown.slice(0, 160));
-  check('Alta panel: explanation works the deduction out at 18,5 %', alta.why.includes('18,5 % av'), alta.why.slice(-200));
+  check('Alta panel: ledger Rentefradrag row says 18,5 %', alta.why.includes('Du får 18,5 % skattefradrag'), alta.why.slice(0, 400));
   const oslo = await panel(osloId);
   check('Oslo panel: hover note says 22 %', oslo.tip.includes('22 %') && !oslo.tip.includes('18,5 %'), oslo.tip);
-  check('Oslo panel: explanation works it out at 22 %', oslo.why.includes('22 % av'), oslo.why.slice(-200));
+  check('Oslo panel: ledger Rentefradrag row says 22 %', oslo.why.includes('Du får 22 % skattefradrag'), oslo.why.slice(0, 400));
   const st = await store();
   check('Alta home: kommune from the matrikkel is in Finnmark', st[`listing:${altaId}`]?.facts?.matrikkel?.[0]?.startsWith('56'), JSON.stringify(st[`listing:${altaId}`]?.facts?.matrikkel));
 

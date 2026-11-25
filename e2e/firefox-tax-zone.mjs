@@ -44,10 +44,8 @@ async function panel(id) {
     if (t.includes('rentefradrag')) { tip = norm(await e.getAttribute('data-bb-tip')); figure = norm(t); break; }
   }
   let why = '';
-  for (const b of await root.findElements(By.css('.bb-panel button.bb-whatis'))) {
-    if ((await b.getAttribute('textContent')).includes('Etter rentefradrag')) { await driver.executeScript('arguments[0].scrollIntoView({block:"center"})', b); await b.click(); await sleep(400); break; }
-  }
-  const notes = await root.findElements(By.css('#bb-x-afterTax'));
+  // The ledger's Rentefradrag row says the rate.
+  const notes = await root.findElements(By.css('.bb-panel .bb-ledger'));
   if (notes.length) why = norm(await notes[0].getText());
   for (const m of await root.findElements(By.css('.bb-panel .bb-tagpick .bb-mark'))) if ((await m.getText()).includes('Kanskje')) { await m.click(); await sleep(800); break; }
   return { tip, figure, why };
@@ -68,10 +66,10 @@ try {
   check('an Alta and an Oslo home on the searches', !!altaId && !!osloId, `${altaId} / ${osloId}`);
   const alta = await panel(altaId);
   check('Alta panel: hover note says 18,5 %', alta.tip.includes('18,5 %') && !alta.tip.includes('22 %'), alta.tip);
-  check('Alta panel: explanation works it out at 18,5 %', alta.why.includes('18,5 % av'), alta.why.slice(-160));
+  check('Alta panel: ledger Rentefradrag row says 18,5 %', alta.why.includes('Du får 18,5 % skattefradrag'), alta.why.slice(0, 300));
   const oslo = await panel(osloId);
   check('Oslo panel: hover note says 22 %', oslo.tip.includes('22 %') && !oslo.tip.includes('18,5 %'), oslo.tip);
-  check('Oslo panel: explanation works it out at 22 %', oslo.why.includes('22 % av'), oslo.why.slice(-160));
+  check('Oslo panel: ledger Rentefradrag row says 22 %', oslo.why.includes('Du får 22 % skattefradrag'), oslo.why.slice(0, 300));
   await driver.get(`${D}#compare=${altaId},${osloId}`); await sleep(1500);
   let row = [];
   for (const tr of await driver.findElements(By.css('.bb-cmp tbody tr'))) if ((await tr.getText()).includes('Etter rentefradrag')) { row = await Promise.all((await tr.findElements(By.css('td'))).map((td) => td.getText())); break; }

@@ -380,11 +380,18 @@ a.bb-btn {
   min-width: 1216px;
 }
 .bb-homes-table--travel { min-width: 1326px; }
+/* The Igjen column takes its room from the note, so the table never widens. */
+.bb-homes-table.bb-homes-table--left th.bb-note-col { width: 100px; }
+.bb-homes-table.bb-homes-table--left th.bb-col-tags { width: 130px; }
+/* The home's column has a set share here, so a long address wraps in it
+   rather than running under the price. */
+.bb-homes-table .bb-home { min-width: 0; }
 .bb-homes-table th.bb-sel-col { width: 28px; }
 .bb-homes-table th.bb-col-price { width: 100px; }
 .bb-homes-table th.bb-col-area { width: 60px; }
 .bb-homes-table th.bb-col-ppsqm { width: 70px; }
 .bb-homes-table th.bb-col-monthly { width: 84px; }
+.bb-homes-table th.bb-col-left { width: 84px; }
 .bb-homes-table th.bb-col-travel { width: 110px; }
 .bb-homes-table th.bb-col-tags { width: 140px; }
 .bb-homes-table th.bb-note-col { width: 180px; }
@@ -2556,4 +2563,69 @@ tr:hover .bb-row-acts,
 
 .bb-deal-congrats span {
   color: var(--ink-2);
+}
+
+/* Økonomi: what you want left and what that leaves for the home, two sides of one number. */
+.bb-money-pair {
+  margin: 6px -14px 0;
+  padding: 0 14px 12px;
+  border-radius: 4px;
+  background: var(--paper-2);
+}
+.bb-money-pair .bb-set-list {
+  margin-top: 0;
+}
+.bb-money-pair .bb-set-row:last-child {
+  border-bottom: 0;
+}
+.bb-money-split {
+  margin-top: 6px;
+}
+.bb-money-split-legend {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+.bb-money-gross {
+  margin-top: 6px;
+}
+.bb-money-gross .bb-set-row {
+  border-top: 1px dashed var(--rule-strong);
+}
+.bb-set-row dd {
+  white-space: nowrap;
+}
+.bb-guide-live {
+  margin: 14px 0 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.bb-warn-text {
+  color: var(--warn);
+}
+.bb-cmp-mb {
+  max-width: 200px;
+  margin: 4px 0;
+}
+.bb-left-col {
+  white-space: nowrap;
+}
+/* A fixed slot, so the amounts line up whether or not a mark is there. */
+.bb-left-mark {
+  display: inline-flex;
+  justify-content: center;
+  width: 16px;
+  margin-left: 6px;
+  vertical-align: -2px;
+}
+.bb-left-mark svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.25;
+}
+.bb-pen-icon {
+  color: var(--pen);
+}
+.bb-warn-icon {
+  color: var(--warn);
 }

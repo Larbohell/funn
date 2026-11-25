@@ -7,10 +7,11 @@ import { saveSettings } from '../lib/store';
 import type { Buyer, Settings } from '../lib/types';
 import { aimKind } from '../lib/aim';
 import { Editable } from '../ui/components';
+import { useOffers } from '../ui/state';
 import { meLabel, partnerLabel } from '../ui/names';
 
 
-type NumField = 'equity' | 'incomeMonthly';
+type NumField = 'equity' | 'incomeMonthly' | 'incomeYearly';
 
 /**
  * Alone (the default, exactly as simple as before) or together, with one
@@ -26,11 +27,13 @@ export function Buyers({ settings }: { settings: Settings }) {
   const rent = aimKind(settings) === 'rent';
   const share = myShare(settings, rent ? 'rent' : 'buy');
 
-  // Income is only asked for when it decides who pays what.
-  const byIncome = rent ? settings.rentPayBy === 'income' : settings.payBy === 'income';
+  // Pay is what's left is counted from; gross income only until the bank's amount is typed.
+  const offers = useOffers();
+  const askGross = !rent && !!offers && !offers.amount;
   const rows: [NumField, string, string?][] = [
     ...(rent ? [] : [['equity', pick(['Egenkapital', 'Equity'])] as [NumField, string]]),
-    ...(byIncome ? [['incomeMonthly', pick(['Utbetalt i måneden', 'Paid each month']), pick(['etter skatt', 'after tax'])] as [NumField, string, string]] : []),
+    ['incomeMonthly', pick(['Utbetalt i måneden', 'Take-home pay a month']), pick(['etter skatt', 'after tax'])],
+    ...(askGross ? [['incomeYearly', pick(['Inntekt i året', 'Yearly income']), pick(['før skatt', 'before tax'])] as [NumField, string, string]] : []),
   ];
   // Nothing entered shows as a blank line to fill in.
   const fmt = (n: number) => (n ? kr(n) : '');
@@ -94,9 +97,9 @@ export function Buyers({ settings }: { settings: Settings }) {
                       <Editable label={`${label}, ${me}`} value={settings[f]} format={fmt} onSave={(n) => set({ [f]: n ?? 0 } as Partial<Settings>)} />
                     </td>
                     <td class="bb-num-col">
-                      <Editable label={`${label}, ${other}`} value={settings.partner[f]} format={fmt} onSave={(n) => setPartner({ [f]: n ?? 0 })} />
+                      <Editable label={`${label}, ${other}`} value={settings.partner[f] ?? 0} format={fmt} onSave={(n) => setPartner({ [f]: n ?? 0 })} />
                     </td>
-                    <td class="bb-num-col bb-people-sum">{hh[f] ? amount(hh[f]) : null}</td>
+                    <td class="bb-num-col bb-people-sum">{hh[f] ? amount(hh[f] ?? 0) : null}</td>
                   </tr>
                 ))}
               </tbody>

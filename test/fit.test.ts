@@ -29,16 +29,12 @@ describe('fit marks', () => {
     expect(m?.kind).toBe('equity');
     expect((m as { over: number }).over).toBeGreaterThan(100_000);
   });
-  it('marks over budget only when a budget is set, and the limit wins', () => {
+  it('gives no budget mark any more: the month is month.ts', () => {
     const f = { askingPrice: 3_000_000, ownershipType: 'Selveier' };
-    expect(mark(f, s({ budgetMonthly: 0 }))).toBeUndefined();
-    const m = mark(f, s({ budgetMonthly: 10_000 }));
-    expect(m?.kind).toBe('budget');
-    expect((m as { over: number }).over).toBeGreaterThan(0);
+    expect(mark(f, s({ budgetMonthly: 10_000 }))).toBeUndefined();
     expect(mark({ ...f, askingPrice: 6_000_000 }, s({ budgetMonthly: 10_000 }))?.kind).toBe('limit');
   });
-  it('marks rentals over budget, never over the borrowing limit', () => {
-    expect(mark({ rentMonthly: 20_000 }, s({ budgetMonthly: 15_000 }), 'rent')?.kind).toBe('budget');
+  it('never marks rentals over the borrowing limit', () => {
     expect(mark({ rentMonthly: 20_000 }, s({ canBorrow: 1 }), 'rent')).toBeUndefined();
   });
   it('never calls a home too expensive from example numbers', () => {

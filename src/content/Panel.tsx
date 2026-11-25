@@ -30,6 +30,9 @@ import { useListing } from '../ui/state';
 import { useTravel } from '../ui/travel';
 import { TravelLines } from '../ui/TravelLines';
 import { equityTip } from '../ui/equityTip';
+import { limitMark } from '../lib/fit';
+import { monthSplit } from '../lib/month';
+import { MonthBlock } from '../ui/MonthBlock';
 import { afterTaxTip } from '../ui/afterTaxTip';
 import { TIP } from '../ui/tips';
 import { CostNotes } from './CostNotes';
@@ -160,6 +163,8 @@ export function Panel({ ctx, settings, gallery, peek }: { ctx: ListingContext; s
   const trend = listing ? priceTrend(listing) : undefined;
   const place = placeLine(facts.localArea, facts.city);
   const needsOffer = cost.kind === 'buy' && cost.missing === 'offer';
+  const month = monthSplit(cost, settings);
+  const mark = limitMark(cost, facts, settings);
   const split = cost.incomplete ? undefined : splitMonthly(settings, cost.monthly, { me: meLabel(), partner: partnerLabel() }, cost.kind, 10);
   const ledgerOpen = settings.ledgerOpen || (cost.incomplete && !needsOffer);
 
@@ -340,7 +345,7 @@ export function Panel({ ctx, settings, gallery, peek }: { ctx: ListingContext; s
               <p class="bb-sum-sub bb-num">
                 {[
                   cost.kind === 'buy' ? (
-                    <AfterTax cost={cost} together={settings.together} />
+                    month ? null : <AfterTax cost={cost} together={settings.together} />
                   ) : cost.deposit > 0 ? (
                     t('depositLine', { amount: kr(cost.deposit) })
                   ) : null,
@@ -358,6 +363,15 @@ export function Panel({ ctx, settings, gallery, peek }: { ctx: ListingContext; s
               {split && (
                 <p class="bb-sum-split bb-num">
                   {split.map((p) => `${p.name} ${kr(p.amount)}`).join(' · ')}
+                </p>
+              )}
+              {month ? (
+                <MonthBlock m={month} cost={cost} mark={mark} settings={settings} />
+              ) : (
+                <p class="bb-month-ask">
+                  <button type="button" class="bb-link" onClick={() => act.openDashboard('money')}>
+                    {t(settings.together ? 'monthAskTogether' : 'monthAsk')}
+                  </button>
                 </p>
               )}
               {cost.kind === 'buy' && cost.equityShortfall > 0 && settings.equitySet && (

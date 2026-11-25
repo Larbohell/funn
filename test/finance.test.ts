@@ -80,7 +80,7 @@ describe('buying together', () => {
   const partner = { name: 'Kari', equity: 700_000, incomeMonthly: 60_000 };
   it('adds up both buyers for costs and the borrowing limit', () => {
     const s = withLoan({ ...base, together: true, partner }, state([]));
-    expect(s.household).toEqual({ equity: 1_000_000, incomeMonthly: 100_000 });
+    expect(s.household).toEqual({ equity: 1_000_000, incomeMonthly: 100_000, incomeYearly: 0 });
     const c = buyCost({ askingPrice: 4_000_000, salesCosts: 100_000 }, {}, withLoan({ ...base, together: true, partner }, state([offer('dnb', 5)])));
     expect(c.loan).toBe(3_100_000);
   });

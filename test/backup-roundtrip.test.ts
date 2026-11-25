@@ -29,6 +29,6 @@ describe('backup round trip', () => {
     const s = sanitizeSettings(profile.settings) as unknown as Record<string, unknown>;
     // Income and other debt were dropped with the purchase calculator; old backups still carry them.
     const dropped = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([f]) => f !== 'grossIncomeYearly' && f !== 'otherDebt')) : v);
-    for (const [k, v] of Object.entries(profile.settings as object)) if (k in s) expect([k, s[k]]).toEqual([k, k === 'partner' ? dropped(v) : v]);
+    for (const [k, v] of Object.entries(profile.settings as object)) if (k in s) expect([k, s[k]]).toEqual([k, k === 'partner' ? { incomeYearly: 0, ...(dropped(v) as object) } : v]);
   });
 });

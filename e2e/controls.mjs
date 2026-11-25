@@ -236,13 +236,13 @@ await dash.waitForLoadState('domcontentloaded');
 await dash.waitForTimeout(800);
 check('panel: nudge opens Finances', dash.url().includes('#money'), dash.url());
 check('book: first visit to Finances opens the guide', (await dash.locator('.bb-guide').count()) === 1);
-check('book: the guide asks three questions (alone or together first), none about income', (await dash.locator('.bb-guide-count').innerText().catch(() => '')) === '1 av 3' && !(await dash.locator('.bb-guide').innerText()).includes('utbetalt'));
+check('book: the guide starts with alone or together, six or seven questions with pay and wanted left', /^1 av [67]$/.test(await dash.locator('.bb-guide-count').innerText().catch(() => '')), await dash.locator('.bb-guide-count').innerText().catch(() => ''));
 await dash.locator('.bb-guide-top button').click();
 await dash.waitForTimeout(300);
 check('book: guide can be skipped, and stays skipped', (await dash.locator('.bb-guide').count()) === 0 && (await store()).settings?.guideDone === true);
 await dash.locator('.bb-set-row .bb-whatis').first().click();
 check('book: "Hva er dette?" opens a note', (await dash.locator('.bb-set-row .bb-explain').innerText().catch(() => '')).includes('BSU'));
-check('book: no net income in Finances', (await dash.locator('.bb-set-row', { hasText: 'inntekt' }).count()) === 0 && !(await dash.locator('main').innerText()).includes('av inntekten'));
+check('book: Finances asks take-home pay, and what you want left', (await dash.locator('.bb-set-row', { hasText: 'Utbetalt i måneden' }).count()) === 1 && (await dash.locator('.bb-set-row', { hasText: 'Ønsker å ha igjen' }).count()) === 1);
 // The purchase calculator is gone; what the bank lends lives on the offers.
 check('book: no separate purchase calculator', (await dash.locator('.bb-afford').count()) === 0 && !(await dash.locator('main').innerText()).includes('Hva kan du kjøpe for'));
 const borrow = dash.locator('.bb-loan-amount');
@@ -260,7 +260,7 @@ await dash.waitForTimeout(300);
 const partnerEquity = dash.locator('.bb-people tbody tr').first().locator('button.bb-editable').nth(1);
 const blankBox = await partnerEquity.boundingBox();
 check('book: an amount not entered yet is a blank line to fill in', (await partnerEquity.getAttribute('data-empty')) === '' && blankBox?.width > 40 && !/[–\d]/.test(await partnerEquity.evaluate((el) => el.lastChild?.nodeType === 3 ? el.lastChild.textContent : '')), JSON.stringify(blankBox));
-check('book: together, income is not asked for when the split is by ownership', (await dash.locator('.bb-people tbody tr').count()) === 1);
+check('book: together, pay is asked for each of you even when the split is by ownership', (await dash.locator('.bb-people tbody tr', { hasText: 'Utbetalt i måneden' }).count()) === 1);
 await partnerEquity.click();
 await dash.waitForTimeout(200);
 await dash.keyboard.press('Control+A');
@@ -268,11 +268,11 @@ await dash.keyboard.type('300000');
 await dash.keyboard.press('Enter');
 await dash.waitForTimeout(300);
 check('book: buying together stores the other buyer', await until(async () => { const st = (await store()).settings; return st?.together === true && st.partner?.equity === 300000; }));
-check('book: together, equity shows the sum', (await dash.locator('.bb-people tbody tr').first().locator('.bb-people-sum').innerText()).replace(/\s/g, '') === String(500000 + 300000));
+check('book: together, equity shows the sum', (await dash.locator('.bb-people tbody tr', { hasText: 'Egenkapital' }).first().locator('.bb-people-sum').innerText()).replace(/\s/g, '') === String(500000 + 300000));
 await dash.locator('input[name="payBy"]').nth(1).check();
 check('book: splitting by income asks what each of you is paid', await until(async () => (await dash.locator('.bb-people tbody tr', { hasText: 'Utbetalt i måneden' }).count()) === 1, 2000));
 await dash.locator('input[name="payBy"]').nth(0).check();
-check('book: back to ownership, the income row goes away', await until(async () => (await dash.locator('.bb-people tbody tr').count()) === 1, 2000));
+check('book: back to ownership, the pay row stays', await until(async () => (await dash.locator('.bb-people tbody tr', { hasText: 'Utbetalt i måneden' }).count()) === 1, 2000));
 check('book: no standalone rate field', (await dash.locator('.bb-set-list', { hasText: 'Nedbetaling' }).count()) === 0);
 const addOffer = async (bank, rate, years = '') => {
   const f = dash.locator('.bb-offer-form input');
@@ -337,36 +337,37 @@ const migrated = after?.offers?.offers?.find((o) => o.ratePct === 4.4);
 check('upgrade: old rate settings become the offer in use', migrated?.years === 20 && migrated.feeMonthly === 75 && migrated.bank === 'Mitt anslag' && after.offers.selected === migrated.id, JSON.stringify(after?.offers));
 check('upgrade: old rate settings are not kept', !('ratePct' in (after?.settings ?? {})));
 
-// Fit marks on search cards: over the borrowing limit, over the monthly budget,
-// nothing on homes that fit. The marks are always on: an "off" stored by an
-// older version is ignored.
+// Fit marks on search cards: over the borrowing limit, the month bar with
+// what you have left, and one verdict when that is less than you wanted.
+// The marks are always on: an "off" stored by an older version is ignored.
 await dash.bringToFront();
 await dash.goto(dash.url().replace(/#.*$/, '#money'));
 await dash.waitForTimeout(500);
-check('book: monthly budget field in Finances', (await dash.locator('.bb-set-row', { hasText: 'Budsjett i måneden' }).count()) === 1);
-check('book: no budget yet shows the same blank line', (await dash.locator('.bb-set-row', { hasText: 'Budsjett i måneden' }).locator('button.bb-editable').getAttribute('data-empty')) === '' && !(await dash.locator('main').innerText()).includes('Ikke satt'));
+check('book: "Ønsker å ha igjen" field in Finances', (await dash.locator('.bb-set-row', { hasText: 'Ønsker å ha igjen' }).count()) === 1);
+check('book: no pay yet shows a blank line, no "Ikke satt"', (await dash.locator('.bb-set-row', { hasText: 'Utbetalt i måneden' }).locator('button.bb-editable').getAttribute('data-empty')) === '' && !(await dash.locator('main').innerText()).includes('Ikke satt'));
 const setS = (p) => sw.evaluate(async (p) => { const { settings } = await chrome.storage.local.get('settings'); await chrome.storage.local.set({ settings: { ...settings, ...p } }); }, p);
 const setO = (p) => sw.evaluate(async (p) => { const { offers } = await chrome.storage.local.get('offers'); await chrome.storage.local.set({ offers: { ...offers, ...p } }); }, p);
 // What the bank lends is given (3 mill.): an example loan never marks a home (welcome.mjs).
 await setO({ amount: 3000000 });
-await setS({ together: false, equity: 400000, budgetMonthly: 0 });
+await setS({ together: false, equity: 400000, incomeMonthly: 0, leftMonthly: 0, budgetMonthly: 0 });
 await page.bringToFront();
 await go('https://www.finn.no/realestate/homes/search.html');
-// Each card's money line: its mark (the words and the tip) and its budget scale.
+// Each card's money line: its mark (the words and the tip) and its month bar.
 const cardStates = async () => {
   const out = [];
   for (let i = 0, n = await ui.hosts(CARD); i < n; i++) {
     const s = await ui.loc('.bb-card', { host: CARD, hostIndex: i }).evaluate((el) => {
       const mark = el.querySelector('.bb-card-limit');
-      const scale = el.querySelector('.bb-scale');
+      const bar = el.querySelector('.bb-mb');
       return {
         mark: !!mark,
         over: !!mark && mark.textContent.includes('Over det du kan kjøpe for'),
         equity: !!mark && mark.textContent.includes('For lite egenkapital'),
         tip: mark?.getAttribute('data-bb-tip') ?? '',
-        scale: !!scale,
-        muted: !!scale?.classList.contains('bb-scale--muted'),
-        under: !!el.querySelector('.bb-card-under'),
+        bar: !!bar,
+        muted: !!bar?.classList.contains('bb-mb--muted'),
+        left: el.querySelector('.bb-card-left')?.textContent ?? '',
+        verdict: !!el.querySelector('.bb-card-verdict'),
       };
     }).catch(() => null);
     if (s) out.push(s);
@@ -375,29 +376,30 @@ const cardStates = async () => {
 };
 const limitMarks = await until(async () => (await ui.loc('.bb-card-limit', { host: CARD }).count()) || undefined, 4000);
 check('card: homes over the borrowing limit get a pencil mark', limitMarks > 3, `${limitMarks} marked`);
+check('card: no month bar before the pay is known', (await ui.loc('.bb-mb', { host: CARD }).count()) === 0);
 // Homes within reach but short on equity get the same pencil mark with other
 // words, and which home comes first on Finn varies, so look at every mark.
 const marks = (await cardStates()).filter((s) => s.mark);
 const overMarks = marks.filter((s) => s.over);
 check('card: the mark says why', overMarks.length > 0 && marks.every((s) => s.over || s.equity), `${overMarks.length} over, ${marks.filter((s) => s.equity).length} short on equity, ${marks.filter((s) => !s.over && !s.equity).length} other`);
 check('card: the over-limit tip speaks of what the bank lends', overMarks.length > 0 && overMarks.every((s) => s.tip.includes('over det banken låner')), `${overMarks.filter((s) => !s.tip.includes('over det banken låner')).length} of ${overMarks.length} without`);
-// Over what you can buy for is then the one money verdict, however high the
-// budget: the budget scale goes grey and says nothing about room under it.
-await setS({ budgetMonthly: 10000000 });
-const scales = (await until(async () => { const s = (await cardStates()).filter((x) => x.scale); return s.some((x) => x.over) && s.some((x) => !x.over) ? s : undefined; }, 4000)) ?? [];
-const scalesOver = scales.filter((s) => s.over);
-const scalesRest = scales.filter((s) => !s.over);
-check('card: over what you can buy for, the budget scale goes grey with no "under"', scalesOver.length > 3 && scalesOver.every((s) => s.muted && !s.under), `${scalesOver.length} over, ${scalesOver.filter((s) => !s.muted || s.under).length} wrong`);
-check('card: other homes keep the coloured scale and the room left', scalesRest.length > 0 && scalesRest.every((s) => !s.muted && s.under), `${scalesRest.length} others, ${scalesRest.filter((s) => s.muted || !s.under).length} wrong`);
+// Over what you can buy for is then the one money verdict: the month bar goes
+// grey and no "less than you wanted" line is added.
+await setS({ incomeMonthly: 10000000, leftMonthly: 1000 });
+const bars = (await until(async () => { const s = (await cardStates()).filter((x) => x.bar); return s.some((x) => x.over) && s.some((x) => !x.mark) ? s : undefined; }, 4000)) ?? [];
+const barsOver = bars.filter((s) => s.over);
+const barsRest = bars.filter((s) => !s.mark);
+check('card: over what you can buy for, the month bar goes grey with no verdict', barsOver.length > 3 && barsOver.every((s) => s.muted && !s.verdict), `${barsOver.length} over, ${barsOver.filter((s) => !s.muted || s.verdict).length} wrong`);
+check('card: other homes keep the coloured bar and say what is left', barsRest.length > 0 && barsRest.every((s) => !s.muted && /kr igjen/.test(s.left)), `${barsRest.length} others, ${barsRest.filter((s) => s.muted || !/kr igjen/.test(s.left)).length} wrong`);
 await setO({ amount: 100000000 });
-await setS({ equity: 50000000, budgetMonthly: 1000 });
-const overBudget = await until(async () => (await ui.loc('.bb-card-cost--over', { host: CARD }).count()) || undefined, 4000);
-check('card: over budget turns the cost red with how much over', overBudget > 3 && /[\d\s\u00a0]+ over budsjettet/.test(await ui.loc('.bb-card-cost--over', { host: CARD }).first().innerText()), `${overBudget} marked`);
+await setS({ equity: 50000000, incomeMonthly: 30000, leftMonthly: 29000 });
+const tight = await until(async () => (await ui.loc('.bb-card-verdict--tight', { host: CARD }).count()) || undefined, 4000);
+check('card: less left than wanted gets one amber line', tight > 3 && /Mindre igjen enn de [\d\s\u00a0]+kr du ønsket deg/.test(await ui.loc('.bb-card-verdict--tight', { host: CARD }).first().innerText()), `${tight} marked`);
 check('card: limit mark gone when it fits', (await ui.loc('.bb-card-limit', { host: CARD }).count()) === 0);
-await setS({ budgetMonthly: 10000000 });
-check('card: homes that fit get no mark', await until(async () => (await ui.loc('.bb-card-cost--over', { host: CARD }).count()) === 0, 4000));
-await setS({ budgetMonthly: 1000, markOverBudget: false, showCardCost: false, rejectedInResults: 'hide', keyboardSkim: false });
-check('card: an old "off" for the budget mark is ignored', await until(async () => (await ui.loc('.bb-card-cost--over', { host: CARD }).count()) > 3, 4000));
+await setS({ incomeMonthly: 10000000, leftMonthly: 1000 });
+check('card: homes that fit get no verdict', await until(async () => (await ui.loc('.bb-card-verdict', { host: CARD }).count()) === 0, 4000));
+await setS({ incomeMonthly: 30000, leftMonthly: 29000, markOverBudget: false, showCardCost: false, rejectedInResults: 'hide', keyboardSkim: false });
+check('card: an old "off" for the budget mark is ignored', await until(async () => (await ui.loc('.bb-card-verdict--tight', { host: CARD }).count()) > 3, 4000));
 check('card: monthly cost shows even with an old "off"', (await ui.loc('.bb-card-cost', { host: CARD }).count()) > 3);
 
 // Seen and price-drop marks: open a listing, come back, and it says you looked

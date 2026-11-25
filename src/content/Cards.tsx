@@ -1,4 +1,4 @@
-import { ArrowUpToLine, Calculator, CalendarCheck, CalendarPlus, CalendarX2, Check, Columns3, Eye, FileSearchCorner, NotebookPen, Tag, TrendingDown, Undo2, X } from 'lucide-preact';
+import { ArrowUpToLine, Calculator, CalendarCheck, CalendarPlus, CalendarX2, Check, Columns3, Eye, FileSearchCorner, NotebookPen, Tag, TrendingDown, TrendingUp, TriangleAlert, Undo2, X } from 'lucide-preact';
 import { createPortal, memo } from 'preact/compat';
 import { finnTopInset } from './finnChrome';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -7,6 +7,8 @@ import { amount, date, kr, sqm, weekdayTime } from '../lib/format';
 import { pick } from '../lib/explain';
 import { fitNotes, limitMark, type FitNote } from '../lib/fit';
 import { financesUnknown } from '../lib/finance';
+import { monthSplit } from '../lib/month';
+import { MonthBar, monthTip, verdictShort } from '../ui/MonthBar';
 import { isInCalendar, PLANNED_KEY, upcoming, viewingClash } from '../lib/viewings';
 import { browser } from 'wxt/browser';
 import { addedMessage, CalendarAction } from '../ui/CalendarAction';
@@ -652,14 +654,13 @@ const CardBar = memo(function CardBar(props: {
   // The first line keeps the one money mark; the second line says how the home fits.
   const mark = limitMark(cost, facts, settings);
   const notes = fitNotes(facts, settings, props.relisted ? { clash: props.clash } : { listing, openedAt: props.openedAt, clash: props.clash });
-  const budget = settings.budgetMonthly > 0 && cost && !cost.incomplete ? settings.budgetMonthly : 0;
-  const overBudget = mark?.kind === 'budget';
+  const limited = mark?.kind === 'limit' || mark?.kind === 'equity';
+  const month = monthSplit(cost, settings);
   const firstLine = listing?.note.trim().split('\n')[0];
   const viewings = upcoming(facts.viewings);
   const anyInCalendar = !!listing && viewings.some((v) => isInCalendar(listing, v));
-  // Buying together, the budget, the loan and the equity are both buyers'.
+  // Buying together, the pay, the loan and the equity are both buyers'.
   const we = settings.together;
-  const budgetWhy = pick([`Over budsjettet ${we ? 'deres' : 'ditt'} på ${kr(settings.budgetMonthly)} i måneden`, `Over your budget of ${kr(settings.budgetMonthly)} a month`]);
   const limitWhy = mark?.kind !== 'limit' && mark?.kind !== 'equity'
     ? ''
     : mark.kind === 'limit'
@@ -675,25 +676,32 @@ const CardBar = memo(function CardBar(props: {
         {listing && listing.tags.length > 0 && <TagMarks ids={listing.tags} tags={settings.tags} />}
         {props.relisted && <CardRelisted previous={props.relisted} kind={slot.ctx.kind} facts={slot.ctx.facts} />}
         {cost && !cost.incomplete && (
-          <span class={`bb-card-cost${overBudget ? ' bb-card-cost--over' : ''}`} data-bb-tip={overBudget ? budgetWhy : undefined}>
+          <span class="bb-card-cost">
             ≈ <span class="bb-num">{kr(cost.monthly, { round: 100 })}</span>
             <span class="bb-muted">{t('perMonth')}</span>
-            {overBudget && (
-              <span class="bb-card-over bb-num">
-                {pick([`${amount(roundUp(mark.over))} over budsjettet`, `${amount(roundUp(mark.over))} over budget`])}
-                <span class="bb-sr">. {budgetWhy}</span>
-              </span>
-            )}
           </span>
         )}
-        {budget > 0 && cost && !cost.incomplete && (
-          <BudgetScale monthly={cost.monthly} budget={budget} muted={mark?.kind === 'limit'} together={we} />
+        {month && (
+          <span class="bb-card-month" tabIndex={0} {...monthTip(month, cost?.kind === 'rent')}>
+            <MonthBar m={month} muted={limited} />
+            <span class={`bb-card-left bb-num${limited ? ' bb-muted' : month.verdict === 'tight' ? ' bb-card-left--tight' : ''}`}>
+              {month.left < 0
+                ? pick([`${amount(roundUp(-month.left))} for lite`, `${amount(roundUp(-month.left))} short`])
+                : pick([`${kr(Math.floor(month.left / 100) * 100)} igjen`, `${kr(Math.floor(month.left / 100) * 100)} left`])}
+            </span>
+          </span>
         )}
-        {(mark?.kind === 'limit' || mark?.kind === 'equity') && (
+        {limited && (
           <span class="bb-card-limit" data-bb-tip={limitWhy}>
             <ArrowUpToLine aria-hidden="true" />
             {mark.kind === 'limit' ? pick(['Over det du kan kjøpe for', 'More than you can buy for', 'Over det dere kan kjøpe for']) : pick(['For lite egenkapital', 'Not enough equity'])}
             <span class="bb-sr">. {limitWhy}</span>
+          </span>
+        )}
+        {!limited && month?.verdict && (
+          <span class={`bb-card-verdict bb-card-verdict--${month.verdict}`}>
+            {month.verdict === 'tight' ? <TriangleAlert aria-hidden="true" /> : <TrendingUp aria-hidden="true" />}
+            {verdictShort(month)}
           </span>
         )}
         {props.invite && (
@@ -806,28 +814,6 @@ const CardBar = memo(function CardBar(props: {
     </div>
   );
 });
-
-/**
- * A short scale under the monthly cost: how far it is from the budget. Muted
- * when the home is over what you can buy for: then that is the one verdict,
- * and room left under the budget means nothing.
- */
-function BudgetScale({ monthly, budget, muted, together }: { monthly: number; budget: number; muted: boolean; together: boolean }) {
-  const max = budget * 1.4;
-  const pct = Math.min(1, monthly / max) * 100;
-  const over = monthly > budget;
-  // Room left, rounded down so it is never more than there really is.
-  const under = Math.floor((budget - monthly) / 100) * 100;
-  return (
-    <span class="bb-scale-wrap" data-bb-tip={t(together ? 'tipBudgetScaleTogether' : 'tipBudgetScale', { amount: kr(budget) })}>
-      <span class={`bb-scale${muted ? ' bb-scale--muted' : over ? ' bb-scale--over' : ''}`} aria-hidden="true">
-        <i style={{ width: `${pct}%` }} />
-        <b style={{ left: `${(budget / max) * 100}%` }} />
-      </span>
-      {!muted && under >= 100 && <span class="bb-card-under bb-num">{t('fitUnder', { amount: amount(under) })}</span>}
-    </span>
-  );
-}
 
 function FitLine({ note: n, rent }: { note: FitNote; rent: boolean }) {
   switch (n.kind) {

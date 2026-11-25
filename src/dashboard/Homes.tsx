@@ -1,6 +1,6 @@
 import { listingUrl } from '../lib/finn/url';
 import { finnImage, safeLinkUrl } from '../lib/sanitize';
-import { ArrowDown, ArrowUp, CalendarDays, FileText, House, KeyRound, List, MapIcon, Plus, Search, Trash2, Undo2, X } from 'lucide-preact';
+import { ArrowDown, ArrowUp, ArrowUpToLine, TrendingUp, TriangleAlert, CalendarDays, FileText, House, KeyRound, List, MapIcon, Plus, Search, Trash2, Undo2, X } from 'lucide-preact';
 import { Component } from 'preact';
 import { useCallback, useMemo, useRef, useState, useEffect, useLayoutEffect } from 'preact/hooks';
 import { monthlyCost, pricePerSqm, type MonthlyCost } from '../lib/cost';
@@ -23,9 +23,13 @@ type TravelCell = ReturnType<typeof lookup>;
 import { MapView } from './MapView';
 import { OfferNudge } from './OfferNudge';
 import { PhotoButton } from './BookPhotos';
+import { monthSplit, payOf, type MonthSplit } from '../lib/month';
+import { limitMark, type FitMark } from '../lib/fit';
+import { shown as shownMonth, verdictWords } from '../ui/MonthBar';
+import { pick } from '../lib/explain';
 
 type Group = 'current' | 'struck' | 'gone';
-type SortKey = 'added' | 'address' | 'price' | 'area' | 'ppsqm' | 'monthly' | 'viewing' | 'travel';
+type SortKey = 'added' | 'address' | 'price' | 'area' | 'ppsqm' | 'monthly' | 'left' | 'viewing' | 'travel';
 
 interface Row {
   l: TrackedListing;
@@ -34,6 +38,10 @@ interface Row {
   ppsqm?: number;
   viewing?: string;
   group: Group;
+  /** The month with this home, once pay is given. */
+  month?: MonthSplit;
+  /** Over what you can buy for (or short of equity). */
+  limit?: FitMark;
 }
 
 export function groupOf(l: TrackedListing): Group {
@@ -54,6 +62,8 @@ export function buildRows(book: Map<string, TrackedListing>, kind: ListingKind, 
       ppsqm: pricePerSqm(cost, l.facts),
       viewing: nextViewing(l.facts.viewings)?.start,
       group: groupOf(l),
+      month: monthSplit(cost, settings),
+      limit: limitMark(cost, l.facts, settings),
     });
   }
   return rows;
@@ -76,6 +86,7 @@ const SORTERS: Record<SortKey, (a: Row, b: Row) => number> = {
   ppsqm: (a, b) => (a.ppsqm ?? Infinity) - (b.ppsqm ?? Infinity),
   // Homes without a price have no real monthly cost; keep them at the end.
   monthly: (a, b) => (a.cost.incomplete ? Infinity : a.cost.monthly) - (b.cost.incomplete ? Infinity : b.cost.monthly) || 0,
+  left: (a, b) => (a.month ? a.month.left : -Infinity) - (b.month ? b.month.left : -Infinity) || 0,
   // Sorted in Homes, where the travel times are known.
   travel: () => 0,
   viewing: (a, b) => ((a.viewing ?? '9999') < (b.viewing ?? '9999') ? -1 : (a.viewing ?? '9999') > (b.viewing ?? '9999') ? 1 : 0),
@@ -336,7 +347,7 @@ export function Homes(props: {
         <PlanEmpty filtered={!!q || tagFilter !== null} />
       ) : (
         <div class="bb-table-wrap">
-          <table class={`bb-table bb-homes-table${tActive ? ' bb-homes-table--travel' : ''}`}>
+          <table class={`bb-table bb-homes-table${tActive ? ' bb-homes-table--travel' : ''}${payOf(settings) > 0 ? ' bb-homes-table--left' : ''}`}>
             <thead>
               <tr>
                 <th scope="col" class="bb-sel-col">
@@ -348,6 +359,7 @@ export function Homes(props: {
                 {header('area', t('colArea'), true)}
                 {header('ppsqm', t('colPerSqm'), true)}
                 {header('monthly', t('colMonthly'), true)}
+                {payOf(settings) > 0 && header('left', t('colLeft'), true)}
                 {tActive && header('travel', t('travelCol'), true)}
                 <th scope="col" class="bb-col-tags">{t('colTags')}</th>
                 <th scope="col" class="bb-note-col">{t('colNote')}</th>
@@ -456,6 +468,27 @@ class HomeRow extends Component<RowProps> {
   override render() {
     return <HomeRowImpl {...this.props} />;
   }
+}
+
+/** What's left with this home, and one icon in a fixed slot when it doesn't fit: red over the limit, amber tight or fragile. */
+function LeftCell({ row }: { row: Row }) {
+  const m = row.month;
+  if (!m) return <td class="bb-num-col bb-left-col" />;
+  const limited = row.limit?.kind === 'limit' || row.limit?.kind === 'equity';
+  const words = limited
+    ? row.limit!.kind === 'limit'
+      ? pick(['Over det du kan kjøpe for', 'More than you can buy for', 'Over det dere kan kjøpe for'])
+      : pick(['For lite egenkapital', 'Not enough equity'])
+    : verdictWords(m);
+  const left = shownMonth(m).left;
+  return (
+    <td class="bb-num-col bb-left-col">
+      <span class={limited ? 'bb-muted' : m.verdict === 'tight' ? 'bb-warn-text' : undefined}>{amount(left)}</span>
+      <span class="bb-left-mark" data-bb-tip={words} tabIndex={words ? 0 : undefined}>
+        {words && (limited ? <ArrowUpToLine class="bb-pen-icon" aria-label={words} /> : m.verdict === 'tight' ? <TriangleAlert class="bb-warn-icon" aria-label={words} /> : <TrendingUp class="bb-warn-icon" aria-label={words} />)}
+      </span>
+    </td>
+  );
 }
 
 function HomeRowImpl(props: RowProps) {
@@ -577,6 +610,7 @@ function HomeRowImpl(props: RowProps) {
       <td class="bb-num-col">{f.area != null ? sqm(f.area) : null}</td>
       <td class="bb-num-col">{row.ppsqm != null ? amount(row.ppsqm, 0) : null}</td>
       <td class="bb-num-col bb-monthly">{cost.incomplete ? null : amount(Math.round(cost.monthly / 10) * 10)}</td>
+      {payOf(settings) > 0 && <LeftCell row={row} />}
       {props.travel && (
         <td class="bb-num-col bb-travel-col">
           {props.travel.map(({ place, min }) => {

@@ -50,7 +50,7 @@ async function until(fn, ms = 4000) {
 
 await sw.evaluate(() =>
   chrome.storage.local.set({
-    settings: { equity: 1200000, budgetMonthly: 40000, guideDone: true, twinPhotos: 'two', calendarAsked: true },
+    settings: { equity: 1200000, incomeMonthly: 60000, leftMonthly: 20000, guideDone: true, twinPhotos: 'two', calendarAsked: true },
     offers: { amount: 0, offers: [{ bank: 'DNB', feeMonthly: 50, id: 'x1', ratePct: 5.2, setupFee: 0, years: 25 }], selected: 'x1' },
   }),
 );
@@ -65,7 +65,7 @@ await page.waitForTimeout(2500);
 
 const CARD = '[data-boligbok="card"]';
 const OVER = '[data-boligbok="overlay"]';
-check('budget scale shows on cards', (await ui.loc('.bb-scale', { host: CARD }).count()) > 3);
+check('month bar shows on cards', (await ui.loc('.bb-mb', { host: CARD }).count()) > 3);
 check('no listing page read before anyone asks', listingReads.length === 0, listingReads.join(' '));
 
 // ---- Key card is there from the start, right of the results ----

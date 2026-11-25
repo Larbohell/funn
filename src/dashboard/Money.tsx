@@ -13,6 +13,10 @@ import { Guide, guideFirst } from './Guide';
 import { Offers } from './Offers';
 import { aimKind } from '../lib/aim';
 import { go } from './App';
+import { household } from '../lib/finance';
+import { forHome, wantLeft } from '../lib/month';
+import { MonthBar } from '../ui/MonthBar';
+import { amount } from '../lib/format';
 
 /**
  * Your own numbers: what you bring to the purchase, your budget and the loan
@@ -38,6 +42,12 @@ export function Money({ book, settings, start }: { book: Map<string, TrackedList
   // flash the page and then swap it for the guide.
   if (guide === undefined) return <section class="bb-money" />;
   const rent = aimKind(settings) === 'rent';
+  const hh = household(settings);
+  const pay = hh.incomeMonthly;
+  const gross = hh.incomeYearly ?? 0;
+  const want = wantLeft({ ...settings, household: hh });
+  const home = forHome({ ...settings, household: hh });
+  const askGross = !rent && !!offers && !offers.amount;
   // While the walk-through is open it is the whole page, so nothing competes
   // with the one question in front of you.
   if (guide && offers)
@@ -67,14 +77,67 @@ export function Money({ book, settings, start }: { book: Map<string, TrackedList
               )}
             </Row>}
             <Row
-              label={pick(['Budsjett i måneden', 'Monthly budget'])}
-              hint={rent ? pick(['det meste du vil bruke på husleie', 'the most you want to spend on rent', 'det meste dere vil bruke på husleie']) : pick(['det meste du vil bruke på boligen', 'the most you want to spend on the home', 'det meste dere vil bruke på boligen'])}
-              k={rent ? undefined : 'budget'}
-              x={x}
+              label={settings.together ? pick(['Utbetalt i måneden, sammen', 'Take-home pay a month, together']) : pick(['Utbetalt i måneden', 'Take-home pay a month'])}
+              hint={settings.together ? pick(['etter skatt, for dere begge', 'after tax, for both of you']) : pick(['lønna etter skatt, slik den kommer inn på kontoen', 'your pay after tax, as it reaches your account'])}
             >
-              <Editable label={pick(['Budsjett i måneden', 'Monthly budget'])} value={settings.budgetMonthly} format={(n) => (n ? kr(n) : '')} onSave={(n) => set({ budgetMonthly: n ?? 0 })} />
+              {settings.together ? (
+                pay ? kr(pay) : ''
+              ) : (
+                <Editable label={pick(['Utbetalt i måneden', 'Take-home pay a month'])} value={settings.incomeMonthly} format={(n) => (n ? kr(n) : '')} onSave={(n) => set({ incomeMonthly: n ?? 0 })} />
+              )}
             </Row>
           </dl>
+          <div class="bb-money-pair">
+            <dl class="bb-set-list">
+              <Row
+                label={pick(['Ønsker å ha igjen', 'Want left over'])}
+                hint={rent ? pick(['når husleia er betalt', 'once the rent is paid']) : pick(['når lånet, felleskostnadene og kommunale avgifter er betalt', 'once the loan, shared costs and municipal fees are paid'])}
+              >
+                <Editable label={pick(['Ønsker å ha igjen', 'Want left over'])} value={want} format={(n) => (n ? kr(n) : '')} onSave={(n) => set({ leftMonthly: n ?? 0, budgetMonthly: 0 })} />
+              </Row>
+              <Row
+                label={pick(['Til boligen', 'For the home'])}
+                hint={rent ? pick(['det meste husleia kan være', 'the most the rent can be']) : pick(['lånet, felleskostnadene og kommunale avgifter, til sammen', 'the loan, shared costs and municipal fees, together'])}
+              >
+                <Editable
+                  label={pick(['Til boligen', 'For the home'])}
+                  value={pay ? home : settings.budgetMonthly}
+                  format={(n) => (n ? kr(n) : '')}
+                  onSave={(n) =>
+                    // Without pay there's nothing to count back from: keep it as a budget until pay is given.
+                    pay ? set({ leftMonthly: Math.max(0, pay - (n ?? 0)), budgetMonthly: 0 }) : set({ budgetMonthly: n ?? 0 })
+                  }
+                />
+              </Row>
+            </dl>
+            {pay > 0 && want > 0 && (
+              <div class="bb-money-split" aria-hidden="true">
+                <MonthBar m={{ pay, bo: home, ned: 0, left: want, want, extra: 0, leftStress: want }} class="bb-mb--wide" />
+                <div class="bb-money-split-legend bb-small bb-muted bb-num">
+                  <span>{pick([`Til boligen ${amount(home)}`, `For the home ${amount(home)}`])}</span>
+                  <span>{pick([`Igjen ${amount(want)}`, `Left ${amount(want)}`])}</span>
+                </div>
+              </div>
+            )}
+          </div>
+          {askGross && (
+            <dl class="bb-set-list bb-money-gross">
+              <Row
+                label={settings.together ? pick(['Inntekt i året, sammen', 'Yearly income, together']) : pick(['Inntekt i året, før skatt', 'Yearly income, before tax'])}
+                hint={pick([
+                  'står på skattemeldingen. Uten beløpet fra banken bruker vi den til å anslå hva banken kan låne deg.',
+                  'it’s on your tax return. Without the bank’s amount, we use it to estimate what the bank lends you.',
+                  'står på skattemeldingen. Uten beløpet fra banken bruker vi den til å anslå hva banken kan låne dere.',
+                ])}
+              >
+                {settings.together ? (
+                  gross ? kr(gross) : ''
+                ) : (
+                  <Editable label={pick(['Inntekt i året, før skatt', 'Yearly income, before tax'])} value={settings.incomeYearly} format={(n) => (n ? kr(n) : '')} onSave={(n) => set({ incomeYearly: n ?? 0 })} />
+                )}
+              </Row>
+            </dl>
+          )}
         </div>
       </div>
 

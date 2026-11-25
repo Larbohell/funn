@@ -86,13 +86,13 @@ try {
   check('ready with equity: no example-numbers line', !(await text('.bb-welcome')).includes('eksempeltall'));
   check('the finn.no link opens in a new tab', (await (await $('.bb-welcome-finn a'))[0].getAttribute('target')) === '_blank');
 
-  // 3. Renting, later visit: budget next, "Senere" moves on.
+  // 3. Renting, later visit: finances next, "Senere" moves on.
   await reset(base);
   await driver.get('about:blank'); // a fresh load, not a hash change on the welcome tab
   await driver.get(D + '#homes'); await sleep(900);
   check('later visit: plain empty title', (await text('.bb-welcome h2')) === 'Ingen funn ennå', await text('.bb-welcome h2'));
   await click('.bb-welcome [data-bb-aim="rent"]');
-  check('renting: budget next', (await stage()) === 'money' && (await text('.bb-welcome h3')).includes('budsjett'));
+  check('renting: finances next', (await stage()) === 'money' && (await text('.bb-welcome h3')).includes('økonomien'));
   await click('[data-bb-welcome="later"]');
   check('later: ready, link to rentals', (await stage()) === 'ready' && (await $('.bb-welcome a[href*="finn.no/realestate/lettings"]')).length === 1);
 

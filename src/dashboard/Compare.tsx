@@ -21,6 +21,9 @@ import { hasCoord, lookup } from '../lib/travel';
 import { minutesLabel, travelActive, useTravel } from '../ui/travel';
 import { OfferNudge } from './OfferNudge';
 import { PhotoButton } from './BookPhotos';
+import { monthSplit } from '../lib/month';
+import { MonthBar, shown as shownMonth } from '../ui/MonthBar';
+import { pick } from '../lib/explain';
 
 interface Col {
   l: TrackedListing;
@@ -71,12 +74,28 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
   /** Monthly totals as shown (to the nearest 10 kr), so the best mark and the gaps match what you read. */
   const r10 = (v: number | undefined) => (v == null ? v : Math.round(v / 10) * 10);
   const rent = (c: Col) => (c.cost.kind === 'rent' ? c.cost : undefined);
+  // The month per home, once pay is given: same scale for all, so the bars line up.
+  const months = new Map(cols.map((c) => [c.l.id, monthSplit(c.cost, settings)]));
+  const mo = (c: Col) => months.get(c.l.id);
+  const paid = cols.some((c) => !!mo(c));
 
   const rows: RowDef[] = isRent
     ? [
         { label: t('rentLine'), value: (c) => known(c, rent(c)?.rent), better: 'low', group: 'cost' },
         { label: t('deposit'), value: (c) => (rent(c)?.depositSource === 'missing' ? undefined : rent(c)?.deposit), better: 'low', group: 'cost' },
         { label: t('colMonthly'), value: (c) => known(c, r10(c.cost.monthly)), better: 'low', show: (c) => <strong>{n(known(c, r10(c.cost.monthly)), (x) => kr(x))}</strong>, group: 'cost', delta: true },
+        ...(paid
+          ? ([
+              { label: pick(['Måneden din', 'Your month', 'Måneden deres']), value: () => undefined, show: (c) => (mo(c) ? <MonthBar m={mo(c)!} class="bb-mb--wide bb-cmp-mb" /> : ''), group: 'cost' },
+              {
+                label: pick(['Igjen til deg', 'Left for you', 'Igjen til dere']),
+                value: (c) => (mo(c) ? shownMonth(mo(c)!).left : undefined),
+                show: (c) => (mo(c) ? <span class={mo(c)!.verdict === 'tight' ? 'bb-warn-text' : undefined}>{amount(shownMonth(mo(c)!).left)}</span> : ''),
+                better: 'high',
+                group: 'cost',
+              },
+            ] satisfies RowDef[])
+          : []),
         { label: t('upfront'), value: (c) => known(c, rent(c)?.upfront), better: 'low', group: 'cost' },
         { label: t('rentPerSqm'), value: (c) => pricePerSqm(c.cost, c.l.facts), better: 'low', group: 'home' },
         { label: t('area'), value: (c) => c.l.facts.area, better: 'high', show: (c) => n(c.l.facts.area, sqm), group: 'home' },
@@ -91,7 +110,32 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
         { label: t('totalPrice'), value: (c) => priced(c, buy(c)?.total), better: 'low', group: 'cost' },
         { label: t('sharedDebt'), value: (c) => (buy(c)?.sharedDebtSource === 'missing' ? undefined : priced(c, buy(c)?.sharedDebt)), better: 'low', group: 'cost' },
         { label: t('colMonthly'), value: (c) => known(c, r10(c.cost.monthly)), better: 'low', show: (c) => <strong>{n(known(c, r10(c.cost.monthly)), (x) => kr(x))}</strong>, group: 'cost', delta: true },
-        { label: t('afterTax'), value: (c) => known(c, r10(buy(c)?.monthlyAfterTax)), better: 'low', group: 'cost' },
+        ...(paid
+          ? ([
+              { label: pick(['Måneden din', 'Your month', 'Måneden deres']), value: () => undefined, show: (c) => (mo(c) ? <MonthBar m={mo(c)!} class="bb-mb--wide bb-cmp-mb" /> : ''), group: 'cost' },
+              { label: pick(['Bokostnad', 'Living cost']), value: (c) => (mo(c) ? shownMonth(mo(c)!).bo : undefined), better: 'low', group: 'cost' },
+              { label: pick(['Nedbetaling', 'Paying down']), value: (c) => (mo(c) ? shownMonth(mo(c)!).ned : undefined), group: 'cost' },
+              {
+                label: pick(['Igjen til deg', 'Left for you', 'Igjen til dere']),
+                value: (c) => (mo(c) ? shownMonth(mo(c)!).left : undefined),
+                show: (c) => (mo(c) ? <span class={mo(c)!.verdict === 'tight' ? 'bb-warn-text' : undefined}>{amount(shownMonth(mo(c)!).left)}</span> : ''),
+                better: 'high',
+                group: 'cost',
+              },
+              {
+                label: pick(['Igjen om renta stiger 3 poeng', 'Left if the rate rises 3 points', 'Igjen om renta stiger 3 poeng']),
+                value: (c) => (mo(c) && mo(c)!.extra > 0 ? shownMonth(mo(c)!).leftStress : undefined),
+                show: (c) => {
+                  const m = mo(c);
+                  if (!m || m.extra <= 0) return '';
+                  const v = shownMonth(m).leftStress;
+                  return <span class={m.want > 0 && v < m.want ? 'bb-warn-text' : undefined}>{amount(v)}</span>;
+                },
+                better: 'high',
+                group: 'cost',
+              },
+            ] satisfies RowDef[])
+          : [{ label: t('afterTax'), value: (c: Col) => known(c, r10(buy(c)?.monthlyAfterTax)), better: 'low' as const, group: 'cost' as const }]),
         { label: t('sharedCost'), value: (c) => (buy(c)?.shared.source === 'missing' ? undefined : buy(c)?.shared.amount), better: 'low', group: 'cost' },
         { label: t('municipal'), value: (c) => (buy(c)?.municipal.source === 'missing' ? undefined : buy(c)?.municipal.amount), better: 'low', group: 'cost' },
         { label: t('equityNeeded'), value: (c) => priced(c, buy(c)?.equityNeeded), better: 'low', group: 'cost' },
