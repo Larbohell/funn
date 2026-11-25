@@ -157,8 +157,8 @@ function Intro() {
       </p>
       <p class="bb-explain">
         {pick([
-          'Alt blir på denne datamaskinen, også PDF-en. Vi gir ikke juridisk rådgivning, så les utkastet nøye før dere signerer.',
-          'Everything stays on this computer, the PDF too. We don’t give legal advice, so read the draft carefully before you sign.',
+          'Vi gir ikke juridisk rådgivning, så les utkastet nøye før dere signerer.',
+          'We don’t give legal advice, so read the draft carefully before you sign.',
         ])}
       </p>
     </div>
