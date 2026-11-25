@@ -15,7 +15,8 @@ export function equityTip(cost: BuyCost, together: boolean): Record<string, stri
   const text = t(together ? 'equityTipTextTogether' : 'equityTipText', { debt: debt ? t('equityTipDebt') : '' });
   const rows = tipRows([
     { label: t('equityTipTenPct', { amount: kr(base) }), amount: kr(tenPct) },
-    { label: t('equityTipCosts'), amount: kr(cost.salesCosts) },
+    // A search card only has Finn's total price, so its costs can be a guess; say so.
+    { label: t(cost.salesCostsSource === 'estimate' ? 'equityTipCostsEstimate' : 'equityTipCosts'), amount: kr(cost.salesCosts) },
     { label: t(together ? 'equityTipNeedTogether' : 'equityTipNeed'), amount: kr(cost.equityNeeded), total: true },
     { label: t(together ? 'equityTipHaveTogether' : 'equityTipHave'), amount: kr(cost.equity) },
     { label: t(together ? 'equityTipShortTogether' : 'equityTipShort'), amount: kr(cost.equityShortfall), total: true, warn: true },

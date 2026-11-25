@@ -581,6 +581,7 @@ const STRINGS = {
   equityTipDebt: [' med fellesgjeld', ' including shared debt'],
   equityTipTenPct: ['10 % av {amount}', '10 % of {amount}'],
   equityTipCosts: ['Omkostninger', 'Purchase costs'],
+  equityTipCostsEstimate: ['Omkostninger, anslått', 'Purchase costs, estimated'],
   equityTipNeed: ['Du trenger', 'You need', 'Dere trenger'],
   equityTipNeedTogether: ['Dere trenger', 'You need'],
   equityTipHave: ['Egenkapitalen din', 'Your equity', 'Egenkapitalen deres'],
