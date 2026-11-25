@@ -8,7 +8,7 @@ import { openDashboard } from './actions';
 import { Editable } from './components';
 import { splitMonthly } from '../lib/finance';
 import { meLabel, partnerLabel } from './names';
-import { ExplainNote, useExplain, WhatIs, type Explainer } from './Explain';
+import { Help } from './Explain';
 import { why, type ExplainKey } from '../lib/explain';
 import { payOf } from '../lib/month';
 
@@ -20,19 +20,18 @@ const SOURCE_KEY: Record<CostSource, StringKey> = {
   missing: 'sourceMissing',
 };
 
-function Line(props: { label: string; hint?: ComponentChildren; k?: ExplainKey; x?: Explainer; why?: string; children: ComponentChildren }) {
+function Line(props: { label: string; hint?: ComponentChildren; k?: ExplainKey; why?: string; children: ComponentChildren }) {
   return (
     <>
       <span class="bb-l-label">
         {props.label}
-        {props.k && props.x && <WhatIs k={props.k} label={props.label} x={props.x} />}
+        {props.k && <Help k={props.k} label={props.label} why={props.why} />}
         {props.hint && <small>{props.hint}</small>}
       </span>
       <span class="bb-l-fill">
         <span class="bb-l-dots" aria-hidden="true" />
         <span class="bb-l-value">{props.children}</span>
       </span>
-      {props.k && props.x && <ExplainNote k={props.k} x={props.x} why={props.why} class="bb-l-explain" />}
     </>
   );
 }
@@ -88,19 +87,18 @@ export function CostLedger(props: LedgerProps) {
 
 function BuyLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'buy' }> }) {
   const { cost: c, settings: s, onOverride, onSettings } = props;
-  const x = useExplain();
   return (
     <div>
       {c.missing === 'price' && <p class="bb-callout bb-callout--warn">{t('missingPrice')}</p>}
       <div class="bb-ledger">
         <Sub>{t('thePurchase')}</Sub>
-        <Line k="expectedPrice" x={x} label={t('expectedPrice')} hint={c.priceSource === 'you' ? t('sourceYou') : t('askingPrice').toLowerCase()}>
+        <Line k="expectedPrice" label={t('expectedPrice')} hint={c.priceSource === 'you' ? t('sourceYou') : t('askingPrice').toLowerCase()}>
           <Editable label={t('expectedPrice')} value={c.price} source={c.priceSource} onSave={(n) => onOverride({ price: n })} />
         </Line>
-        <Line k="salesCosts" x={x} label={t('salesCosts')} hint={hint(c.salesCostsSource)}>
+        <Line k="salesCosts" label={t('salesCosts')} hint={hint(c.salesCostsSource)}>
           <Editable label={t('salesCosts')} value={c.salesCosts} source={c.salesCostsSource} onSave={(n) => onOverride({ salesCosts: n })} />
         </Line>
-        <Line k="equity" x={x} label={s.together ? t('equityTogether') : t('equity')} hint={t('sourceSettings')}>
+        <Line k="equity" label={s.together ? t('equityTogether') : t('equity')} hint={t('sourceSettings')}>
           {s.together ? (
             // Both buyers' equity; each person's part is edited in Finances.
             `−${amount(s.household?.equity ?? s.equity)}`
@@ -113,10 +111,10 @@ function BuyLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'bu
         <Sub>{t('ledgerLiving')}</Sub>
         {c.loanTerms ? (
           <>
-            <Line k="loanPayment" x={x} why={why.rate(c.loan)} label={t('ledgerInterest')}>
+            <Line k="loanPayment" why={why.rate(c.loan)} label={t('ledgerInterest')}>
               {amount(c.interest)}
             </Line>
-            <Line k="loanFee" x={x} why={why.fee(c.loanTerms.feeMonthly, c.loanTerms.years)} label={t('loanFee')}>
+            <Line k="loanFee" why={why.fee(c.loanTerms.feeMonthly, c.loanTerms.years)} label={t('loanFee')}>
               {amount(c.loanFee)}
             </Line>
             <Line label={t('ledgerDeduction')} hint={t('ledgerDeductionHint', rateVars(c.taxRate))}>
@@ -128,10 +126,10 @@ function BuyLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'bu
             –
           </Line>
         )}
-        <Line k="sharedCost" x={x} label={t('sharedCost')} hint={hint(c.shared.source)}>
+        <Line k="sharedCost" label={t('sharedCost')} hint={hint(c.shared.source)}>
           <Editable label={t('sharedCost')} value={c.shared.amount} source={c.shared.source} onSave={(n) => onOverride({ sharedCostMonthly: n })} />
         </Line>
-        <Line k="municipal" x={x} label={t('municipal')} hint={hint(c.municipal.source, municipalHint(c.municipalParts))}>
+        <Line k="municipal" label={t('municipal')} hint={hint(c.municipal.source, municipalHint(c.municipalParts))}>
           <Editable label={t('municipal')} value={c.municipal.amount} source={c.municipal.source} onSave={(n) => onOverride({ municipalMonthly: n })} />
         </Line>
         <div class="bb-l-total bb-l-total--group">
@@ -173,8 +171,7 @@ function BuyLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'bu
               {t(s.together ? 'equityShortTogether' : 'equityShort', { amount: kr(c.equityShortfall) })}
               <br />
               <span class="bb-muted">{t('equityRuleExplained', { amount: kr(c.equityNeeded) })}</span>
-              <WhatIs k="equityNeeded" label={t('equityNeeded')} x={x} />
-              <ExplainNote k="equityNeeded" x={x} />
+              <Help k="equityNeeded" label={t('equityNeeded')} />
             </span>
           </p>
         ) : (
@@ -189,7 +186,6 @@ function BuyLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'bu
 
 function RentLedger(props: LedgerProps & { cost: Extract<MonthlyCost, { kind: 'rent' }> }) {
   const { cost: c, facts, onOverride } = props;
-  const x = useExplain();
   return (
     <div>
       {c.incomplete && <p class="bb-callout bb-callout--warn">{t('missingRent')}</p>}

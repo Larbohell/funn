@@ -340,3 +340,162 @@ export function installTips(root: Root, layer?: () => HTMLElement): () => void {
 export function tip(text: string | undefined, title?: string): Record<string, string | undefined> {
   return { [TIP]: text || undefined, [TIP_TITLE]: (text && title) || undefined };
 }
+
+/* ---------- Click notes ("?" buttons) ---------- */
+
+/**
+ * The note behind a "?" button: the same slip of paper as a hover note, but
+ * opened by a click (or Enter/Space) and kept open until Escape, a click
+ * elsewhere, focus moving on, or the button being pressed again. Drawn in the
+ * same layer as hover notes, so it floats over the page and never pushes
+ * anything aside. Only one is open at a time.
+ *
+ * The paper is aria-hidden: screen readers get the words from a visually
+ * hidden copy the caller keeps next to the button (see ui/Explain.tsx).
+ */
+export interface PopNote {
+  title?: string;
+  text: string;
+  /** A second paragraph about the user's own numbers. */
+  why?: string;
+}
+
+let pop: HTMLDivElement | undefined;
+let popOpen: { trigger: HTMLElement; onClose: () => void } | undefined;
+let popGlobalsOn = false;
+let popFrame = 0;
+
+function popElement(): HTMLDivElement {
+  if (pop?.isConnected) return pop;
+  pop = document.createElement('div');
+  pop.className = 'bb-tip bb-tip--pop';
+  pop.setAttribute('aria-hidden', 'true');
+  (layerOf?.() ?? document.body).append(pop);
+  return pop;
+}
+
+function placePop() {
+  popFrame = 0;
+  if (!popOpen || !pop) return;
+  const { trigger } = popOpen;
+  if (!trigger.isConnected) return closePop();
+  const a = trigger.getBoundingClientRect();
+  const vh = innerHeight;
+  // Scrolled out of sight: let it go rather than float over unrelated things.
+  if (a.bottom < 0 || a.top > vh || (!a.width && !a.height)) return closePop();
+  const vw = document.documentElement.clientWidth || innerWidth;
+  pop.style.maxWidth = `${Math.min(320, vw - MARGIN * 2)}px`;
+  pop.style.left = '0px';
+  pop.style.top = '0px';
+  const r = pop.getBoundingClientRect();
+  // Below by default (it was asked for, and reading goes downwards); above
+  // when there isn't room underneath.
+  const fitsBelow = a.bottom + GAP + r.height <= vh - MARGIN;
+  const fitsAbove = a.top - GAP - r.height >= MARGIN;
+  const below = fitsBelow || !fitsAbove;
+  const top = below ? Math.min(a.bottom + GAP, Math.max(MARGIN, vh - MARGIN - r.height)) : a.top - GAP - r.height;
+  const centre = a.left + a.width / 2;
+  const left = Math.min(Math.max(MARGIN, centre - r.width / 2), Math.max(MARGIN, vw - MARGIN - r.width));
+  pop.style.left = `${Math.round(left)}px`;
+  pop.style.top = `${Math.round(top)}px`;
+  pop.style.setProperty('--nib', `${Math.round(Math.min(Math.max(12, centre - left), r.width - 12))}px`);
+  pop.classList.toggle('bb-tip--below', below);
+}
+
+function schedulePlace() {
+  if (popOpen && !popFrame) popFrame = requestAnimationFrame(placePop);
+}
+
+/** The click's path, across shadow roots. */
+function inPop(e: Event): boolean {
+  const path = e.composedPath();
+  return !!popOpen && (path.includes(popOpen.trigger) || (!!pop && path.includes(pop)));
+}
+
+/**
+ * Whether a press landed on the button or the note. Closed shadow roots hide
+ * both from a listener on window (the path stops at their host), so this goes
+ * by where the pointer is.
+ */
+function pressedOn(e: PointerEvent): boolean {
+  const inside = (r: DOMRect | undefined) => !!r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+  return inside(popOpen?.trigger.getBoundingClientRect()) || inside(pop?.getBoundingClientRect());
+}
+
+function popGlobals() {
+  if (popGlobalsOn) return;
+  popGlobalsOn = true;
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key !== 'Escape' || !popOpen) return;
+      // A hover note on top goes first (its own listener stops this one).
+      const { trigger } = popOpen;
+      closePop();
+      trigger.focus({ preventScroll: true });
+      // One press closes only the note, not the panel or dialog beneath it.
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    },
+    true,
+  );
+  window.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (popOpen && !inPop(e) && !pressedOn(e)) closePop();
+    },
+    true,
+  );
+  window.addEventListener(
+    'focusin',
+    (e) => {
+      if (popOpen && !inPop(e)) closePop();
+    },
+    true,
+  );
+  window.addEventListener('scroll', schedulePlace, true);
+  window.addEventListener('resize', schedulePlace);
+}
+
+/** Opens (or refreshes) the note for `trigger`, closing any other one. */
+export function openPop(trigger: HTMLElement, content: PopNote, onClose: () => void) {
+  popGlobals();
+  if (popOpen && popOpen.trigger !== trigger) closePop();
+  hide(false);
+  const el = popElement();
+  el.replaceChildren();
+  if (content.title) {
+    const b = document.createElement('strong');
+    b.className = 'bb-tip-title';
+    b.textContent = content.title;
+    el.append(b);
+  }
+  const p = document.createElement('span');
+  p.className = 'bb-tip-text';
+  p.textContent = content.text;
+  el.append(p);
+  if (content.why) {
+    const w = document.createElement('span');
+    w.className = 'bb-tip-why';
+    w.textContent = content.why;
+    el.append(w);
+  }
+  popOpen = { trigger, onClose };
+  placePop();
+  el.classList.add('is-on');
+}
+
+/** Closes the open click note, if any (or only if it belongs to `trigger`). */
+export function closePop(trigger?: HTMLElement) {
+  if (!popOpen || (trigger && popOpen.trigger !== trigger)) return;
+  const { onClose } = popOpen;
+  popOpen = undefined;
+  if (popFrame) cancelAnimationFrame(popFrame);
+  popFrame = 0;
+  pop?.classList.remove('is-on');
+  onClose();
+}
+
+export function popOpenFor(trigger: HTMLElement): boolean {
+  return popOpen?.trigger === trigger;
+}

@@ -241,7 +241,8 @@ await dash.locator('.bb-guide-top button').click();
 await dash.waitForTimeout(300);
 check('book: guide can be skipped, and stays skipped', (await dash.locator('.bb-guide').count()) === 0 && (await store()).settings?.guideDone === true);
 await dash.locator('.bb-set-row .bb-whatis').first().click();
-check('book: "Hva er dette?" opens a note', (await dash.locator('.bb-set-row .bb-explain').innerText().catch(() => '')).includes('BSU'));
+check('book: "?" opens a floating note', (await dash.locator('.bb-tip--pop.is-on').innerText().catch(() => '')).includes('BSU'));
+await dash.keyboard.press('Escape');
 check('book: Finances asks take-home pay, and what you want left', (await dash.locator('.bb-set-row', { hasText: 'Utbetalt i måneden' }).count()) === 1 && (await dash.locator('.bb-set-row', { hasText: 'Ønsker å ha igjen' }).count()) === 1);
 // The purchase calculator is gone; what the bank lends lives on the offers.
 check('book: no separate purchase calculator', (await dash.locator('.bb-afford').count()) === 0 && !(await dash.locator('main').innerText()).includes('Hva kan du kjøpe for'));
@@ -294,7 +295,8 @@ check('panel: "etter rentefradrag" has a note with your numbers', /22 %/.test((a
 check('panel: the ledger has no share of income', !/av inntekten/.test(await P('.bb-ledger').innerText()));
 check('panel: together, the monthly cost is split per person', await until(async () => /Du .*· Den andre/.test(await P('.bb-sum-split').innerText().catch(() => '')), 3000));
 await P('.bb-ledger .bb-whatis').first().click();
-check('panel: "Hva er dette?" opens a note in the ledger', await until(async () => (await P('.bb-ledger .bb-explain').count()) === 1));
+check('panel: "?" in the ledger opens a floating note', await until(async () => (await ui.loc('.bb-tip--pop.is-on', { host: '[data-boligbok="tips"]' }).count()) === 1));
+await page.keyboard.press('Escape');
 await dash.bringToFront();
 await addOffer('Sbanken', '4,5', '25');
 check('book: adding a second keeps the first in use', (await offers()).selected === first.id);

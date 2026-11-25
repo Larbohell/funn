@@ -8,7 +8,7 @@ import { activeOffer, canBorrow, compareOffers, newOfferId } from '../lib/financ
 import { saveOffers } from '../lib/store';
 import type { LoanOffer, Settings } from '../lib/types';
 import { Editable } from '../ui/components';
-import { ExplainNote, useExplain, WhatIs } from '../ui/Explain';
+import { Help } from '../ui/Explain';
 import { pick, why, type ExplainKey } from '../lib/explain';
 import { ExternalLink } from 'lucide-preact';
 import { useOffers } from '../ui/state';
@@ -16,7 +16,6 @@ import { useOffers } from '../ui/state';
 export function Offers(props: { settings: Settings }) {
   const state = useOffers();
   const [draft, setDraft] = useState({ bank: '', rate: '', fee: '', setup: '', years: '' });
-  const x = useExplain();
   if (!state) return null;
 
   // What the bank lends you; the offers are compared on this amount too.
@@ -33,7 +32,7 @@ export function Offers(props: { settings: Settings }) {
   const head = (k: ExplainKey, label: Parameters<typeof t>[0]) => (
     <th scope="col" class="bb-num-col">
       {t(label)}
-      <WhatIs k={k} label={t(label)} x={x} />
+      <Help k={k} label={t(label)} why={whyFor(k)} />
     </th>
   );
 
@@ -75,13 +74,12 @@ export function Offers(props: { settings: Settings }) {
       </p>
       <p class="bb-loan-amount">
         <span>{t('loanAmount')}</span>
-        <WhatIs k="loanAmount" label={t('loanAmount')} x={x} />{' '}
+        <Help k="loanAmount" label={t('loanAmount')} />{' '}
         <span class="bb-serif bb-big">
           <Editable label={t('loanAmount')} value={loan} source={state.amount ? 'you' : undefined} onSave={(n) => saveOffers({ ...state, amount: n ?? 0 })} />
         </span>{' '}
         <span class="bb-small bb-muted">{state.amount ? t('sourceYou') : t('amountExample')}</span>
       </p>
-      <ExplainNote k="loanAmount" x={x} />
 
       <div class="bb-table-wrap">
         <table class="bb-table bb-offer-table">
@@ -102,13 +100,6 @@ export function Offers(props: { settings: Settings }) {
                 <span class="bb-sr">{t('actions')}</span>
               </th>
             </tr>
-            {x.open && x.open !== 'loanAmount' && (
-              <tr class="bb-explain-row">
-                <td colSpan={10}>
-                  <ExplainNote k={x.open} x={x} why={whyFor(x.open)} />
-                </td>
-              </tr>
-            )}
           </thead>
           <tbody>
             {rows.length === 0 && (
