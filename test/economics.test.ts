@@ -28,8 +28,8 @@ import {
   REGISTRATION_FEE,
   rentCost,
 } from '../src/lib/cost';
-import { DEFAULT_SETTINGS } from '../src/lib/defaults';
-import { compareOffers, splitMonthly } from '../src/lib/finance';
+import { DEFAULT_BORROW, DEFAULT_SETTINGS } from '../src/lib/defaults';
+import { canBorrow, compareOffers, splitMonthly, withLoan } from '../src/lib/finance';
 import { limitMark } from '../src/lib/fit';
 import { sharedCostCovers } from '../src/lib/finn/shared-costs';
 import { why } from '../src/lib/explain';
@@ -137,6 +137,26 @@ describe('ranking loan offers', () => {
     const [only] = compareOffers(3_000_000, [A]);
     expect(only.best).toBe(false);
     expect(only.monthly).toBeCloseTo(16_104.6487 + 50, 3);
+  });
+});
+
+describe('per-offer loan amounts', () => {
+  const A: LoanOffer = { id: 'a', bank: 'A', ratePct: 5.0, years: 30, feeMonthly: 50, setupFee: 0, amount: 3_200_000 };
+  const C: LoanOffer = { id: 'c', bank: 'C', ratePct: 5.2, years: 30, feeMonthly: 0, setupFee: 0 };
+  it('uses the chosen offer’s amount, else the general amount, else the example', () => {
+    expect(canBorrow({ amount: 3_000_000, offers: [A, C], selected: 'a' })).toBe(3_200_000);
+    expect(canBorrow({ amount: 3_000_000, offers: [A, C], selected: 'c' })).toBe(3_000_000);
+    expect(canBorrow({ amount: 0, offers: [C] })).toBe(DEFAULT_BORROW);
+    expect(withLoan(DEFAULT_SETTINGS, { amount: 0, offers: [A] }).canBorrowSet).toBe(true);
+    expect(withLoan(DEFAULT_SETTINGS, { amount: 0, offers: [C] }).canBorrowSet).toBe(false);
+  });
+  it('works each offer out on its own amount, and gives no kroner gap across amounts', () => {
+    const rows = compareOffers((o) => o.amount ?? 3_000_000, [A, C]);
+    const by = Object.fromEntries(rows.map((r) => [r.o.id, r]));
+    expect(by.a.amount).toBe(3_200_000);
+    expect(by.c.amount).toBe(3_000_000);
+    expect(by.a.best).toBe(true);
+    expect(by.c.more).toBe(0);
   });
 });
 

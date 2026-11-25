@@ -367,6 +367,8 @@ const STRINGS = {
   ],
   loanAmount: ['Banken låner deg opptil', 'The bank lends you up to', 'Banken låner dere opptil'],
   bank: ['Bank', 'Bank'],
+  offerAmount: ['Lånebeløp', 'Loan amount'],
+  amountFromOffer: ['fra {bank}', 'from {bank}'],
   nominalRate: ['Nominell rente', 'Nominal rate'],
   effectiveRate: ['Effektiv rente', 'Effective rate'],
   setupFee: ['Etableringsgebyr', 'Setup fee'],

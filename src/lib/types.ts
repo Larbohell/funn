@@ -344,6 +344,8 @@ export interface LoanOffer {
   feeMonthly: number;
   setupFee: number;
   years: number;
+  /** What this bank lends you. Missing = the amount in OffersState. */
+  amount?: number;
   note?: string;
 }
 

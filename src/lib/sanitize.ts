@@ -451,6 +451,7 @@ export function sanitizeOffers(raw: unknown): OffersState {
     if (!id || !bank || ratePct === undefined || seen.has(id)) continue;
     seen.add(id);
     const note = text(f.note);
+    const amount = num(f.amount, 0);
     offers.push({
       id,
       bank,
@@ -458,6 +459,7 @@ export function sanitizeOffers(raw: unknown): OffersState {
       feeMonthly: num(f.feeMonthly, 0) ?? 0,
       setupFee: num(f.setupFee, 0) ?? 0,
       years: num(f.years, 1, 100) ?? DEFAULT_YEARS,
+      ...(amount ? { amount } : {}),
       ...(note ? { note } : {}),
     });
   }
