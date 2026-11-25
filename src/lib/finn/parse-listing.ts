@@ -353,6 +353,30 @@ export function parseListing(html: string, kind: ListingKind, doc?: Document, ex
   return parseListingPage(html, kind, doc, expectedId).facts;
 }
 
+/**
+ * A new-build project page has no price of its own; its units do. Take the
+ * cheapest unit for sale, as Finn's search card does, so the panel and the
+ * card agree. With one unit left this is simply that home.
+ */
+export function factsFromUnits(summary: Json | undefined): ListingFacts {
+  const units = Array.isArray(summary?.units) ? summary.units.filter((u: Json) => !u?.isSold && num(u?.content?.priceSuggestion)) : [];
+  if (!units.length) return {};
+  const u = units.reduce((a: Json, b: Json) => (num(b.content.priceSuggestion)! < num(a.content.priceSuggestion)! ? b : a));
+  const c = u.content;
+  const price = num(c.priceSuggestion)!;
+  const total = num(c.totalPrice);
+  return prune({
+    askingPrice: price,
+    totalPrice: total,
+    // The summary doesn't split the rest of the total price. A small rest is
+    // the purchase costs; a large one likely holds shared debt, so leave it
+    // to the cost model rather than call it costs.
+    salesCosts: total != null && total >= price && total - price <= price * 0.05 ? total - price : undefined,
+    area: num(c.usableAreaI) ?? num(c.usableArea) ?? num(c.primaryRoomArea),
+    bedrooms: num(c.bedrooms),
+  } as ListingFacts);
+}
+
 /** Facts plus the photo gallery, which we show but never store whole. */
 /** `withDom: false` skips reading the HTML as a document (the book page's CSP blocks Finn's inline styles and logs each one). */
 export function parseListingPage(html: string, kind: ListingKind, doc?: Document, expectedId?: string, withDom = true): ListingPage {
@@ -368,6 +392,7 @@ export function parseListingPage(html: string, kind: ListingKind, doc?: Document
   const gallery = galleryFromRoute(route);
   const fromJson = ad && typeof ad === 'object' ? factsFromAdJson(ad, objectData?.meta, kind) : {};
   if (gallery.floorPlans.length) fromJson.floorPlans = gallery.floorPlans.slice(0, MAX_FLOOR_PLANS);
+  if (kind === 'buy' && fromJson.askingPrice == null) Object.assign(fromJson, factsFromUnits(route?.unitSummary));
   let dom: Document | undefined = doc;
   if (!dom && withDom && typeof DOMParser !== 'undefined') {
     dom = new DOMParser().parseFromString(html, 'text/html');
