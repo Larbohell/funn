@@ -89,12 +89,12 @@ export function monthTip(m: MonthSplit, rent: boolean): Record<string, string> {
   const v = shown(m);
   const rows = rent
     ? [
-        { label: pick(['Utbetalt', 'Take-home pay']), amount: amount(v.pay) },
+        { label: pick(['Utbetalt lønn', 'Take-home pay']), amount: amount(v.pay) },
         { label: pick(['Husleie', 'Rent']), amount: `−${amount(v.bo)}` },
         { label: pick(['Igjen til deg', 'Left for you', 'Igjen til dere']), amount: amount(v.left), total: true, warn: m.verdict === 'tight' },
       ]
     : [
-        { label: pick(['Utbetalt', 'Take-home pay']), amount: amount(v.pay) },
+        { label: pick(['Utbetalt lønn', 'Take-home pay']), amount: amount(v.pay) },
         { label: pick(['Bokostnad', 'Living cost']), amount: `−${amount(v.bo)}` },
         { label: pick(['Nedbetaling', 'Paying down']), amount: `−${amount(v.ned)}` },
         { label: pick(['Igjen til deg', 'Left for you', 'Igjen til dere']), amount: amount(v.left), total: true, warn: m.verdict === 'tight' },

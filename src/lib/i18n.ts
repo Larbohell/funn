@@ -108,7 +108,7 @@ const STRINGS = {
   ledgerRepay: ['Nedbetaling', 'Paying down'],
   ledgerPrincipal: ['Avdrag på lånet', 'Loan repayment'],
   ledgerLeft: ['Igjen til deg', 'Left for you', 'Igjen til dere'],
-  ledgerPay: ['Utbetalt i måneden', 'Take-home pay a month'],
+  ledgerPay: ['Utbetalt lønn', 'Take-home pay'],
   ledgerHomeTotal: ['Bokostnad og nedbetaling', 'Living cost and paying down'],
   ledgerLeftTotal: ['Igjen', 'Left'],
   ledgerFromAccount: ['Fra kontoen i måneden', 'From your account each month'],
