@@ -1278,7 +1278,42 @@ html.bb-theme-dark .bb-funn-brand {
 
 /* ---------- The month under a listing's monthly cost ---------- */
 .bb-month {
-  margin-top: 14px;
+  margin-top: 8px;
+}
+/* One quiet line under the big figure; it unfolds the breakdown. */
+.bb-month-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: -4px;
+  padding: 2px 6px 2px 2px;
+  border-radius: 4px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.bb-month-toggle:hover {
+  background: var(--paper-2);
+}
+.bb-month-toggle svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--ink-3);
+  transition: transform 0.2s var(--ease);
+}
+.bb-month-toggle[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+.bb-month-toggle .bb-num {
+  font-weight: 600;
+  color: var(--ink);
+}
+.bb-month-toggle .bb-num.bb-month-tight {
+  color: var(--warn);
+}
+.bb-month-more {
+  margin-top: 10px;
+  animation: bb-unfold 0.22s var(--ease);
 }
 .bb-month-rows {
   margin: 12px 0 0;

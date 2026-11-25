@@ -20,6 +20,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoCheckAsked: false,
   panelOpen: true,
   ledgerOpen: false,
+  monthOpen: false,
   photoViewer: true,
   twinPhotos: 'ask',
   calendarLink: 'ics',

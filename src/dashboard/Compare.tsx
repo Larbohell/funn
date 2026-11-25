@@ -22,7 +22,7 @@ import { minutesLabel, travelActive, useTravel } from '../ui/travel';
 import { OfferNudge } from './OfferNudge';
 import { PhotoButton } from './BookPhotos';
 import { monthSplit } from '../lib/month';
-import { MonthBar, shown as shownMonth } from '../ui/MonthBar';
+import { shown as shownMonth } from '../ui/MonthBar';
 import { pick } from '../lib/explain';
 
 interface Col {
@@ -86,7 +86,6 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
         { label: t('colMonthly'), value: (c) => known(c, r10(c.cost.monthly)), better: 'low', show: (c) => <strong>{n(known(c, r10(c.cost.monthly)), (x) => kr(x))}</strong>, group: 'cost', delta: true },
         ...(paid
           ? ([
-              { label: pick(['Måneden din', 'Your month', 'Måneden deres']), value: () => undefined, show: (c) => (mo(c) ? <MonthBar m={mo(c)!} class="bb-mb--wide bb-cmp-mb" /> : ''), group: 'cost' },
               {
                 label: pick(['Igjen til deg', 'Left for you', 'Igjen til dere']),
                 value: (c) => (mo(c) ? shownMonth(mo(c)!).left : undefined),
@@ -112,9 +111,6 @@ export function Compare(props: { book: Map<string, TrackedListing>; settings: Se
         { label: t('colMonthly'), value: (c) => known(c, r10(c.cost.monthly)), better: 'low', show: (c) => <strong>{n(known(c, r10(c.cost.monthly)), (x) => kr(x))}</strong>, group: 'cost', delta: true },
         ...(paid
           ? ([
-              { label: pick(['Måneden din', 'Your month', 'Måneden deres']), value: () => undefined, show: (c) => (mo(c) ? <MonthBar m={mo(c)!} class="bb-mb--wide bb-cmp-mb" /> : ''), group: 'cost' },
-              { label: pick(['Bokostnad', 'Living cost']), value: (c) => (mo(c) ? shownMonth(mo(c)!).bo : undefined), better: 'low', group: 'cost' },
-              { label: pick(['Nedbetaling', 'Paying down']), value: (c) => (mo(c) ? shownMonth(mo(c)!).ned : undefined), group: 'cost' },
               {
                 label: pick(['Igjen til deg', 'Left for you', 'Igjen til dere']),
                 value: (c) => (mo(c) ? shownMonth(mo(c)!).left : undefined),

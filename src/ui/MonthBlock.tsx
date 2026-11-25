@@ -1,15 +1,16 @@
 /**
- * The month under the listing's monthly cost: the bar, three rows that add
- * up to your pay, and one verdict in plain words when something is off. Red
- * for over what you can buy for, amber for tight today or fragile if the
- * rate rises.
+ * The month under the listing's monthly cost: one small line with what is
+ * left of your pay, which unfolds into the bar and the rows that add up to
+ * it, and one verdict in plain words when something is off. Red for over
+ * what you can buy for, amber for tight today or fragile if the rate rises.
  */
-import { ArrowUpToLine, TrendingUp, TriangleAlert } from 'lucide-preact';
+import { ArrowUpToLine, ChevronRight, TrendingUp, TriangleAlert } from 'lucide-preact';
 import type { MonthlyCost } from '../lib/cost';
 import { pick } from '../lib/explain';
 import type { FitMark } from '../lib/fit';
 import { amount, kr } from '../lib/format';
 import type { MonthSplit } from '../lib/month';
+import { saveSettings } from '../lib/store';
 import type { Settings } from '../lib/types';
 import { MonthBar, shown, verdictWords } from './MonthBar';
 
@@ -18,8 +19,25 @@ export function MonthBlock({ m, cost, mark, settings }: { m: MonthSplit; cost: M
   const rent = cost.kind === 'rent';
   const limit = mark?.kind === 'limit' ? limitWords(cost, settings, mark.over) : undefined;
   const words = limit ? undefined : verdictWords(m);
+  const open = settings.monthOpen;
+  const tight = m.verdict === 'tight' && !limit;
   return (
     <div class="bb-month">
+      <button
+        type="button"
+        class="bb-month-toggle"
+        aria-expanded={open}
+        aria-controls="bb-month-more"
+        onClick={() => saveSettings({ monthOpen: !open })}
+      >
+        <ChevronRight aria-hidden="true" />
+        <span>
+          <span class={`bb-num${tight ? ' bb-month-tight' : ''}`}>{v.left < 0 ? `−${kr(-v.left)}` : kr(v.left)}</span>{' '}
+          {pick(['igjen av lønna', 'left of your pay', 'igjen av lønna deres'])}
+        </span>
+      </button>
+      {open && (
+        <div id="bb-month-more" class="bb-month-more">
       <MonthBar m={m} muted={!!limit || mark?.kind === 'equity'} class="bb-mb--wide" />
       <dl class="bb-month-rows">
         <Row
@@ -53,6 +71,8 @@ export function MonthBlock({ m, cost, mark, settings }: { m: MonthSplit; cost: M
           value={kr(v.left)}
         />
       </dl>
+        </div>
+      )}
       {limit && (
         <p class="bb-month-verdict bb-month-verdict--limit">
           <ArrowUpToLine aria-hidden="true" />

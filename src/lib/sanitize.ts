@@ -422,6 +422,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     autoCheckAsked: bool(s.autoCheckAsked, d.autoCheckAsked),
     panelOpen: bool(s.panelOpen, d.panelOpen),
     ledgerOpen: bool(s.ledgerOpen, d.ledgerOpen),
+    monthOpen: bool(s.monthOpen, d.monthOpen),
     photoViewer: bool(s.photoViewer, d.photoViewer),
     twinPhotos: oneOf(s.twinPhotos, ['ask', 'two', 'one'] as const) ?? d.twinPhotos,
     calendarLink: oneOf(s.calendarLink, ['ics', 'google', 'outlook', 'office'] as const) ?? d.calendarLink,

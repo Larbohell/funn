@@ -264,6 +264,8 @@ export interface Settings {
   panelOpen: boolean;
   /** Cost breakdown in the listing panel expanded. */
   ledgerOpen: boolean;
+  /** The panel's month breakdown (bokostnad, nedbetaling, igjen) is unfolded. */
+  monthOpen: boolean;
   /** How "Add to calendar" works: download an .ics file, or open a web calendar. */
   /** Clicks on the photos in Finn's listing open our own viewer. */
   photoViewer: boolean;

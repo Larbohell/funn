@@ -2603,10 +2603,6 @@ tr:hover .bb-row-acts,
 .bb-warn-text {
   color: var(--warn);
 }
-.bb-cmp-mb {
-  max-width: 200px;
-  margin: 4px 0;
-}
 .bb-left-col {
   white-space: nowrap;
 }
