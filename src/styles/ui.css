@@ -1313,6 +1313,8 @@ html.bb-theme-dark .bb-funn-brand {
 }
 .bb-month-more {
   margin-top: 10px;
+}
+.bb-month-more--new {
   animation: bb-unfold 0.22s var(--ease);
 }
 .bb-month-rows {

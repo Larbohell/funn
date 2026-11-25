@@ -10,6 +10,7 @@ import { pick } from '../lib/explain';
 import type { FitMark } from '../lib/fit';
 import { amount, kr } from '../lib/format';
 import type { MonthSplit } from '../lib/month';
+import { useState } from 'preact/hooks';
 import { saveSettings } from '../lib/store';
 import type { Settings } from '../lib/types';
 import { MonthBar, shown, verdictWords } from './MonthBar';
@@ -20,6 +21,8 @@ export function MonthBlock({ m, cost, mark, settings }: { m: MonthSplit; cost: M
   const limit = mark?.kind === 'limit' ? limitWords(cost, settings, mark.over) : undefined;
   const words = limit ? undefined : verdictWords(m);
   const open = settings.monthOpen;
+  // Unfold with a short motion only when clicked here, not on every page that opens it remembered.
+  const [clicked, setClicked] = useState(false);
   const tight = m.verdict === 'tight' && !limit;
   return (
     <div class="bb-month">
@@ -28,7 +31,10 @@ export function MonthBlock({ m, cost, mark, settings }: { m: MonthSplit; cost: M
         class="bb-month-toggle"
         aria-expanded={open}
         aria-controls="bb-month-more"
-        onClick={() => saveSettings({ monthOpen: !open })}
+        onClick={() => {
+          setClicked(true);
+          saveSettings({ monthOpen: !open });
+        }}
       >
         <ChevronRight aria-hidden="true" />
         <span>
@@ -37,7 +43,7 @@ export function MonthBlock({ m, cost, mark, settings }: { m: MonthSplit; cost: M
         </span>
       </button>
       {open && (
-        <div id="bb-month-more" class="bb-month-more">
+        <div id="bb-month-more" class={`bb-month-more${clicked ? ' bb-month-more--new' : ''}`}>
       <MonthBar m={m} muted={!!limit || mark?.kind === 'equity'} class="bb-mb--wide" />
       <dl class="bb-month-rows">
         <Row

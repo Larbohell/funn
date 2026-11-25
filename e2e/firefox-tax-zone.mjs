@@ -76,6 +76,29 @@ try {
   const num = (s) => Number(norm(s).replace(/[^\d]/g, ''));
   const pn = (s) => num(s.match(/[\d\s]+kr/)?.[0] ?? '');
   check('Compare matches the panels', row.length >= 2 && num(row[0]) === pn(alta.figure) && num(row[1]) === pn(oslo.figure), `${row.slice(0, 2).map(norm).join(' / ')} vs ${alta.figure} / ${oslo.figure}`);
+
+  // The month, once take-home pay is known: one small line in the panel that a real click
+  // unfolds and that stays unfolded on the next home; Compare keeps only Igjen and the rate row.
+  await driver.get(D); await sleep(400);
+  await exec(() => browser.storage.local.get('settings').then(({ settings }) => browser.storage.local.set({ settings: { ...settings, incomeMonthly: 55000, leftMonthly: 22000, monthOpen: false } })));
+  const month = async (id, click) => {
+    await go(`https://www.finn.no/realestate/homes/ad.html?finnkode=${id}`, 5000);
+    const root = await (await driver.findElements(By.css('[data-boligbok="panel"]')))[0].getShadowRoot();
+    const toggle = (await root.findElements(By.css('.bb-panel .bb-month-toggle')))[0];
+    const line = toggle ? norm(await toggle.getText()) : '';
+    const before = (await root.findElements(By.css('.bb-panel .bb-month-rows'))).length;
+    if (click && toggle) { await toggle.click(); await sleep(500); }
+    const rows = norm(await ((await root.findElements(By.css('.bb-panel .bb-month-more')))[0]?.getText() ?? ''));
+    return { line, before, rows };
+  };
+  const am = await month(altaId, true);
+  check('panel: folded line "kr igjen av lønna"', /kr igjen av lønna/.test(am.line) && am.before === 0, am.line);
+  check('panel: a click unfolds Bokostnad, Nedbetaling, Igjen til deg', /Bokostnad.*Nedbetaling.*Igjen til deg/.test(am.rows), am.rows);
+  const om = await month(osloId, false);
+  check('panel: still unfolded on the next home', om.before === 1, String(om.before));
+  await driver.get(`${D}#compare=${altaId},${osloId}`); await sleep(1500);
+  const cmp = norm(await (await driver.findElements(By.css('.bb-cmp')))[0]?.getText() ?? '');
+  check('Compare: Igjen til deg and the rate row, no breakdown or bar', /Igjen til deg.*Igjen om renta stiger 3 poeng/.test(cmp) && !/Bokostnad|Nedbetaling|Måneden din/.test(cmp) && (await driver.findElements(By.css('.bb-cmp .bb-mb'))).length === 0, cmp.slice(0, 300));
 } catch (e) {
   check('run', false, String(e).slice(0, 300));
 } finally {
