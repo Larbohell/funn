@@ -33,7 +33,7 @@ const STRINGS = {
   removedFromBook: ['Fjernet', 'Removed'],
   saveHome: ['Lagre', 'Save'],
   savedHome: ['Lagret', 'Saved'],
-  saveHomeHint: ['Lagre dette funnet. Alt blir i denne nettleseren.', 'Save this find. Nothing leaves this browser.'],
+  saveHomeHint: ['Lagre dette funnet.', 'Save this find.'],
   savedHomeHint: ['Lagret. Klikk for å fjerne dette funnet.', 'Saved. Click to remove this find.'],
   unsaveAsk: ['Fjerne dette funnet?', 'Remove this find?'],
   unsaveLoseBoth: ['Merkelappene og notatet ditt forsvinner også.', 'Your tags and note go with it.'],
@@ -397,8 +397,8 @@ const STRINGS = {
   ],
   yourData: ['Dataene dine', 'Your data'],
   yourDataHint: [
-    'Alt ligger bare i denne nettleseren. Ta en sikkerhetskopi før du bytter maskin.',
-    'Everything lives only in this browser. Make a backup before switching computers.',
+    'Ta en sikkerhetskopi før du bytter maskin eller nettleser.',
+    'Make a backup before switching computers or browsers.',
   ],
   exportData: ['Last ned sikkerhetskopi', 'Download backup'],
   importData: ['Hent fra sikkerhetskopi', 'Restore from backup'],
@@ -414,8 +414,8 @@ const STRINGS = {
   feedback: ['Tilbakemeldinger?', 'Feedback?'],
   about: ['Om {app}', 'About {app}'],
   aboutBody: [
-    '{app} er ikke tilknyttet FINN.no. Utvidelsen leser boligannonsene du ser på, og lagrer notatene dine lokalt. Ingenting sendes til noen server, med mindre du slår på reisetid, da spør vi Entur.',
-    '{app} is not affiliated with FINN.no. The extension reads the listings you look at and keeps your notes locally. Nothing is sent to any server unless you turn on travel time; then we ask Entur.',
+    '{app} er ikke tilknyttet FINN.no. Utvidelsen leser boligannonsene du ser på, og lagrer alt du legger inn bare i denne nettleseren. Ingenting sendes til noen server, med mindre du slår på reisetid, da spør vi Entur.',
+    '{app} is not affiliated with FINN.no. The extension reads the listings you look at and keeps everything you add only in this browser. Nothing is sent to any server unless you turn on travel time; then we ask Entur.',
   ],
 
   // Added with the v1 UI
@@ -522,12 +522,12 @@ const STRINGS = {
     'Pick one or two places you travel to often, like work or kindergarten. We then show how long the journey takes from each home.',
   ],
   travelPrivacy: [
-    'Slår du på reisetid, sender vi posisjonen til boligene og stedene dine, og adressene du søker etter, til Entur, som regner ut reisene. Notater, merkelapper og økonomi blir i denne nettleseren.',
-    'If you turn on travel time, we send the location of your homes and places, and the addresses you search for, to Entur, which works out the journeys. Notes, tags and finances stay in this browser.',
+    'Slår du på reisetid, sender vi posisjonen til boligene og stedene dine, og adressene du søker etter, til Entur, som regner ut reisene.',
+    'If you turn on travel time, we send the location of your homes and places, and the addresses you search for, to Entur, which works out the journeys.',
   ],
   travelPrivacyOn: [
-    'Mens reisetid er på, sender vi posisjonen til boligene og stedene dine, og adressene du søker etter, til Entur, som regner ut reisene. Notater, merkelapper og økonomi blir i denne nettleseren.',
-    'While travel time is on, we send the location of your homes and places, and the addresses you search for, to Entur, which works out the journeys. Notes, tags and finances stay in this browser.',
+    'Mens reisetid er på, sender vi posisjonen til boligene og stedene dine, og adressene du søker etter, til Entur, som regner ut reisene.',
+    'While travel time is on, we send the location of your homes and places, and the addresses you search for, to Entur, which works out the journeys.',
   ],
   travelTurnOn: ['Slå på reisetid', 'Turn on travel time'],
   travelTurnOff: ['Slå av reisetid', 'Turn off travel time'],
@@ -645,7 +645,7 @@ const STRINGS = {
   tipTuckAway: ['Du finner det igjen i kanten av siden.', 'You’ll find it again at the edge of the page.'],
   tipRestore: ['Boligen kommer tilbake i søkene dine.', 'The home comes back in your searches.'],
   tipTags: ['Gi boligen en merkelapp. Da lagres den også.', 'Give the home a tag. That saves it too.'],
-  tipNote: ['Skriv ned hva du tenker om boligen. Notatet blir bare i denne nettleseren.', 'Write down what you think of the home. The note stays in this browser.'],
+  tipNote: ['Skriv ned hva du tenker om boligen.', 'Write down what you think of the home.'],
   tipRemoveFromBook: [
     'Notatet, merkelappene og alt annet du har lagret om boligen slettes. Du kan angre rett etterpå.',
     'Your note, tags and everything else you saved about the home are deleted. You can undo right after.',
@@ -670,7 +670,7 @@ const STRINGS = {
 
   // Search overlay: quick look, keyboard, fit notes, compare tray
   quickLook: ['Forhåndsvis', 'Quick look'],
-  tipQuickLook: ['Se boligen uten å forlate søket. Mellomrom gjør det samme.', 'See this home without leaving the results. Space does the same.'],
+  tipQuickLook: ['Se boligen uten å forlate søket.', 'See this home without leaving the results.'],
   quickLookOf: ['Forhåndsvisning: {address}', 'Quick look: {address}'],
   openListing: ['Åpne annonsen', 'Open the listing'],
   closeQuickLook: ['Lukk', 'Close'],
