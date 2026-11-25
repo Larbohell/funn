@@ -60,7 +60,7 @@ await shot('cards');
 await ui.loc('.bb-card-month', { host: CARD }).hover().catch(() => {});
 await page.waitForTimeout(600);
 const tip = norm(await until(async () => ui.loc('.bb-tip.is-on', { host: '[data-boligbok="tips"]' }).innerText(), 3000));
-check('card month tip lists Utbetalt/Bokostnad/Nedbetaling/Igjen', /Utbetalt.*Bokostnad.*Nedbetaling.*Igjen/.test(tip), tip.slice(0, 200));
+check('card month tip lists Utbetalt/Bokostnad/Nedbetaling/Igjen, no rate-rise line', /Utbetalt.*Bokostnad.*Nedbetaling.*Igjen/.test(tip) && !/Stiger renta/.test(tip), tip.slice(0, 200));
 await shot('card-tip');
 const id = await page.evaluate(() => document.querySelector('article a[href*="finnkode="]')?.getAttribute('href').match(/finnkode=(\d+)/)?.[1]);
 const ids = await page.evaluate(() => [...new Set([...document.querySelectorAll('article a[href*="/realestate/homes/ad.html?finnkode="]')].map((a) => a.getAttribute('href').match(/finnkode=(\d+)/)?.[1]).filter(Boolean))]);

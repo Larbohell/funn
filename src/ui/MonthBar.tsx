@@ -84,7 +84,7 @@ export function verdictShort(m: MonthSplit): string | undefined {
   return undefined;
 }
 
-/** The hover note on a card's bar: the month in four rows, and the rate test. */
+/** The hover note on a card's bar: the month in four rows. */
 export function monthTip(m: MonthSplit, rent: boolean): Record<string, string> {
   const v = shown(m);
   const rows = rent
@@ -100,21 +100,6 @@ export function monthTip(m: MonthSplit, rent: boolean): Record<string, string> {
         { label: pick(['Igjen til deg', 'Left for you', 'Igjen til dere']), amount: amount(v.left), total: true, warn: m.verdict === 'tight' },
       ];
   let text = '';
-  if (!rent && m.extra > 0) {
-    text =
-      m.want > 0 && v.leftStress < m.want
-        ? pick([
-            `Stiger renta 3 poeng, har du ${kr(v.leftStress)} igjen, ${lessThanWanted(m.want)}.`,
-            `If the rate rises 3 points, you have ${kr(v.leftStress)} left, ${lessThanWanted(m.want)}.`,
-            `Stiger renta 3 poeng, har dere ${kr(v.leftStress)} igjen, ${lessThanWanted(m.want)}.`,
-          ])
-        : pick([
-            `Stiger renta 3 poeng, har du ${kr(v.leftStress)} igjen.`,
-            `If the rate rises 3 points, you have ${kr(v.leftStress)} left.`,
-            `Stiger renta 3 poeng, har dere ${kr(v.leftStress)} igjen.`,
-          ]);
-  } else if (m.verdict === 'tight') {
-    text = verdictWords(m) ?? '';
-  }
+  if (m.verdict === 'tight') text = verdictWords(m) ?? '';
   return { [TIP]: text || pick(['Måneden din med denne boligen', 'Your month with this home', 'Måneden deres med denne boligen']), [TIP_ROWS]: tipRows(rows) };
 }
