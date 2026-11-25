@@ -301,19 +301,36 @@ export function Cards(props: { slots: CardSlot[]; settings: Settings; overlay: H
   };
 
   /** Moves the keys to the next (+1) or previous (-1) home that is not ruled out. */
+  const lastMove = useRef(0);
   const move = (by: 1 | -1, before?: Promise<unknown>, folding?: Element) => {
     const { props: p, book: b, peekId: pk, focusId: f } = keyState.current;
     const list = browsable(p.slots, b);
     if (!list.length) return;
     const from = f ?? pk;
+    const top = finnTopInset();
+    const onScreen = (s: CardSlot) => {
+      const r = s.article.getBoundingClientRect();
+      return r.bottom > top + 40 && r.top < window.innerHeight - 40;
+    };
     let i = from ? list.findIndex((s) => s.id === from) : -1;
-    if (i < 0) {
-      // Start from the first card on screen.
-      const top = finnTopInset();
-      i = list.findIndex((s) => s.article.getBoundingClientRect().bottom > top + 40);
-      i = i < 0 ? 0 : by > 0 && from === undefined ? i - 1 : i;
+    let next: CardSlot | undefined;
+    // With the quick look open you read the home there, not on the page: go
+    // on from it wherever the page is.
+    // While our own scroll to the last home is still running, that home may be
+    // off screen for a moment: quick presses go on from it too.
+    const ours = Date.now() - lastMove.current < 1200;
+    if (i >= 0 && (pk || ours || onScreen(list[i]))) next = list[Math.max(0, Math.min(list.length - 1, i + by))];
+    else {
+      // Nothing picked, or the picked home was scrolled out of sight: carry on
+      // from what is on screen now instead of jumping back to it: either key
+      // takes the top home mostly in view, so the page hardly moves.
+      const mid = (s: CardSlot) => {
+        const r = s.article.getBoundingClientRect();
+        return (r.top + r.bottom) / 2;
+      };
+      next = list.find((s) => mid(s) > top) ?? list[list.length - 1];
     }
-    const next = list[Math.max(0, Math.min(list.length - 1, i + by))];
+    lastMove.current = Date.now();
     setFocusId(next.id);
     seenHere.current.add(next.id);
     if (pk) setPeekId(next.id);

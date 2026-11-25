@@ -213,6 +213,30 @@ for (const [k, e] of kinds) {
   await reset();
 }
 
+// Picked a home, then scrolled away from it: Down and Up carry on from what is
+// on screen (the top home mostly in view) instead of jumping back (Lars 2026-11-25).
+{
+  await search();
+  await page.locator('body').click({ position: { x: 1420, y: 500 } });
+  await press('ArrowDown');
+  const first = await kbd();
+  for (const [key, dy] of [['ArrowDown', 2600], ['ArrowUp', 1400]]) {
+    await page.mouse.wheel(0, dy);
+    await page.waitForTimeout(1200);
+    const y0 = await page.evaluate(() => scrollY);
+    const top = await page.evaluate(() => {
+      const as = [...document.querySelectorAll('article:has(> [data-boligbok="card"])')].filter((a) => a.offsetParent && !a.hasAttribute('data-bb-struck'));
+      const a = as.find((a) => { const r = a.getBoundingClientRect(); return (r.top + r.bottom) / 2 > 80; });
+      return a?.querySelector('a.sf-search-ad-link')?.id ?? '';
+    });
+    const r = await press(key);
+    const now = await kbd();
+    check(`after scrolling away, ${key} picks the top home on screen`, r.prevented && now === top && now !== first, `${now} vs ${top}`);
+    check(`…and the page hardly moves`, Math.abs(r.after[1] - y0) < 450, `${y0} -> ${r.after[1]}`);
+  }
+  await reset();
+}
+
 // N writes a note on the picked home: its note sheet opens with the cursor in
 // it, keys typed there are text (X doesn't rule out), Esc finishes.
 {

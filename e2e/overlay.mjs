@@ -217,10 +217,16 @@ await page.keyboard.press('ArrowDown');
 await page.waitForTimeout(600);
 check('key card counts the homes you looked at', /Du har sett/.test(await ui.loc('.bb-keys', { host: OVER }).innerText()));
 const keysOn = () => page.locator('article[data-bb-kbd] a.sf-search-ad-link').first().getAttribute('id');
-const a = await keysOn();
+let a = await keysOn();
+// L toggles: start on a home not saved by the checks above.
+for (let i = 0; i < 4 && (await store())[`listing:${a}`]; i++) {
+  await page.keyboard.press('ArrowDown');
+  await page.waitForTimeout(600);
+  a = await keysOn();
+}
 await page.keyboard.press('l');
 await until(async () => (await store())[`listing:${a}`]);
-check('L saves the home', !!(await store())[`listing:${a}`]);
+check('L saves the home', !!(await store())[`listing:${a}`], `${a} ${Object.keys(await store()).filter((k) => k.startsWith('listing:')).join(' ')}`);
 await page.keyboard.press('1');
 await until(async () => (await store())[`listing:${a}`]?.tags?.includes('strong'));
 check('1 sets the first tag', (await store())[`listing:${a}`]?.tags?.includes('strong'));
@@ -263,14 +269,15 @@ await page.screenshot({ path: `${out}/keys.png` });
 await page.keyboard.press('c');
 await page.waitForTimeout(300);
 const tray = ui.loc('.bb-tray', { host: OVER });
-check('C puts the home in the tray', /Én bolig valgt/.test(await tray.innerText().catch(() => '')));
+// textContent: the tray steps aside (hidden) while one of Finn's ads is under it.
+check('C puts the home in the tray', /Én bolig valgt/.test(await tray.evaluate((el) => el.textContent).catch(() => '')), (await tray.innerText().catch((e) => 'no tray ' + e.message.slice(0, 60))) + ' kbd=' + (await keysOn().catch(() => '')));
 await page.keyboard.press('ArrowDown');
 await page.waitForTimeout(500);
 await page.keyboard.press('c');
 await page.waitForTimeout(300);
 await ui.loc('[data-bb-pick-btn]', { host: CARD, hostIndex: 8 }).click();
 await page.waitForTimeout(300);
-const trayText = await tray.innerText().catch(() => '');
+const trayText = await tray.evaluate((el) => el.textContent).catch(() => '');
 check('tray holds three homes side by side', /Tre boliger side om side/.test(trayText), trayText.slice(0, 60));
 check('tray marks a best value', (await ui.loc('.bb-tray .bb-best', { host: OVER }).count()) >= 1);
 await page.screenshot({ path: `${out}/tray.png` });
