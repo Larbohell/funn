@@ -383,14 +383,14 @@ export function Guide(props: { settings: Settings; offers: OffersState; onClose:
             note={
               rent
                 ? pick([
-                    'Det som er igjen av lønna når husleia er trukket. Resten går til mat, sparing, ferie og alt annet. Vi sier ifra når en bolig gir deg mindre.',
-                    'What’s left of your pay once the rent is taken. The rest goes to food, savings, holidays and everything else. We’ll tell you when a home leaves you less.',
-                    'Det som er igjen av lønna når husleia er trukket. Resten går til mat, sparing, ferie og alt annet. Vi sier ifra når en bolig gir dere mindre.',
+                    'Det som er igjen av lønna når husleia er trukket. Resten går til mat, forsikringer, sparing, ferie og alt annet. Vi sier ifra når en bolig gir deg mindre.',
+                    'What’s left of your pay once the rent is taken. The rest goes to food, insurance, savings, holidays and everything else. We’ll tell you when a home leaves you less.',
+                    'Det som er igjen av lønna når husleia er trukket. Resten går til mat, forsikringer, sparing, ferie og alt annet. Vi sier ifra når en bolig gir dere mindre.',
                   ])
                 : pick([
-                    'Det som er igjen av lønna når lånet (renter og avdrag), felleskostnadene og kommunale avgifter er trukket. Resten går til mat, sparing, ferie og alt annet. Vi sier ifra når en bolig gir deg mindre.',
-                    'What’s left of your pay once the loan (interest and repayments), shared costs and municipal fees are taken. The rest goes to food, savings, holidays and everything else. We’ll tell you when a home leaves you less.',
-                    'Det som er igjen av lønna når lånet (renter og avdrag), felleskostnadene og kommunale avgifter er trukket. Resten går til mat, sparing, ferie og alt annet. Vi sier ifra når en bolig gir dere mindre.',
+                    'Det som er igjen av lønna når lånet (renter og avdrag), felleskostnadene og kommunale avgifter er trukket. Resten går til mat, forsikringer, sparing, ferie og alt annet. Vi sier ifra når en bolig gir deg mindre.',
+                    'What’s left of your pay once the loan (interest and repayments), shared costs and municipal fees are taken. The rest goes to food, insurance, savings, holidays and everything else. We’ll tell you when a home leaves you less.',
+                    'Det som er igjen av lønna når lånet (renter og avdrag), felleskostnadene og kommunale avgifter er trukket. Resten går til mat, forsikringer, sparing, ferie og alt annet. Vi sier ifra når en bolig gir dere mindre.',
                   ])
             }
           >
