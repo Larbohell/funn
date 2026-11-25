@@ -114,13 +114,13 @@ check('Kartverket is credited', (await dash.locator('.bb-map-credit').innerText(
 await until(async () => (await dash.locator('.bb-map-tiles img:not(.is-loaded)').count()) === 0, 10000, dash);
 await dash.screenshot({ path: `e2e/out/map/map-${scheme}.png` });
 
-// Open a home's card
-await dots.first().click();
+// Open a home's card (the last dot is drawn on top: two homes in one building can share a spot)
+await dots.last().click();
 check('clicking a dot opens its card', await until(async () => (await dash.locator('.bb-map-card').count()) === 1, 2000, dash));
-const label = await dots.first().getAttribute('aria-label');
+const label = await dots.last().getAttribute('aria-label');
 check('card shows the address', (await dash.locator('.bb-map-card-addr').innerText()).includes(label.split(',')[0]), label);
 await dash.locator('.bb-map-card-sel input').click();
-check('a home can be picked to compare from its card', (await dots.first().getAttribute('data-selected')) === 'true' && (await dash.locator('.bb-selbar').count()) === 1);
+check('a home can be picked to compare from its card', (await dots.last().getAttribute('data-selected')) === 'true' && (await dash.locator('.bb-selbar').count()) === 1);
 await dash.locator('[data-bb-view="list"]').click();
 check('the pick carries over to the list', (await dash.locator('.bb-table tr.is-selected').count()) === 1);
 await dash.locator('[data-bb-view="map"]').click();
@@ -131,7 +131,8 @@ await dash.locator('.bb-tf', { hasText: 'Sterk kandidat' }).click();
 check('the tag filter applies to the map', await until(async () => (await dots.count()) === 1, 2000, dash), `${await dots.count()} dots`);
 await dash.locator('.bb-tf', { hasText: 'Sterk kandidat' }).click();
 check('clearing the filter brings every home back', await until(async () => (await dots.count()) === homes.length, 2000, dash));
-await dots.first().click();
+// The last dot is drawn on top (two homes in one building share a spot).
+await dots.last().click();
 await dash.locator('.bb-map-card-x').click();
 check('card closes', (await dash.locator('.bb-map-card').count()) === 0);
 
@@ -141,13 +142,16 @@ const zBefore = Number(srcBefore.split('/webmercator/')[1].split('/')[0]);
 await dash.locator('button[aria-label="Zoom inn"]').click();
 const zAfter = Number((await dash.locator('.bb-map-tiles img').first().getAttribute('src')).split('/webmercator/')[1].split('/')[0]);
 check('zoom in button zooms', zAfter === zBefore + 1, `${zBefore} → ${zAfter}`);
+// Back to all homes first: zoomed in, every dot can be out of view.
+await dash.locator('button[aria-label="Vis alle boligene"]').click();
+await dash.waitForTimeout(300);
 const box = await dash.locator('.bb-map').boundingBox();
-const dotBefore = await dots.first().boundingBox();
+const dotBefore = await dots.last().boundingBox();
 await dash.mouse.move(box.x + 200, box.y + 200);
 await dash.mouse.down();
 await dash.mouse.move(box.x + 300, box.y + 260, { steps: 6 });
 await dash.mouse.up();
-const dotAfter = await dots.first().boundingBox().catch(() => null);
+const dotAfter = await dots.last().boundingBox().catch(() => null);
 check('dragging pans the map', dotAfter && Math.abs(dotAfter.x - dotBefore.x - 100) < 3 && Math.abs(dotAfter.y - dotBefore.y - 60) < 3, JSON.stringify([dotBefore?.x, dotAfter?.x]));
 await dash.locator('button[aria-label="Vis alle boligene"]').click();
 await dash.locator('.bb-map').focus();
@@ -158,7 +162,7 @@ check('keyboard − zooms out', zKey === zBefore - 1, `${zBefore} → ${zKey}`);
 // ---------------- Travel time: opt-in ----------------
 check('nothing sent to Entur before opting in', entur.length === 0, `${entur.length} requests`);
 const setup = dash.locator('.bb-travel-setup');
-check('opt-in says what is sent to Entur', (await setup.innerText()).includes('sender Funn posisjonen til boligene og stedene dine, og adressene du søker etter, til Entur'));
+check('opt-in says what is sent to Entur', (await setup.innerText()).includes('sender vi posisjonen til boligene og stedene dine, og adressene du søker etter, til Entur'));
 await setup.locator('button', { hasText: 'Slå på reisetid' }).click();
 await dash.waitForTimeout(400);
 await setup.locator('.bb-place--new input[type="text"]').fill('');
@@ -177,7 +181,7 @@ await dash.waitForTimeout(1500);
 const journeysNow = () => entur.filter((r) => r.url.includes('/journey-planner/') && r.method === 'POST').length;
 check('the map asks Entur for no home until one is opened', journeysNow() === 0, `${journeysNow()} journeys`);
 check('map shows the saved place', await until(async () => (await dash.locator('.bb-map-place-label').innerText()) === 'jobb', 2000, dash));
-await dots.first().click();
+await dots.last().click();
 check('map card shows the travel time', await until(async () => /\d+ min til jobb/.test(await dash.locator('.bb-map-card .bb-travel').innerText()), 6000, dash), await dash.locator('.bb-map-card').innerText().catch(() => ''));
 check('opening a home asks Entur for that home only', journeysNow() === 1, `${journeysNow()} journeys`);
 await until(async () => (await dash.locator('.bb-map-tiles img:not(.is-loaded)').count()) === 0, 10000, dash);
