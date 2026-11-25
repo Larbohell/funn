@@ -865,7 +865,7 @@
   }
 }
 
-/* ---------- "Hva er dette?" notes ---------- */
+/* ---------- "?" buttons (their notes float, see tips.css) ---------- */
 
 .bb-whatis {
   display: inline-flex;
@@ -909,17 +909,6 @@
   color: var(--ink-2);
   white-space: normal;
   text-align: left;
-}
-
-.bb-explain-why {
-  display: block;
-  margin-top: 4px;
-  color: var(--ink);
-}
-
-.bb-ledger > .bb-l-explain {
-  grid-column: 1 / -1;
-  margin-top: 0;
 }
 
 /* ---------- Travel time lines ("34 min til jobb") ---------- */

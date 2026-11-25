@@ -66,6 +66,17 @@
   color: var(--ink-2, #3f4a4f);
 }
 
+/* The note behind a "?" button: the same paper, a little roomier, since it
+   is read on purpose rather than glanced at. */
+.bb-tip--pop {
+  padding: 9px 13px 10px;
+}
+.bb-tip-why {
+  display: block;
+  margin-top: 6px;
+  color: var(--ink, #1f2a2e);
+}
+
 /* A small ledger in the note: dotted leaders, a rule above each total and a
    double rule above the last one, like the cost ledger in the panel. */
 .bb-tip-rows {

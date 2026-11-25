@@ -1,44 +1,51 @@
 import { CircleHelp } from 'lucide-preact';
-import { useState } from 'preact/hooks';
-import { explain, whatIs, whatIsThis, type ExplainKey } from '../lib/explain';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { explain, whatIs, type ExplainKey } from '../lib/explain';
+import { closePop, openPop } from './tips';
 
-/** One open note at a time per section. */
-export function useExplain() {
-  const [open, setOpen] = useState<ExplainKey>();
-  return { open, toggle: (k: ExplainKey) => setOpen((o) => (o === k ? undefined : k)) };
-}
-export type Explainer = ReturnType<typeof useExplain>;
+let seq = 0;
 
 /**
- * The "Hva er dette?" control. `text` shows the words (roomy places); the
- * default is a small question mark next to a label, named for screen readers.
+ * A "?" button whose note opens in a small floating slip (ui/tips.ts), so
+ * nothing on the page moves. Give it a money word (`k`) for the standard note,
+ * or your own `text`. `label` names what the note is about: the button's
+ * screen-reader name and the note's bold first line. `link` shows words in
+ * place of the question mark (roomy places), e.g. "Hvorfor spør vi om dette?".
  */
-export function WhatIs(props: { k: ExplainKey; label: string; x: Explainer; text?: boolean }) {
-  const open = props.x.open === props.k;
-  return (
-    <button
-      type="button"
-      class={props.text ? 'bb-whatis bb-whatis--text' : 'bb-whatis'}
-      aria-expanded={open}
-      aria-controls={`bb-x-${props.k}`}
-      onClick={(e) => {
-        e.stopPropagation();
-        props.x.toggle(props.k);
-      }}
-    >
-      {props.text ? whatIsThis() : <CircleHelp aria-hidden="true" />}
-      {!props.text && <span class="bb-sr">{whatIs(props.label)}</span>}
-    </button>
-  );
-}
+export function Help(props: { k?: ExplainKey; text?: string; label: string; why?: string; link?: string }) {
+  const btn = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const [id] = useState(() => `bb-help-${++seq}`);
+  const text = props.text ?? (props.k ? explain(props.k) : '');
+  const title = props.link ? undefined : props.label;
 
-/** The note itself, written like a pencil note in the margin. */
-export function ExplainNote(props: { k: ExplainKey; x: Explainer; why?: string; class?: string }) {
-  if (props.x.open !== props.k) return null;
+  // Keep the open note's words current (the user's own numbers can change).
+  useEffect(() => {
+    if (open && btn.current) openPop(btn.current, { title, text, why: props.why }, () => setOpen(false));
+  }, [open, title, text, props.why]);
+  useEffect(() => () => btn.current && closePop(btn.current), []);
+
   return (
-    <p class={`bb-explain${props.class ? ` ${props.class}` : ''}`} id={`bb-x-${props.k}`} role="note">
-      {explain(props.k)}
-      {props.why && <span class="bb-explain-why">{props.why}</span>}
-    </p>
+    <>
+      <button
+        ref={btn}
+        type="button"
+        class={props.link ? 'bb-whatis bb-whatis--text' : 'bb-whatis'}
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (open) closePop(btn.current!);
+          else setOpen(true);
+        }}
+      >
+        {props.link ?? <CircleHelp aria-hidden="true" />}
+        {!props.link && <span class="bb-sr">{whatIs(props.label)}</span>}
+      </button>
+      {/* What screen readers hear; the slip on screen is a drawing of it. */}
+      <span class="bb-sr" id={id} role="status">
+        {open ? [text, props.why].filter(Boolean).join(' ') : ''}
+      </span>
+    </>
   );
 }

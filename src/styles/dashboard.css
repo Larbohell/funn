@@ -1618,16 +1618,6 @@ tr:hover .bb-row-acts,
   max-width: 60ch;
 }
 
-.bb-set-row > .bb-explain {
-  flex-basis: 100%;
-  margin-top: 2px;
-}
-
-.bb-explain-row td {
-  padding-top: 0;
-  border-bottom: 0;
-}
-
 /* ---------- First-visit walk-through in Finances ---------- */
 
 .bb-guide {
@@ -2530,10 +2520,6 @@ tr:hover .bb-row-acts,
 .bb-deal-why {
   margin-top: 14px;
   max-width: 460px;
-}
-
-.bb-deal-why .bb-explain {
-  margin: 6px 0 0;
 }
 
 .bb-deal-why .bb-whatis--text {

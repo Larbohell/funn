@@ -3,7 +3,7 @@ import { t } from '../lib/i18n';
 import { saveSettings } from '../lib/store';
 import type { Settings, TrackedListing } from '../lib/types';
 import { Editable } from '../ui/components';
-import { ExplainNote, useExplain, WhatIs, type Explainer } from '../ui/Explain';
+import { Help } from '../ui/Explain';
 import { why, type ExplainKey } from '../lib/explain';
 import { useEffect, useState } from 'preact/hooks';
 import { pick } from '../lib/explain';
@@ -25,7 +25,6 @@ import { amount } from '../lib/format';
  */
 export function Money({ book, settings, start }: { book: Map<string, TrackedListing>; settings: Settings; start?: boolean }) {
   const set = (p: Partial<Settings>) => saveSettings(p);
-  const x = useExplain();
   const offers = useOffers();
   const [guide, setGuide] = useState<boolean>();
   // First visit: walk through it, unless something is set up already.
@@ -67,7 +66,7 @@ export function Money({ book, settings, start }: { book: Map<string, TrackedList
           <h2 class="bb-serif">{t('financing')}</h2>
           {!rent && <p class="bb-muted">{t('financingHint')}</p>}
           <dl class="bb-set-list">
-            {!rent && <Row label={settings.together ? pick(['Egenkapital, sammen', 'Equity, together']) : t('equity')} k="equity" x={x} why={why.equity(settings.loan?.ratePct, settings.loan?.years)}>
+            {!rent && <Row label={settings.together ? pick(['Egenkapital, sammen', 'Equity, together']) : t('equity')} k="equity" why={why.equity(settings.loan?.ratePct, settings.loan?.years)}>
               {settings.together ? (
                 kr(settings.household?.equity ?? settings.equity)
               ) : (
@@ -131,16 +130,15 @@ export function Money({ book, settings, start }: { book: Map<string, TrackedList
   );
 }
 
-function Row(props: { label: string; hint?: string; k?: ExplainKey; x?: Explainer; why?: string; children: preact.ComponentChildren }) {
+function Row(props: { label: string; hint?: string; k?: ExplainKey; why?: string; children: preact.ComponentChildren }) {
   return (
     <div class="bb-set-row">
       <dt>
         {props.label}
-        {props.k && props.x && <WhatIs k={props.k} label={props.label} x={props.x} />}
+        {props.k && <Help k={props.k} label={props.label} why={props.why} />}
         {props.hint && <small>{props.hint}</small>}
       </dt>
       <dd>{props.children}</dd>
-      {props.k && props.x && <ExplainNote k={props.k} x={props.x} why={props.why} />}
     </div>
   );
 }

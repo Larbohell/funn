@@ -134,7 +134,8 @@ await next();
 // --- Equity ----------------------------------------------------------------
 check('equity comes from Finances', (await dash.getByLabel('Kari Nordmann, kr').inputValue()).replace(/\s/g, '') === '600000');
 await dash.getByRole('button', { name: 'Hvorfor spør vi om dette?' }).click();
-check('the family question explains why it asks', (await dash.locator('#bb-deal-why-help').innerText()).includes('egenkapital'));
+check('the family question explains why it asks, in a floating note', (await dash.locator('.bb-tip--pop.is-on').innerText()).includes('egenkapital'));
+await dash.keyboard.press('Escape');
 await dash.getByLabel('Ja, en gave').first().check();
 await dash.getByLabel('Gaven, kr').pressSequentially('300000');
 await dash.getByLabel('Fra hvem').fill('mamma og pappa');
