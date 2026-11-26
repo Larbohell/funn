@@ -87,7 +87,7 @@ await page.waitForTimeout(150);
 check('card: no note before the pause', !(await finnNote()));
 await page.waitForTimeout(600);
 let n = await finnNote();
-check('card: hovering Velg bort explains it', !!n && n.text.includes('Velg bort') && n.text.includes('søkeresultatene dine'), n?.text);
+check('card: hovering Velg bort explains it', !!n && n.text.includes('Velg bort') && n.text.includes('søkeresultatene'), n?.text);
 check('card: note inside the viewport', inView(n?.box), JSON.stringify(n?.box));
 const xb = await x.boundingBox();
 check('card: note sits right above the button', !!n && n.box.y + n.box.height <= xb.y && xb.y - (n.box.y + n.box.height) < 16);

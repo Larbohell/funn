@@ -88,7 +88,10 @@ if (single !== undefined) {
   const start = icsStart(ics.match(/DTSTART:(\S+)/)[1]);
   if (pill) {
     // "Visning - 22. nov. kl. 13:00" ↔ DTSTART in UTC, read back in Oslo time.
-    const [, d, hh, mm] = pill.match(/(\d{1,2})\.\s*\S+\s*kl\.?\s*(\d{1,2})[:.](\d{2})/) ?? [];
+    // Finn writes "i dag" / "i morgen" instead of a date for the next two days.
+    const rel = pill.match(/i (dag|morgen)\s*kl\.?\s*(\d{1,2})[:.](\d{2})/);
+    const osloDay = (offset) => new Intl.DateTimeFormat('nb-NO', { day: 'numeric', timeZone: 'Europe/Oslo' }).format(new Date(Date.now() + offset * 864e5));
+    const [, d, hh, mm] = rel ? [, osloDay(rel[1] === 'dag' ? 0 : 1), rel[2], rel[3]] : pill.match(/(\d{1,2})\.\s*\S+\s*kl\.?\s*(\d{1,2})[:.](\d{2})/) ?? [];
     check('card: event time matches the card text in Norwegian time', osloTime(start).startsWith(`${d}.`) && osloTime(start).endsWith(`${hh.padStart(2, '0')}:${mm}`), `${pill} → ${osloTime(start)}`);
   }
   check('card: viewing in the future', new Date(start).getTime() > Date.now() - 3600e3, start);

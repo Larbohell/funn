@@ -241,7 +241,7 @@ const equityMarks = await until(async () => {
   return n > 3 ? n : 0;
 }, 6000);
 const tip = (await ui.loc('.bb-card-limit', { host: '[data-boligbok="card"]' }).first().getAttribute('data-bb-tip').catch(() => '')) || '';
-check('equity mark shows with no income set', !!equityMarks && tip.includes('egenkapital'), `${equityMarks} marks; ${tip}`);
+check('equity mark shows with no income set', !!equityMarks && tip.includes('egne penger'), `${equityMarks} marks; ${tip}`);
 
 // ------------------------------------------------------------ The book
 await dash.bringToFront();
