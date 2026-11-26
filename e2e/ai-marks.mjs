@@ -81,6 +81,9 @@ export async function findPhotos(page, aiKeys, { fullPage = false } = {}) {
           };
           const corners = [[x1 - size - inset, y1 - size - inset], [x0 + inset, y1 - size - inset], [x1 - size - inset, y0 + inset], [x0 + inset, y0 + inset]];
           const at = corners.find(([mx, my]) => free(mx, my));
+          // A photo strip that only peeks out under something else (Finn's
+          // sticky header over a card scrolled up) isn't seen: no mark.
+          if (!at && !clear(root.elementFromPoint((x0 + x1) / 2, (y0 + y1) / 2))) return { why: 'covered', src };
           const dx = fullPage ? scrollX : 0, dy = fullPage ? scrollY : 0;
           const [mx, my] = at ?? corners[0];
           return { src, x: x0 + dx, y: y0 + dy, w, h, mark: { x: mx + dx, y: my + dy, size }, covered: !at };

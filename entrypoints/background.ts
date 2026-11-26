@@ -1,7 +1,8 @@
 import { browser } from 'wxt/browser';
 import { ALARM, ALARM_PERIOD_MIN, recheckRound, unseenChanges } from '../src/lib/recheck';
 import type { TrackedListing } from '../src/lib/types';
-import { getListings, getSeenAt, getSettings, migrateStoredLoan, recordFacts, setLastRecheck, subscribe } from '../src/lib/store';
+import { getListings, getSeenAt, getSettings, migrateStoredLoan, recordFacts, saveSettings, setLastRecheck, subscribe } from '../src/lib/store';
+import { browserLocale } from '../src/lib/browserLocale';
 import { travelRoute, travelTimes } from '../src/lib/travelJob';
 import { STRUCK_KEY } from '../src/content/everywhere';
 import { SAVED_COUNT_KEY } from '../src/lib/savedCount';
@@ -24,6 +25,17 @@ async function openDashboard(hash = '') {
     await browser.windows.update(existing.windowId, { focused: true });
   } else {
     await browser.tabs.create({ url });
+  }
+}
+
+/** A new install speaks the browser's language: bokmål if Norwegian, else English. */
+async function startLanguage() {
+  try {
+    const { settings } = await browser.storage.local.get('settings');
+    if ((settings as { locale?: string } | undefined)?.locale) return;
+    await saveSettings({ locale: browserLocale(browser.i18n.getUILanguage(), navigator.languages) });
+  } catch {
+    // Bokmål, the default, if the browser can't tell.
   }
 }
 
@@ -140,7 +152,7 @@ export default defineBackground(() => {
   });
   browser.runtime.onInstalled.addListener((details) => {
     ensureAlarm();
-    if (details.reason === 'install') openDashboard('welcome');
+    if (details.reason === 'install') startLanguage().finally(() => openDashboard('welcome'));
     // Per-home photo layout from a build that never reached the stores; now one setting.
     if (details.reason === 'update') browser.storage.local.remove('wideCards').catch(() => {});
   });

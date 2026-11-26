@@ -159,8 +159,12 @@ await page.goto(dash('#homes'));
 // front, so no toast sits at the bottom of the search shot.
 await page.evaluate(async ([loc, theme, store]) => {
   await chrome.storage.local.set({
-    settings: { locale: loc, theme, equity: 900000, incomeMonthly: 52000, budgetMonthly: 26000, guideDone: true, ...(store ? { autoCheck: true, autoCheckAsked: true, twinPhotos: 'two', calendarAsked: true, aim: 'buy' } : {}) },
-    offers: { amount: 0, offers: [{ id: 'o1', bank: 'DNB', ratePct: 5.24, feeMonthly: 50, setupFee: 0, years: 30 }, { id: 'o2', bank: 'Sbanken', ratePct: 5.09, feeMonthly: 0, setupFee: 2500, years: 30 }], selected: 'o1' },
+    // Store shots: a couple buying together whose numbers fit most of the
+    // homes shown, so the hero shots read as a normal hunt, not a warning.
+    settings: store
+      ? { locale: loc, theme, guideDone: true, autoCheck: true, autoCheckAsked: true, twinPhotos: 'two', calendarAsked: true, aim: 'buy', together: true, myName: 'Ingrid', partner: { name: 'Jonas', equity: 1300000, incomeMonthly: 54000 }, equity: 1400000, equityGiven: true, incomeMonthly: 58000, leftMonthly: 30000, monthOpen: true }
+      : { locale: loc, theme, equity: 900000, incomeMonthly: 52000, budgetMonthly: 26000, guideDone: true },
+    offers: { amount: store ? 11000000 : 0, offers: [{ id: 'o1', bank: 'DNB', ratePct: 5.24, feeMonthly: 50, setupFee: 0, years: 30 }, { id: 'o2', bank: 'Sbanken', ratePct: 5.09, feeMonthly: 0, setupFee: 2500, years: 30 }], selected: 'o1' },
   });
 }, [locale, process.env.THEME ?? 'system', STORE]);
 await page.reload();

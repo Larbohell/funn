@@ -8,16 +8,16 @@ En privat notatbok for boligjakten på finn.no: notater, månedskostnad, visning
 Boligjakt på finn.no betyr fort mange åpne faner, notater på telefonen og et regneark som aldri er oppdatert. Funn samler alt på annonsene selv, for boliger til salgs og til leie. Funn er en uavhengig utvidelse, ikke laget av eller tilknyttet FINN.no.
 
 PÅ HVER ANNONSE
-Se hva boligen faktisk koster deg i måneden, og hvordan tallet er regnet. Lagre boligen, skriv notater, sett merkelapper som «Sterk kandidat» eller «Kanskje», og velg bort boliger som ikke passer.
+Se hva boligen faktisk koster deg i måneden, hvor mye du har til overs av lønna, og hvordan tallene er regnet. Lagre boligen, skriv notater, sett merkelapper som «Sterk kandidat» eller «Kanskje», og velg bort boliger som ikke passer.
 
 BILDER OG PAPIRER
 Fest bildene du vil huske, søk i bildetekstene og se plantegningene for seg. Funn lenker til salgsoppgaven og tilstandsrapporten.
 
 I SØKERESULTATENE
-Lagre, merk og velg bort boliger rett fra søket. Kortene viser månedskostnaden og sier fra når en bolig er over budsjettet ditt eller har gått ned i pris. Boliger du har valgt bort, krymper til en tynn linje. Bla i bildene, forhåndsvis en bolig uten å forlate søket, gå gjennom treffene med tastaturet og sammenlign opptil fem side om side.
+Lagre, merk og velg bort boliger rett fra søket. Kortene viser hva boligen koster i måneden og hvor mye du har til overs. De sier fra når det blir trangt, når boligen koster mer enn banken låner deg, og når prisen har gått ned. Boliger du har valgt bort, krymper til en tynn linje. Bla i bildene, forhåndsvis en bolig uten å forlate søket, gå gjennom treffene med tastaturet og sammenlign opptil fem side om side.
 
 ØKONOMI PÅ VANLIG NORSK
-Svar på noen enkle spørsmål om egenkapital, budsjett og lån, så vet Funn hva du kan kjøpe for. Hvert fagord har en kort forklaring. Sammenlign lånetilbudene fra bankene på effektiv rente og hva lånet koster totalt. Kjøper eller leier dere sammen, regner Funn for dere begge.
+Svar på noen enkle spørsmål om lønn, egenkapital og lån, så ser du hva som går til boligen og hva du har til overs, med hver bolig du ser på. Hvert fagord har en kort forklaring. Sammenlign lånetilbudene fra bankene på effektiv rente og hva lånet koster totalt. Kjøper eller leier dere sammen, regner Funn for dere begge.
 
 VISNINGER, OVERSIKT OG KART
 Legg visninger i kalenderen med ett klikk, og se alle de kommende dag for dag. Oversikten samler alle boligene du følger i én tabell, setter dem side om side og viser dem på kartet. Slår du på reisetid, ser du hvor lang tid reisen til jobb eller barnehage tar med kollektivtransport.
@@ -30,5 +30,5 @@ Ingen konto, ingen server, ingen sporing. Alt lagres i nettleseren din. Bare hvi
 
 På norsk (bokmål) og engelsk.
 
-**Nytt i 1.3.0**
-Lag et utkast til samboeravtale for boligen dere har kjøpt sammen. Funn spør én gang om du kjøper eller leier, og viser bare det som passer for deg.
+**Nytt i 1.4.0**
+Se hvor mye du har til overs av lønna med hver bolig, rett på kortene i søket. En ny velkomstside hjelper deg i gang, og hvert lånetilbud kan ha sitt eget lånebeløp.
