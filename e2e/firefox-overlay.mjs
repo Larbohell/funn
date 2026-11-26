@@ -117,10 +117,19 @@ try {
   check('with one home, Åpne i oversikten waits for a second', openBtn && !(await openBtn.isEnabled()));
   await press(Key.ARROW_DOWN); await press('c');
   check('two homes side by side', /To boliger side om side/.test(await (await tray()).getText()));
-  for (const i of [5, 6, 7]) {
+  // Three more, skipping cards the keyboard already picked (a click would put them back).
+  for (let i = 3, added = 0; added < 3 && i < 20; i++) {
+    const btn = await (await card(i)).findElement(By.css('[data-bb-pick-btn]')).catch(() => null);
+    if (!btn || (await btn.getAttribute('aria-pressed')) === 'true') continue;
     // Keep the card's buttons clear of the tray at the bottom of the window.
     await driver.executeScript('arguments[0].scrollIntoView({ block: "center" })', (await driver.findElements(By.css('[data-boligbok="card"]')))[i]); await sleep(500);
-    await (await (await card(i)).findElement(By.css('[data-bb-pick-btn]'))).click(); await sleep(400);
+    await btn.click(); await sleep(400);
+    // Finn's lazy images can move the card under the pointer; say so and click again.
+    if ((await btn.getAttribute('aria-pressed')) !== 'true') {
+      console.log(`note  card ${i}: first click missed, clicking again`);
+      await btn.click(); await sleep(400);
+    }
+    added++;
   }
   check('five homes side by side', /Fem boliger side om side/.test(await (await tray()).getText()), (await (await tray()).getText()).slice(0, 40));
   // Scroll through the list: the tray must never sit on one of Finn's ads.

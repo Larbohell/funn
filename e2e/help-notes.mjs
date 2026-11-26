@@ -182,7 +182,8 @@ await dash.keyboard.press('Escape');
 // ---------------- Listing panel on Finn ----------------
 await seed({});
 const page = await ctx.newPage();
-page.on('pageerror', (e) => errors.push(e.message));
+// Finn's own scripts (Pulse analytics) throw now and then without us; count only errors from our code.
+page.on('pageerror', (e) => { if (!/https?:\/\//.test(String(e.stack)) || /chrome-extension:/.test(String(e.stack))) errors.push(e.message); });
 const ui = await closedUI(page);
 await page.goto('https://www.finn.no/realestate/homes/ad.html?finnkode=481331672', { waitUntil: 'domcontentloaded' });
 await page.waitForTimeout(3000);

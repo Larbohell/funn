@@ -26,7 +26,8 @@ const check = (n, ok, d = '') => {
 
 // A live listing for sale in Oslo.
 const search = await (await fetch('https://www.finn.no/realestate/homes/search.html?location=0.20061', { headers: { 'user-agent': 'Mozilla/5.0' } })).text();
-const live = [...new Set([...search.matchAll(/finnkode=(\d{8,})/g)].map((m) => m[1]))][5];
+// Only plain homes ads: a new-build unit (projectsingle) has no page under homes/ad.html.
+const live = [...new Set([...search.matchAll(/realestate\/homes\/ad\.html\?finnkode=(\d{8,})/g)].map((m) => m[1]))][5];
 if (!live) throw new Error('no live listing found');
 
 const downloads = mkdtempSync(resolve(tmpdir(), 'funn-ff-dl-'));
