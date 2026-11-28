@@ -125,8 +125,9 @@ try {
     await driver.executeScript('arguments[0].scrollIntoView({ block: "center" })', (await driver.findElements(By.css('[data-boligbok="card"]')))[i]); await sleep(500);
     await btn.click(); await sleep(400);
     // Finn's lazy images can move the card under the pointer; say so and click again.
-    if ((await btn.getAttribute('aria-pressed')) !== 'true') {
-      console.log(`note  card ${i}: first click missed, clicking again`);
+    for (let t = 0; t < 3 && (await btn.getAttribute('aria-pressed')) !== 'true'; t++) {
+      console.log(`note  card ${i}: click missed, clicking again`);
+      await driver.executeScript('arguments[0].scrollIntoView({ block: "center" })', (await driver.findElements(By.css('[data-boligbok="card"]')))[i]); await sleep(800);
       await btn.click(); await sleep(400);
     }
     added++;
