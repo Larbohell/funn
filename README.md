@@ -6,6 +6,21 @@
 
 [Chrome Web Store](https://chromewebstore.google.com/detail/funn/klkcgecigafpnnmilhfgipnjjhfabhgl) · [Privacy](PRIVACY.md) · [Support](https://larshellesy.lt/funn) · [Contributing](CONTRIBUTING.md) · License: [GPL-3.0](LICENSE)
 
+![The listing panel on a home for sale: what it costs a month, the next viewing, tags and a note](docs/screenshots/listing.jpg)
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/search.jpg" alt="Search results with Funn: monthly cost and controls on each card, a quick look panel and keyboard shortcuts"></td>
+<td width="50%"><img src="docs/screenshots/compare.jpg" alt="The overview comparing three homes side by side"></td>
+</tr>
+<tr>
+<td>Search results: cost, tags and notes on every card, quick look and keys</td>
+<td>Compare homes side by side</td>
+</tr>
+</table>
+
+<sub>The homes are made up and the photos are AI-generated, marked as such.</sub>
+
 ### Norsk
 
 Funn er en nettleserutvidelse som gjør boligjakten på finn.no til din egen arbeidsflate, enten du skal kjøpe eller leie. Skriv notater og sett merkelapper rett i annonsen og i søkeresultatene, se hva boligen koster deg i måneden, sammenlign boliger side om side, legg visninger i kalenderen og sammenlign lånetilbud. Funn er et uavhengig prosjekt uten tilknytning til FINN.no AS.
