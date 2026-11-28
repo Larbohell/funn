@@ -40,7 +40,7 @@ Needs Node 22 or newer.
 ```sh
 npm ci
 npm run build            # Chrome, Edge, Brave: .output/chrome-mv3
-npm run build:firefox    # Firefox 128+: .output/firefox-mv3
+npm run build:firefox    # Firefox 140+: .output/firefox-mv3
 npm test                 # unit tests: parsers, cost model, tracking, security
 npm run compile          # type check
 ```
@@ -76,7 +76,7 @@ Needs Node 22 or newer.
 ```sh
 npm install
 npm run build            # Chrome, Edge, Brave: .output/chrome-mv3
-npm run build:firefox    # Firefox 128+: .output/firefox-mv3
+npm run build:firefox    # Firefox 140+: .output/firefox-mv3
 ```
 
 - **Chrome**: open `chrome://extensions`, turn on Developer mode, click "Load unpacked" and pick `.output/chrome-mv3`.

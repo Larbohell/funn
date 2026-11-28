@@ -1,5 +1,7 @@
-No account is needed. Build from the attached sources: see "Building the store package" in README.md (Node 22, npm ci, npm run build:firefox; output in .output/firefox-mv3, identical to the uploaded package).
+No account is needed. Funn is open source (GPL-3.0): https://github.com/Larbohell/funn
 
-web-ext lint reports two innerHTML warnings inside the bundles. Both are Preact's own support for dangerouslySetInnerHTML, which Funn never uses: the sources contain no innerHTML or dangerouslySetInnerHTML in our code.
+Build from the attached sources: see "Building the store package" in README.md (Node 22, npm ci, npm run build:firefox; output in .output/firefox-mv3, identical to the uploaded package, checked with diff -r).
 
-To try it: open https://www.finn.no/realestate/homes/search.html and open any listing; the notebook panel appears on the right. Click the toolbar icon to open the book. The Map view in the book shows followed homes on Kartverket's map. Travel time (Entur) is off until you press "Turn on travel time" there; Firefox then asks for the optional locationInfo data consent.
+web-ext lint reports two innerHTML warnings inside the bundles. Both are Preact's own code path for dangerouslySetInnerHTML. Funn uses it in exactly two places (src/ui/CalendarAsk.tsx and src/content/TwinAsk.tsx), and only to insert the extension's own logo, assets/icon.svg, which is bundled at build time (imported with ?raw). No remote or user-supplied content is ever set as HTML.
+
+To try it: open https://www.finn.no/realestate/homes/search.html and open any listing; the notebook panel appears on the right. Click the toolbar icon to open the overview. Under Homes, the Map view shows followed homes on Kartverket's map. Travel time (Entur) is off until you press "Turn on travel time" there; Firefox then asks for the optional locationInfo data consent. Nothing else leaves the browser.

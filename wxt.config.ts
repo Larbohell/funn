@@ -36,11 +36,15 @@ export default defineConfig({
           browser_specific_settings: {
             gecko: {
               id: BRAND.geckoId,
-              strict_min_version: '128.0',
+              // 140 (ESR) is the first desktop version that knows data_collection_permissions.
+              strict_min_version: '140.0',
               // Travel time sends home and place positions to Entur, only after the
               // user turns it on; Firefox then asks for this consent too.
               data_collection_permissions: { required: ['none'], optional: ['locationInfo'] },
             },
+            // Not offered on Android (finn.no's mobile layout differs), but the key
+            // keeps web-ext lint quiet about the Android minimum for data consent.
+            gecko_android: { strict_min_version: '142.0' },
           },
         }
       : {}),
