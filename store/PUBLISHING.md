@@ -121,7 +121,7 @@ Log in or register with a Mozilla account, and accept the developer agreement. A
 ### 2.2 Upload
 
 1. **Submit a New Add-on → "On this site"** (listed on AMO).
-2. Upload `funn-1.2.0-firefox.zip`. Expect **two warnings** about `innerHTML`. They come from Preact's own code, not ours, and are explained in the reviewer notes. No errors.
+2. Upload `funn-1.2.0-firefox.zip`. Expect **two warnings** about `innerHTML`. They come from Preact's `dangerouslySetInnerHTML` code path, used only for Funn's own bundled logo, and are explained in the reviewer notes. No errors.
 3. Platforms: **Firefox** (desktop). Leave Android unticked: Funn hasn't been tested on Firefox for Android, and finn.no's mobile layout is different.
 4. "Do you need to submit source code?" **Yes**. Upload `funn-1.2.0-sources.zip`. The code is bundled and minified, so Mozilla requires the sources. The zip has a README section, "Building the store package", for the reviewer. I rebuilt it from that zip with `npm ci && npm run build:firefox` on Node 22 and the result was **byte-for-byte identical** to the Firefox package. Mozilla's reviewers use Node 24 by default, so the README tells them to use Node 22.
 
