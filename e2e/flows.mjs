@@ -11,12 +11,20 @@ import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { closedUI } from './closed.mjs';
+import { liveListing } from './live.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const ext = resolve(process.env.EXT ?? '.output/chrome-mv3');
 const out = resolve('e2e/out/flows');
 mkdirSync(out, { recursive: true });
-const profile = JSON.parse(readFileSync(resolve('e2e/fixtures/profile-1.1.0.json'), 'utf8'));
+// The fixture's homes are made up; the two we open on finn.no take the ids
+// of live listings for this run.
+const LIVE = await liveListing();
+const profile = JSON.parse(
+  readFileSync(resolve('e2e/fixtures/profile-1.1.0.json'), 'utf8')
+    .replaceAll('910000004', LIVE)
+    .replaceAll('910000006', await liveListing({ env: 'SECOND', skip: 1 })),
+);
 const only = process.env.ONLY?.split(',');
 const want = (part) => !only || only.includes(part);
 const CARD = '[data-boligbok="card"]';
@@ -217,7 +225,7 @@ for (const [w, h] of want('narrow') ? [[1024, 700], [1366, 768]] : []) {
   check(`${w}px en dark: quick look moves nothing sideways`, (await sideways(page)) <= 1);
   await page.screenshot({ path: `${out}/search-en-dark-${w}.png` });
   await page.keyboard.press('Escape');
-  const id = listingIds(profile)[3].slice(8);
+  const id = LIVE;
   await page.goto(`https://www.finn.no/realestate/homes/ad.html?finnkode=${id}`, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(3500);
   check(`${w}px en dark: listing page has no sideways scroll`, (await sideways(page)) <= 1, `${await sideways(page)}px`);

@@ -9,6 +9,7 @@
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { closedUI } from './closed.mjs';
+import { adUrl, liveListing } from './live.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const ext = resolve(process.env.EXT ?? '.output/chrome-mv3');
@@ -168,7 +169,8 @@ check('book: rate edit stored', await until(async () => (await offer())?.ratePct
 const page = await ctx.newPage();
 watch(page);
 const ui = await closedUI(page);
-await page.goto('https://www.finn.no/realestate/homes/ad.html?finnkode=481331672', { waitUntil: 'domcontentloaded' });
+const LID = await liveListing();
+await page.goto(adUrl(LID), { waitUntil: 'domcontentloaded' });
 await page.waitForTimeout(3000);
 for (const f of page.frames()) {
   const b = f.locator('button:has-text("Godta alle")');
@@ -191,7 +193,7 @@ await page.keyboard.press('Backspace');
 check('panel: Backspace after a space removes the digit', (await panelField()) === '|500 000', await panelField());
 await page.keyboard.type('4');
 await page.keyboard.press('Enter');
-const listing = async () => (await store())['listing:481331672'];
+const listing = async () => (await store())[`listing:${LID}`];
 check('panel: price stored plain', await until(async () => Object.values((await listing())?.overrides ?? {}).includes(4500000)), JSON.stringify((await listing())?.overrides));
 
 // ---- English groups with commas ----

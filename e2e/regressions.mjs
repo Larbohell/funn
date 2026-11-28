@@ -6,6 +6,7 @@ const { chromium } = req('playwright');
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { closedUI } from './closed.mjs';
+import { adUrl, liveListing } from './live.mjs';
 const ext = resolve(process.env.EXT ?? '.output/chrome-mv3');
 const out = resolve('e2e/out');
 mkdirSync(out, { recursive: true });
@@ -59,29 +60,31 @@ await bars.nth(2).loc('button[aria-label="Velg bort"]').click(); await page.wait
 await ui.loc('.bb-toast button').click(); await page.waitForTimeout(400);
 console.log('1 orphan after strike-undo?', !!(await st())['listing:' + id2], 'struck attr', await page.locator('article').nth(2).getAttribute('data-bb-struck'));
 // 2 planned listing panel + incomplete total
-await go(page, 'https://www.finn.no/realestate/planned/ad.html?finnkode=477302351', 3500);
+await go(page, adUrl(await liveListing({ section: 'planned', env: 'PLANNED' }), 'planned'), 3500);
 const P = ui.loc('.bb-panel');
 console.log('2 planned total:', await P.loc('.bb-l-total').evaluate((el) => el.innerText.replace(/\n/g, ' ')));
 // 3 editable no-op
-await go(page, 'https://www.finn.no/realestate/homes/ad.html?finnkode=480871289', 3500);
+const EDIT = await liveListing();
+const ORPHAN = await liveListing({ env: 'SECOND', skip: 1 });
+await go(page, adUrl(EDIT), 3500);
 await P.loc('button.bb-mark', { hasText: 'Kanskje' }).click(); await page.waitForTimeout(300);
 // The cost ledger is folded under "Slik er det regnet" since the design pass.
 if (!(await P.loc('button.bb-editable[data-bb-label="Pris du regner med"]').count())) { await P.loc('button.bb-disclose').click(); await page.waitForTimeout(300); }
 await P.loc('button.bb-editable[data-bb-label="Pris du regner med"]').click(); await page.waitForTimeout(200);
 await P.loc('textarea').click(); await page.waitForTimeout(300);
-console.log('3 overrides after click-away', JSON.stringify((await st())['listing:480871289'].overrides));
+console.log('3 overrides after click-away', JSON.stringify((await st())[`listing:${EDIT}`].overrides));
 await P.loc('button.bb-editable[data-bb-label="Pris du regner med"]').click(); await page.waitForTimeout(200);
 await page.keyboard.press('Control+A'); await page.keyboard.type('1800000'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
-console.log('3 overrides after edit', JSON.stringify((await st())['listing:480871289'].overrides));
+console.log('3 overrides after edit', JSON.stringify((await st())[`listing:${EDIT}`].overrides));
 await P.loc('button.bb-editable[data-bb-label="Pris du regner med"]').click(); await page.waitForTimeout(200);
 await page.keyboard.press('Control+A'); await page.keyboard.press('Backspace'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
-console.log('3 overrides after clearing', JSON.stringify((await st())['listing:480871289'].overrides));
+console.log('3 overrides after clearing', JSON.stringify((await st())[`listing:${EDIT}`].overrides));
 // 4 panel strike-undo on a home not in book
-await go(page, 'https://www.finn.no/realestate/homes/ad.html?finnkode=481331672', 3500);
+await go(page, adUrl(ORPHAN), 3500);
 await P.loc('button[data-bb-rule-out]').click(); await page.waitForTimeout(200);
 await P.loc('button[type=submit]').click(); await page.waitForTimeout(400);
 await P.loc('.bb-toast button').click(); await page.waitForTimeout(400);
-console.log('4 panel orphan?', !!(await st())['listing:481331672']);
+console.log('4 panel orphan?', !!(await st())[`listing:${ORPHAN}`]);
 // 5 dashboard group fallback + compare zeros
 await page.goto(D); await page.waitForTimeout(400);
 await page.evaluate(async () => {

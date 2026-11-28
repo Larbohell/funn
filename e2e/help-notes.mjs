@@ -11,6 +11,7 @@ import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { closedUI } from './closed.mjs';
+import { adUrl, liveListing } from './live.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const ext = resolve(process.env.EXT ?? '.output/chrome-mv3');
@@ -185,7 +186,7 @@ const page = await ctx.newPage();
 // Finn's own scripts (Pulse analytics) throw now and then without us; count only errors from our code.
 page.on('pageerror', (e) => { if (!/https?:\/\//.test(String(e.stack)) || /chrome-extension:/.test(String(e.stack))) errors.push(e.message); });
 const ui = await closedUI(page);
-await page.goto('https://www.finn.no/realestate/homes/ad.html?finnkode=481331672', { waitUntil: 'domcontentloaded' });
+await page.goto(adUrl(await liveListing()), { waitUntil: 'domcontentloaded' });
 await page.waitForTimeout(3000);
 for (const f of page.frames()) {
   const b = f.locator('button:has-text("Godta alle")');

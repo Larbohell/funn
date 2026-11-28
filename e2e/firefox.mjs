@@ -8,6 +8,7 @@
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { adUrl, liveListing } from './live.mjs';
 const req = createRequire(import.meta.url);
 const { Builder, By, until } = req('selenium-webdriver');
 const firefox = req('selenium-webdriver/firefox');
@@ -122,7 +123,7 @@ try {
 
 
   // Buy listing: sidebar, tag, note.
-  const BUY = process.env.LISTING ?? 'https://www.finn.no/realestate/homes/ad.html?finnkode=481331672';
+  const BUY = adUrl(await liveListing());
   await go(BUY, 6000);
   const panelText = await shadowText('[data-boligbok="panel"]');
   check('site access to finn.no (content script runs)', panelText !== null);
@@ -241,7 +242,7 @@ try {
   check('action badge API works', typeof badge === 'string', JSON.stringify(badge));
 
   // A struck home is marked on other Finn pages too: strike a project's unit.
-  await go('https://www.finn.no/realestate/project/ad.html?finnkode=480366688', 6000);
+  await go(adUrl(await liveListing({ section: 'project', env: 'PROJECT' }), 'project'), 6000);
   const unitHref = await driver.executeScript('const a = [...document.querySelectorAll("a[href]")].find((a) => /^(https:\\/\\/www\\.finn\\.no)?\\/\\d{6,}$/.test(a.getAttribute("href"))); return a && a.getAttribute("href")');
   if (unitHref) {
     const unit = unitHref.match(/(\d{6,})/)[1];

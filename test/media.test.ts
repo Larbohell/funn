@@ -9,14 +9,14 @@ import { coverImage } from '../src/ui/actions';
 const fixture = (name: string) => readFileSync(join(__dirname, 'fixtures', name), 'utf8');
 
 describe('gallery from a listing page', () => {
-  const { facts, gallery } = parseListingPage(fixture('buy-ad.html'), 'buy', undefined, '481331672');
+  const { facts, gallery } = parseListingPage(fixture('buy-ad.html'), 'buy', undefined, '100000001');
 
   it('lists the photos with captions, floor plans left out', () => {
     // 48 images on Finn, two of them floor plans.
     expect(gallery.photos).toHaveLength(46);
     expect(gallery.floorPlans).toHaveLength(2);
     expect(gallery.photos[0]).toMatchObject({ uri: expect.stringMatching(/^https:\/\/images\.finncdn\.no\/dynamic\/default\//), w: 1600, h: 900 });
-    expect(gallery.photos[0].caption).toBe('Velkommen til Nipefjellet 99! Foto: XBolig');
+    expect(gallery.photos[0].caption).toBe('Velkommen til Eksempelveien 12! Foto: Eksempelfoto');
     const plans = new Set(gallery.floorPlans.map((p) => p.uri));
     expect(gallery.photos.some((p) => plans.has(p.uri))).toBe(false);
   });

@@ -3,6 +3,7 @@
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { liveListing } from './live.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const ext = resolve(process.env.EXT ?? '.output/chrome-mv3');
 mkdirSync('e2e/out', { recursive: true });
@@ -12,29 +13,31 @@ const id = new URL(sw.url()).host;
 const page = await ctx.newPage();
 await page.goto(`chrome-extension://${id}/dashboard.html`);
 // Seed two followed homes the way the content script would.
-await page.evaluate(async () => {
+const A = await liveListing();
+const B = await liveListing({ section: 'project', env: 'PROJECT' });
+await page.evaluate(async ([A, B]) => {
   const mk = (id, url, price) => ({ id, kind: 'buy', url, facts: { askingPrice: price, address: 'seed ' + id, status: 'active' }, note: '', tags: ['strong'], overrides: {}, addedAt: 1, updatedAt: 1, checkedAt: 1, changes: [] });
   await chrome.storage.local.set({
-    'listing:481331672': mk('481331672', 'https://www.finn.no/realestate/homes/ad.html?finnkode=481331672', 4_200_000),
-    'listing:456200378': mk('456200378', 'https://www.finn.no/realestate/project/ad.html?finnkode=456200378', 4_700_000),
+    [`listing:${A}`]: mk(A, `https://www.finn.no/realestate/homes/ad.html?finnkode=${A}`, 4_200_000),
+    [`listing:${B}`]: mk(B, `https://www.finn.no/realestate/project/ad.html?finnkode=${B}`, 4_700_000),
     seenAt: 0,
   });
-});
+}, [A, B]);
 await page.reload();
 await page.waitForTimeout(800);
 const t0 = Date.now();
 await page.locator('button:has-text("Sjekk nå")').click();
 await page.locator('.bb-news-list li').first().waitFor({ timeout: 60000 });
 console.log('round took', Date.now() - t0, 'ms');
-const state = await page.evaluate(async () => {
+const state = await page.evaluate(async ([A, B]) => {
   const s = await chrome.storage.local.get(null);
   return {
     last: s.lastRecheck,
-    a: { price: s['listing:481331672'].facts.askingPrice, changes: s['listing:481331672'].changes, year: s['listing:481331672'].facts.constructionYear },
-    b: { status: s['listing:456200378'].facts.status, changes: s['listing:456200378'].changes.length },
+    a: { price: s[`listing:${A}`].facts.askingPrice, changes: s[`listing:${A}`].changes, year: s[`listing:${A}`].facts.constructionYear },
+    b: { status: s[`listing:${B}`].facts.status, changes: s[`listing:${B}`].changes.length },
     badge: await chrome.action.getBadgeText({}),
   };
-});
+}, [A, B]);
 console.log(JSON.stringify(state, null, 1));
 await page.screenshot({ path: 'e2e/out/tracking.png' });
 await page.locator('button:has-text("Merk som sett")').click();

@@ -31,7 +31,7 @@ mocks the flag on, `test/flags.test.ts` checks it ships off.
     next heading. The agent's wording for each TG3 item is quoted.
   - Two readings that disagree cancel out. No confident match gives nothing.
 - What we know: 47 unit tests on 36 real samples across estate agents
-  (`test/fixtures/condition-samples.json`). No measured recall: we don't know
+  (a corpus kept out of the repository, in the git-ignored `test/corpus/`). No measured recall: we don't know
   how many listings state a summary we miss, and no false-positive rate on a
   random sample.
 - Failure that matters: a wrong low TG3 count reads as "this home is fine".
@@ -51,7 +51,7 @@ mocks the flag on, `test/flags.test.ts` checks it ships off.
     past dates, owner house rules, sentences over 600 characters. Each note
     quotes the broker's sentence; at most four notes.
 - What we know: 16 unit tests on real descriptions
-  (`test/fixtures/descriptions.json`). On 94 generic listings (20 Nov 2026)
+  (kept out of the repository; maintainers put the corpus in the git-ignored `test/corpus/`). On 94 generic listings (20 Nov 2026)
   14 had notes and all 14 were genuine: precision looked good, recall unknown.
 - Failure that matters: no note reads as "no rise coming".
 

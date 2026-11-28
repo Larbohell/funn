@@ -16,7 +16,7 @@ describe('turbo-stream decoding', () => {
 
 describe('parseListing on a home for sale', () => {
   const html = fixture('buy-ad.html');
-  const facts = parseListing(html, 'buy', undefined, '481331672');
+  const facts = parseListing(html, 'buy', undefined, '100000001');
 
   it('reads prices and costs', () => {
     expect(facts.askingPrice).toBe(3_890_000);
@@ -33,10 +33,10 @@ describe('parseListing on a home for sale', () => {
 
   it('reads the home itself', () => {
     expect(facts).toMatchObject({
-      address: 'Nipefjellet 99',
-      postalCode: '5308',
-      city: 'Kleppestø',
-      localArea: 'Juvik',
+      address: 'Eksempelveien 12',
+      postalCode: '1234',
+      city: 'Tenkestad',
+      localArea: 'Prøvelia',
       propertyType: 'Rekkehus',
       ownershipType: 'Selveier',
       rooms: 3,
@@ -46,8 +46,8 @@ describe('parseListing on a home for sale', () => {
       energyLabel: 'D',
       status: 'active',
     });
-    expect(facts.lat).toBeCloseTo(60.4267, 3);
-    expect(facts.lng).toBeCloseTo(5.1795, 3);
+    expect(facts.lat).toBeCloseTo(59.9123, 3);
+    expect(facts.lng).toBeCloseTo(10.7456, 3);
     expect(facts.imageUrl).toMatch(/^https:\/\/images\.finncdn\.no\//);
   });
 
@@ -56,7 +56,7 @@ describe('parseListing on a home for sale', () => {
   });
 
   it('ignores embedded data that belongs to another listing', () => {
-    expect(hasEmbeddedData(html, '481331672')).toBe(true);
+    expect(hasEmbeddedData(html, '100000001')).toBe(true);
     expect(hasEmbeddedData(html, '123456789')).toBe(false);
     const other = parseListing(html, 'buy', undefined, '123456789');
     expect(other.lat).toBeUndefined();
@@ -64,7 +64,7 @@ describe('parseListing on a home for sale', () => {
 });
 
 describe('parseListing on a rental', () => {
-  const facts = parseListing(fixture('rent-ad.html'), 'rent', undefined, '481113273');
+  const facts = parseListing(fixture('rent-ad.html'), 'rent', undefined, '100000002');
   it('reads rent, deposit and terms', () => {
     expect(facts).toMatchObject({
       rentMonthly: 10_000,
@@ -75,7 +75,7 @@ describe('parseListing on a rental', () => {
       availableFrom: '2027-01-01',
       furnishing: 'Delvis møblert',
       petsAllowed: true,
-      city: 'Kragerø',
+      city: 'Utleiestad',
       status: 'active',
     });
     expect(facts.askingPrice).toBeUndefined();
@@ -98,9 +98,9 @@ describe('factsFromDom fallback', () => {
       sharedCostMonthly: 450,
       bedrooms: 2,
       area: 131,
-      address: 'Nipefjellet 99',
-      postalCode: '5308',
-      city: 'Kleppestø',
+      address: 'Eksempelveien 12',
+      postalCode: '1234',
+      city: 'Tenkestad',
       municipalFeesYearly: 20_127,
     });
   });
@@ -112,8 +112,8 @@ describe('factsFromDom fallback', () => {
 
 describe('the register numbers a listing shows (for the samboeravtale)', () => {
   it('reads gnr/bnr/snr and the four-digit municipality number', () => {
-    const page = parseListingPage(fixture('buy-ad.html'), 'buy', undefined, '481331672', false);
-    expect(page.register).toEqual({ gnr: '14', bnr: '375', snr: '49', kommune: '4627' });
-    expect(parseListingPage(fixture('sold-ad.html'), 'buy', undefined, undefined, false).register).toEqual({ gnr: '28', bnr: '91', kommune: '1851' });
+    const page = parseListingPage(fixture('buy-ad.html'), 'buy', undefined, '100000001', false);
+    expect(page.register).toEqual({ gnr: '12', bnr: '345', snr: '6', kommune: '0301' });
+    expect(parseListingPage(fixture('sold-ad.html'), 'buy', undefined, undefined, false).register).toEqual({ gnr: '7', bnr: '89', kommune: '1508' });
   });
 });

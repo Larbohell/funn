@@ -1,0 +1,421 @@
+{
+ "lastRecheck": {
+  "at": 1795183934409,
+  "checked": 4,
+  "failed": 0
+ },
+ "listing:910000001": {
+  "addedAt": 1795183897541,
+  "changes": [],
+  "checkedAt": 1795183922926,
+  "facts": {
+   "address": "Bjørkeveien 20",
+   "city": "Tenkestad",
+   "imageUrl": "https://images.finncdn.no/dynamic/default/item/910000001/fake-photo-01.jpg",
+   "lat": 59.02,
+   "lng": 10.02,
+   "ownershipType": "Selveier",
+   "postalCode": "1234",
+   "status": "active",
+   "title": "Halvpart av tomannsbolig med 4 soverom og stor balkong"
+  },
+  "id": "910000001",
+  "kind": "buy",
+  "note": "",
+  "overrides": {},
+  "tags": [],
+  "updatedAt": 1795183897541,
+  "url": "https://www.finn.no/910000001"
+ },
+ "listing:910000002": {
+  "addedAt": 1795183889445,
+  "changes": [],
+  "checkedAt": 1795183926786,
+  "facts": {
+   "address": "Granstien 201",
+   "area": 80,
+   "askingPrice": 4298000,
+   "bedrooms": 3,
+   "city": "Tenkestad",
+   "imageUrl": "https://images.finncdn.no/dynamic/default/item/910000002/fake-photo-01.jpg",
+   "lat": 59.04,
+   "lng": 10.04,
+   "postalCode": "1235",
+   "salesCosts": 8850,
+   "status": "active",
+   "title": "Lys og praktisk tomannsbolig med 2 eller 3 soverom",
+   "totalPrice": 4306850
+  },
+  "id": "910000002",
+  "kind": "buy",
+  "note": "",
+  "overrides": {},
+  "tags": [],
+  "updatedAt": 1795183889445,
+  "url": "https://www.finn.no/910000002"
+ },
+ "listing:910000003": {
+  "addedAt": 1795183921788,
+  "changes": [
+   {
+    "at": 1795183921841,
+    "field": "askingPrice",
+    "from": 99000000,
+    "to": 1190000
+   }
+  ],
+  "checkedAt": 1795183929413,
+  "facts": {
+   "address": "Lønneveien 7",
+   "area": 45,
+   "askingPrice": 1190000,
+   "bedrooms": 1,
+   "broker": "Eksempel Eiendom Sør",
+   "city": "Fiktivik",
+   "constructionYear": 1972,
+   "energyLabel": "D",
+   "floor": 1,
+   "floorPlans": [
+    {
+     "caption": "Plantegning.",
+     "h": 1600,
+     "uri": "https://images.finncdn.no/dynamic/default/item/910000003/fake-plan-1.jpg",
+     "w": 1131
+    }
+   ],
+   "imageUrl": "https://images.finncdn.no/dynamic/default/item/910000003/fake-photo-01.jpg",
+   "lat": 59.06,
+   "lng": 10.06,
+   "ownershipType": "Andel",
+   "plotArea": 434,
+   "postalCode": "8888",
+   "propertyType": "Leilighet",
+   "prospectusUrl": "https://megler.example/salgsoppgave/910000003",
+   "salesCosts": 1090,
+   "sharedCostMonthly": 5264,
+   "sharedDebt": 104038,
+   "status": "active",
+   "title": "Koselig sørvendt leilighet med trappefri adkomst",
+   "totalPrice": 1295128,
+   "viewings": [
+    {
+     "end": "2026-11-26T15:30:00Z",
+     "start": "2026-11-26T15:00:00.000Z"
+    }
+   ]
+  },
+  "id": "910000003",
+  "kind": "buy",
+  "note": "",
+  "overrides": {},
+  "tags": [],
+  "updatedAt": 1795183921841,
+  "url": "https://www.finn.no/realestate/homes/ad.html?finnkode=910000003"
+ },
+ "listing:910000004": {
+  "addedAt": 1795183903492,
+  "changes": [],
+  "checkedAt": 1795183934396,
+  "facts": {
+   "address": "Eksempelveien 12",
+   "area": 131,
+   "askingPrice": 3890000,
+   "bedrooms": 2,
+   "city": "Prøvelia",
+   "constructionYear": 2001,
+   "energyLabel": "D",
+   "estateTaxYearly": 4828,
+   "floorPlans": [
+    {
+     "caption": "Plantegning 1. etasje",
+     "h": 1600,
+     "uri": "https://images.finncdn.no/dynamic/default/item/910000004/fake-plan-1.jpg",
+     "w": 2400
+    },
+    {
+     "caption": "Plantegning loft. Loftet er innredet uten godkjenning.",
+     "h": 1600,
+     "uri": "https://images.finncdn.no/dynamic/default/item/910000004/fake-plan-2.jpg",
+     "w": 2400
+    }
+   ],
+   "imageUrl": "https://images.finncdn.no/dynamic/default/item/910000004/fake-photo-01.jpg",
+   "lat": 59.08,
+   "lng": 10.08,
+   "localArea": "Prøvelia nord",
+   "municipalFeesYearly": 20127,
+   "ownershipType": "Selveier",
+   "plotArea": 52297,
+   "postalCode": "1236",
+   "propertyType": "Rekkehus",
+   "prospectusUrl": "https://megler.example/salgsoppgave/910000004",
+   "rooms": 3,
+   "salesCosts": 98340,
+   "sharedAssets": 2804,
+   "sharedCostMonthly": 450,
+   "status": "active",
+   "title": "Familiebolig med gode solforhold i barnevennlig område",
+   "totalPrice": 3988340,
+   "viewings": [
+    {
+     "end": "2026-11-25T17:00:00Z",
+     "start": "2026-11-25T16:00:00Z"
+    }
+   ]
+  },
+  "id": "910000004",
+  "kind": "buy",
+  "note": "Spør om fuktmåling",
+  "overrides": {
+   "price": 3500000
+  },
+  "tags": [
+   "strong",
+   "utsikt-65ke"
+  ],
+  "updatedAt": 1795183910282,
+  "url": "https://www.finn.no/realestate/homes/ad.html?finnkode=910000004"
+ },
+ "listing:910000005": {
+  "addedAt": 1795183881359,
+  "changes": [],
+  "checkedAt": 1795183883657,
+  "facts": {
+   "address": "Seljebråtet",
+   "area": 0,
+   "askingPrice": 0,
+   "bedrooms": 3,
+   "broker": "Eksempel Nybygg",
+   "city": "Eksempelby",
+   "imageUrl": "https://images.finncdn.no/dynamic/default/item/910000005/fake-photo-01.jpg",
+   "lat": 59.1,
+   "lng": 10.1,
+   "ownershipType": "Selveier",
+   "postalCode": "4444",
+   "propertyType": "Leilighet",
+   "sharedCostMonthly": 0,
+   "status": "active",
+   "title": "KOMMER FOR SALG | 14 nye selveierleiligheter | 60–125 m²",
+   "totalPrice": 0
+  },
+  "id": "910000005",
+  "kind": "buy",
+  "note": "",
+  "overrides": {},
+  "rejected": {
+   "at": 1795183881359
+  },
+  "tags": [],
+  "updatedAt": 1795183881359,
+  "url": "https://www.finn.no/realestate/planned/ad.html?finnkode=910000005"
+ },
+ "listing:910000006": {
+  "addedAt": 1795183879450,
+  "changes": [],
+  "checkedAt": 1795183879998,
+  "facts": {
+   "address": "Rognebakken 321",
+   "area": 38,
+   "askingPrice": 1990000,
+   "bedrooms": 3,
+   "broker": "Eksempelmegleren AS",
+   "city": "Utleiestad",
+   "condition": {
+    "tg2": 17,
+    "tg3": 5,
+    "tg3Items": [
+     "Kjøkken - Avtrekk",
+     "Anneks - Taktekking",
+     "Anneks - Takkonstruksjon",
+     "Anneks - Bad - Overflater gulv",
+     "Anneks - Bad - Membran og sluk"
+    ]
+   },
+   "energyLabel": "G",
+   "floorPlans": [
+    {
+     "caption": "Plantegning 1. etasje",
+     "h": 1131,
+     "uri": "https://images.finncdn.no/dynamic/default/item/910000006/fake-plan-1.jpg",
+     "w": 1600
+    },
+    {
+     "caption": "Plantegning loft",
+     "h": 1131,
+     "uri": "https://images.finncdn.no/dynamic/default/item/910000006/fake-plan-2.jpg",
+     "w": 1600
+    },
+    {
+     "caption": "Plantegning anneks",
+     "h": 1131,
+     "uri": "https://images.finncdn.no/dynamic/default/item/910000006/fake-plan-3.jpg",
+     "w": 1600
+    }
+   ],
+   "imageUrl": "https://images.finncdn.no/dynamic/default/item/910000006/fake-photo-01.jpg",
+   "lat": 59.12,
+   "lng": 10.12,
+   "localArea": "Utleiestad vest",
+   "municipalFeesYearly": 1642,
+   "ownershipType": "Selveier",
+   "plotArea": 1954,
+   "postalCode": "5555",
+   "propertyType": "Enebolig",
+   "prospectusUrl": "https://megler.example/salgsoppgave/910000006",
+   "rooms": 5,
+   "salesCosts": 65500,
+   "sharedCostMonthly": 0,
+   "status": "active",
+   "title": "Idyllisk eiendom med anneks og båtplass",
+   "totalPrice": 2055500,
+   "viewings": [
+    {
+     "end": "2026-11-26T15:30:00Z",
+     "start": "2026-11-26T14:30:00.000Z"
+    }
+   ]
+  },
+  "id": "910000006",
+  "kind": "buy",
+  "note": "",
+  "overrides": {},
+  "tags": [],
+  "updatedAt": 1795183881027,
+  "url": "https://www.finn.no/realestate/homes/ad.html?finnkode=910000006"
+ },
+ "listing:910000007": {
+  "addedAt": 1795183872011,
+  "changes": [],
+  "checkedAt": 1795183872782,
+  "facts": {
+   "address": "Hasselstien 31",
+   "area": 144,
+   "askingPrice": 4500000,
+   "bedrooms": 3,
+   "broker": "Prøve Eiendomsmegling",
+   "city": "Tenkestad",
+   "constructionYear": 1973,
+   "energyLabel": "D",
+   "floor": 2,
+   "lat": 59.14,
+   "lng": 10.14,
+   "localArea": "Tenkestad øst",
+   "municipalFeesYearly": 14873,
+   "ownershipType": "Selveier",
+   "plotArea": 1066,
+   "postalCode": "1237",
+   "propertyType": "Enebolig",
+   "prospectusUrl": "https://megler.example/salgsoppgave/910000007",
+   "rooms": 4,
+   "salesCosts": 113830,
+   "sharedCostMonthly": 0,
+   "status": "active",
+   "title": "Renoveringsobjekt med utsikt og stor tomt",
+   "totalPrice": 4613830,
+   "viewings": [
+    {
+     "end": "2026-11-26T17:00:00Z",
+     "start": "2026-11-26T16:00:00.000Z"
+    }
+   ]
+  },
+  "id": "910000007",
+  "kind": "buy",
+  "note": "Bratt innkjørsel",
+  "overrides": {},
+  "tags": [
+   "n-r-skolen-b00q"
+  ],
+  "updatedAt": 1795183878173,
+  "url": "https://www.finn.no/realestate/homes/ad.html?finnkode=910000007"
+ },
+ "offers": {
+  "amount": 0,
+  "offers": [
+   {
+    "bank": "Mitt anslag",
+    "feeMonthly": 75,
+    "id": "2gqceja8",
+    "ratePct": 4.4,
+    "setupFee": 0,
+    "years": 20
+   }
+  ],
+  "selected": "2gqceja8"
+ },
+ "opened": {
+  "910000004": 1795183900969,
+  "910000005": 1795183883658,
+  "910000008": 1795183886534,
+  "910000009": 1795183924486
+ },
+ "relistIndex": {
+  "rognebakke 321": [
+   "910000006"
+  ],
+  "bjørkevei 20": [
+   "910000001"
+  ],
+  "eksempelvei 12": [
+   "910000004"
+  ],
+  "lønnevei 7": [
+   "910000003"
+  ],
+  "hasselsti 31": [
+   "910000007"
+  ],
+  "gransti 201": [
+   "910000002"
+  ]
+ },
+ "schemaVersion": 1,
+ "settings": {
+  "autoCheck": true,
+  "budgetMonthly": 1000,
+  "buyExtrasMonthly": 2000,
+  "calendarLink": "ics",
+  "equity": 50000000,
+  "grossIncomeYearly": 100000000,
+  "guideDone": false,
+  "incomeMonthly": 0,
+  "ledgerOpen": false,
+  "locale": "nb",
+  "markOverBudget": false,
+  "markOverLimit": true,
+  "markPriceDrop": false,
+  "markSeen": false,
+  "myName": "",
+  "otherDebt": 0,
+  "ownershipPct": 50,
+  "panelOpen": true,
+  "partner": {
+   "equity": 0,
+   "grossIncomeYearly": 0,
+   "incomeMonthly": 0,
+   "name": "",
+   "otherDebt": 0
+  },
+  "payBy": "ownership",
+  "rejectedInResults": "collapse",
+  "rentExtrasMonthly": 1200,
+  "rentPayBy": "equal",
+  "showCardCost": true,
+  "tags": [
+   {
+    "builtIn": "strong",
+    "color": "green",
+    "id": "strong"
+   },
+   {
+    "builtIn": "maybe",
+    "color": "yellow",
+    "id": "maybe"
+   }
+  ],
+  "together": false
+ },
+ "struckIds": [
+  "910000005"
+ ]
+}

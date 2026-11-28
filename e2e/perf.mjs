@@ -4,6 +4,7 @@
 // Usage: node e2e/perf.mjs [runs=3] [seed=0]
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
+import { adUrl, liveListing } from './live.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const RUNS = Number(process.argv[2] ?? 3);
@@ -12,7 +13,7 @@ const ext = resolve(process.env.EXT ?? '.output/chrome-mv3');
 const ONLY = process.env.ONLY;
 const ALL_PAGES = {
   search: 'https://www.finn.no/realestate/homes/search.html',
-  listing: `https://www.finn.no/realestate/homes/ad.html?finnkode=${process.env.LISTING ?? '472791642'}`,
+  listing: adUrl(await liveListing()),
   front: 'https://www.finn.no/',
   realestate: 'https://www.finn.no/realestate/',
 };

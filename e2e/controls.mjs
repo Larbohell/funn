@@ -9,6 +9,7 @@
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { closedUI } from './closed.mjs';
+import { adUrl, liveListing } from './live.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const ext = resolve(process.env.EXT ?? '.output/chrome-mv3');
@@ -174,7 +175,7 @@ const strikeId = (id, on = true) =>
   );
 const MARKED = '[data-boligbok-struck]';
 // A project lists its units as links to each unit's own listing.
-await go('https://www.finn.no/realestate/project/ad.html?finnkode=480366688');
+await go(adUrl(await liveListing({ section: 'project', env: 'PROJECT', need: (html) => /href="(https:\/\/www\.finn\.no)?\/4\d{7,}"/.test(html) }), 'project'));
 const unitHref = await page.locator('a[href^="https://www.finn.no/4"], a[href^="/4"]').first().getAttribute('href').catch(() => null);
 if (unitHref) {
   const unit = unitHref.match(/(\d{6,})/)[1];
@@ -200,7 +201,7 @@ if (recHref) {
 } else console.log('skip front page check: no recommendations shown');
 
 // ---------------- Listing panel ----------------
-const LID = '481331672';
+const LID = await liveListing();
 await go(`https://www.finn.no/realestate/homes/ad.html?finnkode=${LID}`);
 const P = (sel, o) => ui.loc(`.bb-panel ${sel}`, o);
 check('panel injected', (await ui.loc('.bb-panel').count()) === 1);

@@ -4,17 +4,17 @@
 //
 //   npm run build && node e2e/photos.mjs
 //
-// LISTING must be a live home for sale whose agent writes a TG summary we
-// can read (DNB writes "På denne eiendommen har følgende fått tilstandsgrad
-// 3:" lists). SECOND is another live home for sale with floor plans.
+// LISTING and SECOND are live homes for sale with floor plans, picked from
+// Finn's search unless set (e2e/live.mjs).
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { closedUI } from './closed.mjs';
+import { adUrl, liveListing, hasFloorPlans } from './live.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
-const LISTING = process.env.LISTING ?? '460645689';
-const SECOND = process.env.SECOND ?? '481331672';
+const LISTING = await liveListing({ need: hasFloorPlans });
+const SECOND = await liveListing({ env: 'SECOND', need: hasFloorPlans, skip: 1 });
 const ext = resolve(process.env.EXT ?? '.output/chrome-mv3');
 mkdirSync('e2e/out', { recursive: true });
 const ctx = await chromium.launchPersistentContext('', {

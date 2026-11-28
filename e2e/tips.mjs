@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { closedUI } from './closed.mjs';
+import { adUrl, liveListing } from './live.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const ext = resolve(process.env.EXT ?? '.output/chrome-mv3');
@@ -129,8 +130,9 @@ check('card: Escape on a note leaves the popover open', !(await finnNote()) && (
 await page.keyboard.press('Escape');
 check('search page: no title tooltips left in our UI', (await titlesLeft()).length === 0, (await titlesLeft()).slice(0, 3).join(' | '));
 
+const LID = await liveListing();
 // ---------------- Listing panel ----------------
-await go('https://www.finn.no/realestate/homes/ad.html?finnkode=481331672');
+await go(adUrl(LID));
 const book = ui.loc('.bb-panel button[aria-label="Åpne oversikten"]');
 await book.hover();
 await page.waitForTimeout(700);
@@ -164,7 +166,7 @@ await sw.evaluate(() =>
     }),
   ),
 );
-await go('https://www.finn.no/realestate/homes/ad.html?finnkode=481331672');
+await go(adUrl(LID));
 const short = ui.loc('.bb-panel .bb-equity-short');
 check('panel: equity gap line is shown', (await short.count()) === 1);
 if (await short.count()) {

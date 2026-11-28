@@ -25,10 +25,10 @@ describe('tracking', () => {
 
 describe('calendar', () => {
   it('builds a valid single-event calendar file', () => {
-    const ics = viewingIcs({ id: '1', start: '2026-11-25T16:00:00Z', end: '2026-11-25T17:00:00Z', title: 'Visning: Nipefjellet 99', location: 'Nipefjellet 99, 5308 Kleppestø', url: 'https://www.finn.no/x' });
+    const ics = viewingIcs({ id: '1', start: '2026-11-25T16:00:00Z', end: '2026-11-25T17:00:00Z', title: 'Visning: Eksempelveien 12', location: 'Eksempelveien 12, 1234 Tenkestad', url: 'https://www.finn.no/x' });
     expect(ics).toContain('DTSTART:20261125T160000Z');
     expect(ics).toContain('DTEND:20261125T170000Z');
-    expect(ics).toContain('LOCATION:Nipefjellet 99\\, 5308 Kleppestø');
+    expect(ics).toContain('LOCATION:Eksempelveien 12\\, 1234 Tenkestad');
     expect(ics.split('\r\n')[0]).toBe('BEGIN:VCALENDAR');
   });
   it('picks the next upcoming viewing', () => {

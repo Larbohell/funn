@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { describe, expect, it } from 'vitest';
 import { costNotes, descriptionFromAd, htmlToText, sentences, type CostNote } from '../src/lib/finn/shared-costs';
 import { extractPageData, findKey, parseListing } from '../src/lib/finn/parse-listing';
@@ -119,8 +119,11 @@ describe('work the housing company has planned', () => {
   });
 });
 
-describe('whole descriptions from finn.no', () => {
-  const samples: { id: string; text: string }[] = JSON.parse(readFileSync('test/fixtures/descriptions.json', 'utf8'));
+// Real listing descriptions are the agents' texts, so they are not in the
+// repository. Maintainers who have them put them in test/corpus/ (git-ignored).
+const DESCRIPTIONS = 'test/corpus/descriptions.json';
+describe.skipIf(!existsSync(DESCRIPTIONS))('whole descriptions from finn.no', () => {
+  const samples: { id: string; text: string }[] = existsSync(DESCRIPTIONS) ? JSON.parse(readFileSync(DESCRIPTIONS, 'utf8')) : [];
   const notes = (id: string) => costNotes(samples.find((s) => s.id === id)!.text, NOW);
 
   it('finds what each listing says, and nothing more', () => {
@@ -157,7 +160,7 @@ describe('reading the description', () => {
     const html = readFileSync('test/fixtures/buy-ad.html', 'utf8');
     const ad = findKey(extractPageData(html)!, 'objectData').ad;
     const text = descriptionFromAd(ad);
-    expect(text).toContain('Nipefjellet 99');
+    expect(text).toContain('Eksempelveien 12');
     expect(text).not.toMatch(/<[a-z]/i);
   });
 

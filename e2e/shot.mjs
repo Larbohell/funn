@@ -5,11 +5,12 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { closedUI } from './closed.mjs';
+import { adUrl, liveListing } from './live.mjs';
 
 const ext = resolve(process.env.EXT ?? '.output/chrome-mv3');
 const out = resolve('e2e/out');
 mkdirSync(out, { recursive: true });
-const listing = process.argv[2] ?? 'https://www.finn.no/realestate/homes/ad.html?finnkode=481331672';
+const listing = process.argv[2] ?? adUrl(await liveListing());
 const search = process.argv[3] ?? 'https://www.finn.no/realestate/homes/search.html';
 const scale = Number(process.env.SCALE ?? 1);
 

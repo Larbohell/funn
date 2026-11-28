@@ -10,9 +10,10 @@ import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { closedUI } from './closed.mjs';
+import { adUrl, liveListing, hasFloorPlans } from './live.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
-const LISTING = process.env.LISTING ?? '460645689';
+const LISTING = await liveListing({ need: hasFloorPlans });
 const ext = resolve(process.env.EXT ?? '.output/chrome-mv3');
 mkdirSync('e2e/out', { recursive: true });
 const ctx = await chromium.launchPersistentContext('', {
@@ -167,7 +168,7 @@ if (await nextArrow.count()) {
 
 // ---------------- Book: every listing picture opens the viewer ----------------
 const extId = new URL(sw.url()).host;
-const SECOND = process.env.SECOND ?? '481331672';
+const SECOND = await liveListing({ env: 'SECOND', need: hasFloorPlans, skip: 1 });
 await page.goto(`https://www.finn.no/realestate/homes/ad.html?finnkode=${SECOND}`, { waitUntil: 'domcontentloaded' });
 await page.waitForTimeout(4000);
 await ui.loc('.bb-panel button', { hasText: 'Kanskje' }).click();

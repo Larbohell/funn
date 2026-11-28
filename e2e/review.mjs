@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { closedUI } from './closed.mjs';
+import { adUrl, liveListing } from './live.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const locale = process.argv[2] ?? 'nb';
@@ -89,7 +90,7 @@ await page.waitForTimeout(500);
 await shot('03-offers-empty', { fullPage: true });
 
 // ---- Listing panel ----
-const listing = process.env.LISTING ?? 'https://www.finn.no/realestate/homes/ad.html?finnkode=481331672';
+const listing = adUrl(await liveListing());
 await go(listing);
 const panel = ui.loc('.bb-panel');
 await shot('10-listing-page');

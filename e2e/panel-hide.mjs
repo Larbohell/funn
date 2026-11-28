@@ -4,6 +4,7 @@
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { closedUI } from './closed.mjs';
+import { liveListing } from './live.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const ext = resolve(process.env.EXT ?? '.output/chrome-mv3');
@@ -23,7 +24,7 @@ const settings = async () => (await sw.evaluate(() => chrome.storage.local.get('
 let failed = 0;
 const check = (name, ok, d = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${d ? `  (${d})` : ''}`); };
 const P = (sel, o) => ui.loc(`.bb-panel ${sel}`, o);
-const ID = process.env.LID ?? '481331672';
+const ID = await liveListing({ env: 'LID' });
 await page.goto(`https://www.finn.no/realestate/homes/ad.html?finnkode=${ID}`, { waitUntil: 'domcontentloaded' });
 await page.waitForTimeout(3000);
 await page.evaluate(() => document.querySelectorAll('[id^="sp_message_container"]').forEach((e) => e.remove()));

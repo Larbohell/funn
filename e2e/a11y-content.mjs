@@ -5,6 +5,7 @@
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { adUrl, liveListing } from './live.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const locale = process.argv[2] ?? 'nb';
@@ -39,7 +40,7 @@ await page.goto('https://www.finn.no/realestate/homes/search.html?location=0.200
 await page.waitForTimeout(4000);
 await page.evaluate(() => document.querySelector('#didomi-notice-agree-button, button[title*="Godta"]')?.click());
 await axe('search');
-await page.goto('https://www.finn.no/realestate/homes/ad.html?finnkode=481331672', { waitUntil: 'domcontentloaded' });
+await page.goto(adUrl(await liveListing()), { waitUntil: 'domcontentloaded' });
 await page.waitForTimeout(4500);
 await axe('listing');
 // Keyboard walk inside the panel.

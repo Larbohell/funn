@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
@@ -25,11 +25,14 @@ import { parseListing } from "../src/lib/finn/parse-listing";
  * Text sections of 23 live Oslo-area listings (19 Nov 2026), only the
  * sections that mention condition grades. One entry per listing, many
  * estate agents. Expected values were counted by hand from the text.
+ *
+ * The agents' texts are theirs, so this corpus is not in the repository.
+ * Maintainers who have it put it in test/corpus/ (git-ignored); without it
+ * these tests are skipped and the hand-written phrasings below still run.
  */
+const CORPUS = join(__dirname, "corpus", "condition-samples.json");
 const samples: { finnkode: string; broker: string; sections: string[] }[] =
-  JSON.parse(
-    readFileSync(join(__dirname, "fixtures", "condition-samples.json"), "utf8"),
-  );
+  existsSync(CORPUS) ? JSON.parse(readFileSync(CORPUS, "utf8")) : [];
 const sample = (id: string) => {
   const s = samples.find((x) => x.finnkode === id);
   if (!s) throw new Error(`no sample ${id}`);
@@ -38,7 +41,7 @@ const sample = (id: string) => {
 const fixture = (name: string) =>
   readFileSync(join(__dirname, "fixtures", name), "utf8");
 
-describe("parseCondition on live listings, per estate agent", () => {
+describe.skipIf(!samples.length)("parseCondition on live listings, per estate agent", () => {
   it('DNB Eiendom: counts the items under each "har følgende fått tilstandsgrad N" heading', () => {
     const c = sample("460645689");
     expect(c).toMatchObject({ tg3: 8, tg2: 27 });
@@ -358,17 +361,17 @@ describe("htmlToLines", () => {
 });
 
 describe("parseListing reads the condition report from the page", () => {
-  it("EiendomsMegler 1 (sold fixture): counts and quotes", () => {
+  it("sold fixture: counts and quotes", () => {
     const f = parseListing(fixture("sold-ad.html"), "buy");
     expect(f.condition).toMatchObject({ tg3: 2, tg2: 20 });
     expect(f.condition?.tg3Items).toHaveLength(2);
-    expect(f.prospectusUrl).toMatch(/^https:\/\/www\.eiendomsmegler1\.no\//);
+    expect(f.prospectusUrl).toMatch(/^https:\/\/megler\.example\//);
   });
 
-  it("Krogsveen (buy fixture): the agent only describes grades in prose, so nothing is claimed", () => {
+  it("buy fixture: the agent only mentions the report in prose, so nothing is claimed", () => {
     const f = parseListing(fixture("buy-ad.html"), "buy");
     expect(f.condition).toBeUndefined();
-    expect(f.prospectusUrl).toMatch(/^https:\/\/krogsveen\.no\//);
+    expect(f.prospectusUrl).toMatch(/^https:\/\/megler\.example\//);
   });
 
   it("rentals have neither", () => {

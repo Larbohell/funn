@@ -7,3 +7,4 @@ e2e/out
 .DS_Store
 site/out/
 scripts/measure/out/
+test/corpus/

@@ -10,6 +10,7 @@ import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { closedUI } from './closed.mjs';
+import { liveIds } from './live.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const ext = resolve(process.env.EXT ?? '.output/chrome-mv3');
@@ -66,8 +67,8 @@ async function shot(sel, name) {
 
 // ---------------- Shared costs ahead: switched off ----------------
 // The notes read from the broker's text are switched off (src/lib/flags.ts).
-// Listings whose descriptions state a rise (checked 20 Nov 2026) must show nothing.
-const COST_IDS = ['476134292', '481318521', '478295210', '480749864', '481337938', '481269479'];
+// Live listings must show nothing, whatever their descriptions say.
+const COST_IDS = (await liveIds('homes')).slice(0, 6);
 let costChecked = 0;
 for (const id of COST_IDS) {
   await go(`https://www.finn.no/${id}`);
@@ -76,7 +77,7 @@ for (const id of COST_IDS) {
   check(`costs: no shared-cost note on ${id} while switched off`, (await P('.bb-ahead').count()) === 0);
   if (costChecked >= 2) break;
 }
-check('costs: a listing with such text was checked', costChecked > 0, String(costChecked));
+check('costs: a live listing was checked', costChecked > 0, String(costChecked));
 // A selveier house whose text says nothing of the kind gets no section.
 await go('https://www.finn.no/realestate/homes/search.html');
 const plainHref = await page.locator('article a[href*="finnkode="]').nth(3).getAttribute('href');

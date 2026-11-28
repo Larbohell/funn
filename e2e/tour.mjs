@@ -9,6 +9,7 @@ import { resolve } from 'node:path';
 import { closedUI } from './closed.mjs';
 import { fakeFinn } from './fake-homes.mjs';
 import { composeStore, findPhotos } from './ai-marks.mjs';
+import { adUrl, liveListing } from './live.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
@@ -242,7 +243,7 @@ if (STORE) {
   await go('https://www.finn.no/realestate/homes/search.html?location=0.20061&property_type=1&property_type=2&property_type=4');
   hrefs.splice(0, hrefs.length, ...fake.firstWith(['home-5', 'home-6', 'home-7', 'home-4']));
 }
-const listing = process.env.LISTING ?? fake?.galleryListing() ?? 'https://www.finn.no/realestate/homes/ad.html?finnkode=481331672';
+const listing = process.env.LISTING ?? fake?.galleryListing() ?? adUrl(await liveListing());
 await go(listing);
 if (/404|finnes ikke/i.test(await page.locator('h1').first().textContent().catch(() => ''))) throw new Error(`listing page is gone: ${listing}`);
 const panel = ui.loc('.bb-panel');

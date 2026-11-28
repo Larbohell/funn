@@ -5,8 +5,9 @@
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { closedUI } from './closed.mjs';
+import { liveListing } from './live.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const LISTING = process.env.LISTING ?? '472791642';
+const LISTING = await liveListing();
 const ext = resolve(process.env.EXT ?? '.output/chrome-mv3');
 const url = `https://www.finn.no/realestate/homes/ad.html?finnkode=${LISTING}`;
 

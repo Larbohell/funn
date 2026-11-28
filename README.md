@@ -1,6 +1,38 @@
 # Funn
 
-A private notebook for house hunting on finn.no. Works for homes for sale and homes for rent.
+**A private notebook for house hunting on [finn.no](https://www.finn.no).** Notes, tags and the monthly cost on every listing and search result, a side-by-side comparison, a viewing plan and your loan offers, all kept in your own browser. For homes for sale and homes for rent.
+
+> Funn is an independent, open-source project. It is not made by, affiliated with or endorsed by FINN.no AS. "FINN" is a trademark of FINN.no AS.
+
+[Chrome Web Store](https://chromewebstore.google.com/detail/funn/klkcgecigafpnnmilhfgipnjjhfabhgl) · [Privacy](PRIVACY.md) · [Support](https://larshellesy.lt/funn) · [Contributing](CONTRIBUTING.md) · License: [GPL-3.0](LICENSE)
+
+### Norsk
+
+Funn er en nettleserutvidelse som gjør boligjakten på finn.no til din egen arbeidsflate, enten du skal kjøpe eller leie. Skriv notater og sett merkelapper rett i annonsen og i søkeresultatene, se hva boligen koster deg i måneden, sammenlign boliger side om side, legg visninger i kalenderen og sammenlign lånetilbud. Funn er et uavhengig prosjekt uten tilknytning til FINN.no AS.
+
+**Personvern:** Alt du lagrer, blir liggende i nettleseren din. Funn har ingen server, ingen konto, ingen sporing og ingen annonser. Koden er åpen, så du kan sjekke det selv.
+
+### English
+
+Funn is a browser extension that turns house hunting on finn.no into your own workspace, for buying or renting. Write notes and add tags right on listings and search results, see what a home costs you each month, compare homes side by side, add viewings to your calendar and compare loan offers.
+
+**Privacy:** everything you save stays in your browser. Funn has no server, no account, no tracking and no ads. The code is open, so you can check for yourself: what the extension reads and sends, and when, is under [What it touches](#what-it-touches) and in [PRIVACY.md](PRIVACY.md).
+
+## Build and test
+
+Needs Node 22 or newer.
+
+```sh
+npm ci
+npm run build            # Chrome, Edge, Brave: .output/chrome-mv3
+npm run build:firefox    # Firefox 128+: .output/firefox-mv3
+npm test                 # unit tests: parsers, cost model, tracking, security
+npm run compile          # type check
+```
+
+End-to-end tests drive the production build against live finn.no with real clicks; see [Develop](#develop).
+
+## Features
 
 - **Sidebar on every listing**: what the home costs per month first, with the full breakdown folded under "How it adds up" (click any number to replace it), the next viewing with "Add to calendar", tags (Strong candidate, Maybe, or your own), a note that saves as you type, "Rule out" with an optional reason, and key facts.
 - **Photos and papers**: a gallery in the extension where photos can be pinned, hidden and searched by caption, floor plans on their own tab, and a link to the agent's prospectus and condition report.
@@ -15,6 +47,8 @@ A private notebook for house hunting on finn.no. Works for homes for sale and ho
 - **Finances**: a skippable step-by-step walk-through, a plain-language note behind every term, what you can buy for (what the bank lends you plus your equity), and loan offers compared by effective rate and total cost of credit, with a link to Finansportalen.
 - **Samboeravtale**: for a couple who bought together, a draft cohabitation agreement about the home (`src/dashboard/Agreement.tsx`, `src/lib/agreement/`). It reuses names, equity, shares, the cost split, the bank and the home's numbers, and only asks what is missing (birth dates, what they actually paid, land register or co-op share, family gifts and loans, buy-out terms), with the agreement filling in beside the questions. The home is picked from saved homes (searchable), a pasted Finn link (that one page is read on the click) or typed in. Own wording written from husstandsfellesskapsloven, arveloven and sameieloven, Norwegian and English. The PDF is written in the browser by a small writer using the PDF's built-in Times fonts (`pdf.ts`), so nothing leaves the computer. `e2e/agreement.mjs`.
 - **The overview** (click the toolbar icon; called "the book" in the code): every home you follow in a sortable, searchable table with inline editing, side-by-side comparison of 2 to 5 homes including floor plans, a day-by-day viewing plan that flags clashes and exports one .ics, and a map of followed homes with opt-in travel time by public transport.
+
+## What it touches
 
 Everything is stored in `browser.storage.local`. The extension reads finn.no pages for homes you follow, one at a time, and a listing page you ask a quick look of. The map in the overview loads Kartverket's tiles (`cache.kartverket.no`). Travel time is opt-in: only after the user turns it on are home and place coordinates (and typed address searches) sent to Entur (`api.entur.io`); see `src/lib/travel.ts` and PRIVACY.md. Permissions: `storage`, `alarms`, and access to `https://www.finn.no/*`.
 
@@ -52,7 +86,7 @@ No other tools, downloads or private code are needed.
 npm install
 npm run dev            # Chrome with hot reload
 npm run dev:firefox
-npm test               # parsers (against saved Finn pages), cost model, tracking
+npm test               # parsers (against synthetic Finn pages), cost model, tracking
 npm run compile        # type check
 npm run build          # .output/chrome-mv3
 npm run build:firefox  # .output/firefox-mv3
@@ -63,7 +97,7 @@ Chromium end-to-end scripts run against the **production build** (`npm run build
 
 ## How it reads Finn
 
-Finn's real estate pages are React Router apps that embed their data as a turbo-stream payload (`streamController.enqueue(...)`). `src/lib/finn/stream.ts` decodes it, and `parse-listing.ts` maps the listing object to our facts. The visible `data-testid` label/value pairs are a fallback. Search cards are read from the DOM (`parse-card.ts`) because filters re-render them in place. Fixtures in `test/fixtures/` are real pages saved on 19 Nov 2026; refresh them when Finn changes its markup.
+Finn's real estate pages are React Router apps that embed their data as a turbo-stream payload (`streamController.enqueue(...)`). `src/lib/finn/stream.ts` decodes it, and `parse-listing.ts` maps the listing object to our facts. The visible `data-testid` label/value pairs are a fallback. Search cards are read from the DOM (`parse-card.ts`) because filters re-render them in place. The pages in `test/fixtures/` are synthetic: made-up homes in the shapes Finn used in Nov 2026, written by `node test/fixtures/make-fixtures.mjs`. When Finn changes its markup, change the shapes there. No pages, texts or photos from finn.no are kept in the repository. The e2e scripts pick live listings from Finn's search at run time (`e2e/live.mjs`; set `LISTING=<finnkode>` to pin one).
 
 The content script waits for the page to finish loading before it touches the DOM, because inserting nodes during hydration makes React throw the page away and render it again.
 
@@ -93,7 +127,7 @@ Listing URLs keep the section they were seen in (`project`, `lettingsexternal` a
 
 `src/lib/relisting.ts` notices when a listing is an earlier home in the book listed again under a new finnkode, on hard evidence only: the same matrikkel unit (kommune, gnr, bnr, seksjonsnummer, read from Finn's `ad.cadastres`; without a seksjon also the same flat number H0301, or a detached house), or the same broker case number (oppdragsnummer) at the same address. Different matrikkel numbers are never a match, and the address alone never is. Homes saved before IDs were stored get their IDs read from Finn once (at most weekly) when the address rules point at them. The panel offers to move notes, tags and history over, keeps the earlier listing on record (`previous`) and adds the price change across the relisting to the history; search cards, which carry no matrikkel, only say "Du valgte bort denne i en tidligere annonse" for matches a listing page confirmed (`relistConfirmed`). "Ikke samme bolig" is remembered. `npm run measure:relist` compares the old address rules and the hard IDs on live listing pairs.
 
-`src/lib/finn/shared-costs.ts` reads buy listings' descriptions for avdragsfri fellesgjeld (with its end date or length), announced rises in felleskostnader, and work the housing company has decided on. Each note quotes the broker's sentence; hedges ("kan bli justert"), questions, past dates and owner rules give no note. The patterns are tested on real descriptions (`test/shared-costs.test.ts`, `test/fixtures/descriptions.json`). The notes are read from the page on each visit and never stored.
+`src/lib/finn/shared-costs.ts` reads buy listings' descriptions for avdragsfri fellesgjeld (with its end date or length), announced rises in felleskostnader, and work the housing company has decided on. Each note quotes the broker's sentence; hedges ("kan bli justert"), questions, past dates and owner rules give no note. The patterns are tested on hand-written sentences (`test/shared-costs.test.ts`); maintainers who keep a corpus of real descriptions in the git-ignored `test/corpus/` get extra tests on it. The notes are read from the page on each visit and never stored.
 
 `npm run build && node e2e/relist-costs.mjs` checks both live with real clicks.
 
@@ -105,9 +139,15 @@ Firefox runs the same **store build** in a real Firefox: `e2e/firefox.mjs` (main
 
 ## Publishing
 
-Version: `package.json` (`1.1.0`). Listing texts, screenshots, promo tiles and answers for the store forms are in [`store/`](store/README.md); the privacy policy is [`PRIVACY.md`](PRIVACY.md).
+Version: `package.json`. Listing texts, screenshots, promo tiles and answers for the store forms are in [`store/`](store/README.md); the privacy policy is [`PRIVACY.md`](PRIVACY.md).
 
 ```sh
 npm run zip            # Chrome Web Store upload
 npm run zip:firefox    # AMO upload, plus the sources zip AMO asks for
 ```
+
+## License
+
+Funn is free software under the [GNU General Public License v3.0](LICENSE). You may use, study, change and share it; if you share a changed version, it must stay under the GPL with its source available.
+
+Funn reads finn.no pages in your own browser, for you. Please keep any fork that way: no servers that collect or republish Finn's listings, and don't present a fork as made by FINN.no.
