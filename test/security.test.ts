@@ -28,7 +28,7 @@ describe('image URLs', () => {
 describe('imported listings', () => {
   it('rebuilds a listing from known fields only', () => {
     const l = sanitizeListing({
-      id: '481331672',
+      id: '400000112',
       kind: 'rent',
       url: 'javascript:alert(1)',
       facts: {
@@ -54,7 +54,7 @@ describe('imported listings', () => {
       addedAt: 'yesterday',
       extra: 'dropped',
     })!;
-    expect(l.url).toBe('https://www.finn.no/481331672');
+    expect(l.url).toBe('https://www.finn.no/400000112');
     expect(l.kind).toBe('rent');
     expect(l.facts).toEqual({
       title: 'Nice flat',
@@ -80,13 +80,13 @@ describe('imported listings', () => {
   });
 
   it('keeps the section of a clean finn.no URL', () => {
-    expect(sanitizeListing({ id: '481331672', url: 'https://www.finn.no/realestate/project/ad.html?finnkode=481331672' })!.url).toBe(
-      'https://www.finn.no/realestate/project/ad.html?finnkode=481331672',
+    expect(sanitizeListing({ id: '400000112', url: 'https://www.finn.no/realestate/project/ad.html?finnkode=400000112' })!.url).toBe(
+      'https://www.finn.no/realestate/project/ad.html?finnkode=400000112',
     );
   });
 
   it('caps huge strings', () => {
-    const l = sanitizeListing({ id: '481331672', note: 'x'.repeat(1e6), facts: { title: 'y'.repeat(1e5) } })!;
+    const l = sanitizeListing({ id: '400000112', note: 'x'.repeat(1e6), facts: { title: 'y'.repeat(1e5) } })!;
     expect(l.note.length).toBe(20_000);
     expect(l.facts.title!.length).toBe(500);
   });

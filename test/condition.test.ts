@@ -22,7 +22,7 @@ function parseCondition(sections: string[]) {
 import { parseListing } from "../src/lib/finn/parse-listing";
 
 /**
- * Text sections of 23 live Oslo-area listings (19 Nov 2026), only the
+ * Text sections of 36 live Oslo-area listings (19 Nov 2026), only the
  * sections that mention condition grades. One entry per listing, many
  * estate agents. Expected values were counted by hand from the text.
  *
@@ -31,10 +31,10 @@ import { parseListing } from "../src/lib/finn/parse-listing";
  * these tests are skipped and the hand-written phrasings below still run.
  */
 const CORPUS = join(__dirname, "corpus", "condition-samples.json");
-const samples: { finnkode: string; broker: string; sections: string[] }[] =
+const samples: { key: string; finnkode: string; broker: string; sections: string[] }[] =
   existsSync(CORPUS) ? JSON.parse(readFileSync(CORPUS, "utf8")) : [];
 const sample = (id: string) => {
-  const s = samples.find((x) => x.finnkode === id);
+  const s = samples.find((x) => x.key === id);
   if (!s) throw new Error(`no sample ${id}`);
   return parseCondition(s.sections);
 };
@@ -43,130 +43,130 @@ const fixture = (name: string) =>
 
 describe.skipIf(!samples.length)("parseCondition on live listings, per estate agent", () => {
   it('DNB Eiendom: counts the items under each "har følgende fått tilstandsgrad N" heading', () => {
-    const c = sample("460645689");
+    const c = sample("dnb-1");
     expect(c).toMatchObject({ tg3: 8, tg2: 27 });
     expect(c?.tg3Items).toHaveLength(8);
     expect(c?.tg3Items?.[0]).toMatch(
       /^Veggkonstruksjon: Det er ingen eller liten lufting/,
     );
-    expect(sample("481241192")).toMatchObject({ tg3: 1, tg2: 24 });
+    expect(sample("dnb-3")).toMatchObject({ tg3: 1, tg2: 24 });
   });
 
   it('DNB Eiendom: "tilstandsgrad 1, TG1, på alle punkter" means no TG2 or TG3', () => {
-    expect(sample("481201187")).toEqual({ tg3: 0, tg2: 0 });
+    expect(sample("dnb-2")).toEqual({ tg3: 0, tg2: 0 });
   });
 
   it("DNB Eiendom: stays silent when the TG3 list runs into other text", () => {
-    expect(sample("474732444")).toBeUndefined();
+    expect(sample("dnb-4")).toBeUndefined();
   });
 
   it("Frem: reads the summary table, not the item list", () => {
-    expect(sample("465597174")).toEqual({ tg3: 4, tg2: 39 });
+    expect(sample("frem-1")).toEqual({ tg3: 4, tg2: 39 });
   });
 
   it('Frem: "TG2, antall 7" and an empty TG3 list', () => {
-    expect(sample("477262427")).toEqual({ tg3: 0, tg2: 7 });
+    expect(sample("frem-2")).toEqual({ tg3: 0, tg2: 7 });
   });
 
   it('Partners: "(TG2, totalt 12 stk.), (TG3, totalt 0 stk.)"', () => {
-    expect(sample("481243998")).toEqual({ tg3: 0, tg2: 12 });
+    expect(sample("partners-1")).toEqual({ tg3: 0, tg2: 12 });
   });
 
   it('Proaktiv: "totalt (0) stk. TG3, (7) stk. TG2"', () => {
-    expect(sample("478252403")).toEqual({ tg3: 0, tg2: 7 });
+    expect(sample("proaktiv-1")).toEqual({ tg3: 0, tg2: 7 });
   });
 
   it('Nordvik: "TG3 Store avvik - 0 punkter"', () => {
-    expect(sample("477752338")).toEqual({ tg3: 0, tg2: 0 });
+    expect(sample("nordvik-1")).toEqual({ tg3: 0, tg2: 0 });
   });
 
   it("DS Mekleriet: only shares are given, so only shares are shown", () => {
-    expect(sample("444982163")).toEqual({ tg3Pct: 3, tg2Pct: 42 });
+    expect(sample("dsmekleriet-1")).toEqual({ tg3Pct: 3, tg2Pct: 42 });
   });
 
   it("Krogsveen: TG3 list bounded by headings is counted and quoted; TG2 falls back to its share", () => {
-    const c = sample("473244246");
+    const c = sample("krogsveen-1");
     expect(c).toMatchObject({ tg3: 5, tg2Pct: 27 });
     expect(c?.tg2).toBeUndefined();
     expect(c?.tg3Items?.[0]).toMatch(
       /^Våtrom - Baderom kjeller: Helhetsvurdering:/,
     );
-    expect(sample("481264456")).toMatchObject({ tg3: 1 });
+    expect(sample("krogsveen-2")).toMatchObject({ tg3: 1 });
   });
 
   it("Krogsveen: silent when the lists have no clear end", () => {
-    expect(sample("476577412")).toBeUndefined();
+    expect(sample("krogsveen-3")).toBeUndefined();
   });
 
   it('Eie: "Ingen forhold har fått tildelt tilstandsgrad 3"', () => {
-    expect(sample("475490567")).toEqual({ tg3: 0, tg2: 0 });
+    expect(sample("eie-1")).toEqual({ tg3: 0, tg2: 0 });
   });
 
   it('Eie: "Boligen har fått følgende TG3: INGEN"', () => {
-    expect(sample("481311405")).toEqual({ tg3: 0 });
+    expect(sample("eie-2")).toEqual({ tg3: 0 });
   });
 
   it('Emera: a TG3 list with the single item "- Ingen"', () => {
-    expect(sample("477590192")).toEqual({ tg3: 0 });
+    expect(sample("emera-1")).toEqual({ tg3: 0 });
   });
 
   it('Aktiv: "Ingen forhold er vurdert til TG 3 og TG IU"', () => {
-    expect(sample("481259555")).toEqual({ tg3: 0 });
+    expect(sample("aktiv-1")).toEqual({ tg3: 0 });
   });
 
   it("Aktiv: silent when items run into other text", () => {
-    expect(sample("481268262")).toBeUndefined();
+    expect(sample("aktiv-2")).toBeUndefined();
   });
 
   it('Privatmegleren: one "- TG3: part" line per item', () => {
-    const c = sample("481265859");
+    const c = sample("privatmegleren-1");
     expect(c).toMatchObject({ tg3: 2, tg2: 24 });
     expect(c?.tg3Items?.[0]).toMatch(/^Vanntett sjikt, membran og sluk: /);
   });
 
   it("Privatmegleren: silent on lists without item markers", () => {
-    expect(sample("467316842")).toBeUndefined();
-    expect(sample("481261220")).toBeUndefined();
+    expect(sample("privatmegleren-2")).toBeUndefined();
+    expect(sample("privatmegleren-3")).toBeUndefined();
   });
 
   it('EiendomsMegler 1: "- Part | finding" items, quoted as "Part: finding"', () => {
-    const c = sample("481275942");
+    const c = sample("em1-1");
     expect(c).toMatchObject({ tg3: 7, tg2: 28 });
     expect(c?.tg3Items?.[0]).toMatch(
       /^Takkonstruksjon\/Loft: Det er registrert fuktskjolder/,
     );
-    expect(sample("481310672")).toMatchObject({ tg3: 3, tg2: 15 });
+    expect(sample("em1-2")).toMatchObject({ tg3: 3, tg2: 15 });
   });
 
   it("counts a summary the agent repeats in two sections only once", () => {
     // EiendomsMegler 1 and Webmegler put the same TG list in "Om boligen" and again further down.
-    expect(sample("480861746")).toMatchObject({
+    expect(sample("em1-3")).toMatchObject({
       tg3: 4,
       tg3Items: expect.any(Array),
     });
-    expect(sample("480861746")?.tg3Items).toHaveLength(4);
-    expect(sample("478552213")).toMatchObject({ tg3: 5 });
-    expect(sample("478552213")?.tg3Items).toEqual([
+    expect(sample("em1-3")?.tg3Items).toHaveLength(4);
+    expect(sample("webmegler-1")).toMatchObject({ tg3: 5 });
+    expect(sample("webmegler-1")?.tg3Items).toEqual([
       "Takktekking",
       "Nedløp og beslag",
       "Balkongar/terrasser",
       "Etasjeskille/golv mot grunn",
       "Bad/vaskerom/kjøkken",
     ]);
-    expect(sample("479299962")).toEqual({ tg3: 15, tg2: 19 });
+    expect(sample("other-1")).toEqual({ tg3: 15, tg2: 19 });
   });
 
   it('EiendomsMegler 1: the TG2 list ends at "Helse, miljø og sikkerhet", whose bullets are not TG2', () => {
-    expect(sample("480861746")).toMatchObject({ tg3: 4, tg2: 14 });
-    expect(sample("480406522")).toMatchObject({ tg3: 7, tg2: 17 });
+    expect(sample("em1-3")).toMatchObject({ tg3: 4, tg2: 14 });
+    expect(sample("em1-4")).toMatchObject({ tg3: 7, tg2: 17 });
   });
 
   it("Webmegler: a bare TG2 list followed by the agent's own words", () => {
-    expect(sample("478552213")).toMatchObject({ tg3: 5, tg2: 10 });
+    expect(sample("webmegler-1")).toMatchObject({ tg3: 5, tg2: 10 });
   });
 
   it('Aktiv: lists that end at a "TG IU" heading or after one item\'s description', () => {
-    expect(sample("481331678")).toEqual({
+    expect(sample("aktiv-3")).toEqual({
       tg3: 1,
       tg2: 10,
       tg3Items: [
@@ -177,37 +177,37 @@ describe.skipIf(!samples.length)("parseCondition on live listings, per estate ag
 
   it("stays silent when each item has its description below it", () => {
     // "- Vinduer:" / prose / "- Overflater gulv:" / prose: we can't see where the list ends.
-    expect(sample("478344477")?.tg2).toBeUndefined();
-    expect(sample("479896396")).toMatchObject({ tg3: 2 });
-    expect(sample("479896396")?.tg2).toBeUndefined();
-    expect(sample("477590192")?.tg2).toBeUndefined();
+    expect(sample("aktiv-4")?.tg2).toBeUndefined();
+    expect(sample("em1-5")).toMatchObject({ tg3: 2 });
+    expect(sample("em1-5")?.tg2).toBeUndefined();
+    expect(sample("emera-1")?.tg2).toBeUndefined();
   });
 
   it('Aktiv: an "Avvik:" line under a bullet is that item\'s finding, not a new item', () => {
-    expect(sample("481282635")).toMatchObject({ tg3: 2 });
-    expect(sample("481282635")?.tg3Items?.[0]).toMatch(/^Utvendig > Vinduer/);
+    expect(sample("aktiv-5")).toMatchObject({ tg3: 2 });
+    expect(sample("aktiv-5")?.tg3Items?.[0]).toMatch(/^Utvendig > Vinduer/);
   });
 
   it('Aktiv: "- Ingen avvik." under the TG3 heading means no TG3', () => {
-    expect(sample("481312286")).toEqual({ tg3: 0, tg2: 2 });
+    expect(sample("aktiv-6")).toEqual({ tg3: 0, tg2: 2 });
   });
 
   it('Nordvik: "- Ingen punkter" means no TG3', () => {
-    expect(sample("481259948")).toEqual({ tg3: 0, tg2: 5 });
+    expect(sample("nordvik-2")).toEqual({ tg3: 0, tg2: 5 });
   });
 
   it('DNB: a list ends at "Helse, miljø og sikkerhet uten angitt tilstandsgrad"', () => {
-    expect(sample("480886365")).toMatchObject({ tg3: 3, tg2: 22 });
+    expect(sample("dnb-5")).toMatchObject({ tg3: 3, tg2: 22 });
   });
 
   it("stays silent on TG2 when one section lists it separately for each flat or building", () => {
-    expect(sample("464833659")).toMatchObject({ tg3: 2 });
-    expect(sample("464833659")?.tg2).toBeUndefined();
-    expect(sample("327050120")?.tg2).toBeUndefined();
+    expect(sample("meglervisning-1")).toMatchObject({ tg3: 2 });
+    expect(sample("meglervisning-1")?.tg2).toBeUndefined();
+    expect(sample("other-2")?.tg2).toBeUndefined();
   });
 
   it("quotes every TG3 item when there are more than twelve, so the list matches the count", () => {
-    const c = sample("480406522");
+    const c = sample("em1-4");
     expect(c?.tg3).toBe(7);
     expect(c?.tg3Items).toHaveLength(7);
   });

@@ -10,7 +10,7 @@ const DAY = 24 * 3600 * 1000;
 const NOW = 400 * DAY;
 
 const flat: ListingFacts = {
-  address: 'Sognsveien 12 B',
+  address: 'Prøveveien 12 B',
   postalCode: '0855',
   city: 'Oslo',
   area: 54,
@@ -22,7 +22,7 @@ const flat: ListingFacts = {
   lng: 10.7302,
   askingPrice: 4_990_000,
   status: 'inactive',
-  matrikkel: ['0301-36/120;s=14'],
+  matrikkel: ['0301-99/120;s=14'],
   caseNumber: '1-0123/26',
   broker: 'Megler AS',
 };
@@ -39,9 +39,9 @@ const relisted = (facts: ListingFacts = {}) => ({ id: '450999888', kind: 'buy' a
 
 describe('telling the same home from its neighbours', () => {
   it('evens out how brokers spell an address', () => {
-    expect(normalizeAddress('Sognsvn. 12 b')).toBe(normalizeAddress('Sognsveien 12B'));
+    expect(normalizeAddress('Prøvevn. 12 b')).toBe(normalizeAddress('Prøveveien 12B'));
     expect(normalizeAddress('Tøyengt. 5, H0301')).toBe(normalizeAddress('Tøyengata 5'));
-    expect(normalizeAddress('Sognsveien')).toBeUndefined();
+    expect(normalizeAddress('Prøveveien')).toBeUndefined();
   });
 
   it('matches a relisting with a remeasured area and no floor', () => {
@@ -52,8 +52,8 @@ describe('telling the same home from its neighbours', () => {
     expect(sameHome(relisted({ floor: 4 }).facts, flat)).toBe(false);
     expect(sameHome(relisted({ area: 61 }).facts, flat)).toBe(false);
     expect(sameHome(relisted({ bedrooms: 2 }).facts, flat)).toBe(false);
-    expect(sameHome(relisted({ address: 'Sognsveien 12 B, H0401' }).facts, { ...flat, address: 'Sognsveien 12 B, H0301' })).toBe(false);
-    expect(sameHome(relisted({ address: 'Sognsveien 14' }).facts, flat)).toBe(false);
+    expect(sameHome(relisted({ address: 'Prøveveien 12 B, H0401' }).facts, { ...flat, address: 'Prøveveien 12 B, H0301' })).toBe(false);
+    expect(sameHome(relisted({ address: 'Prøveveien 14' }).facts, flat)).toBe(false);
   });
 
   it('needs the same postal code, or pins close together when a card has none', () => {
@@ -69,21 +69,21 @@ describe('telling the same home from its neighbours', () => {
 });
 
 describe('hard evidence', () => {
-  const coop: ListingFacts = { ...flat, ownershipType: 'Andel', matrikkel: ['0301-36/120'], address: 'Sognsveien 12 B, H0301', caseNumber: undefined };
+  const coop: ListingFacts = { ...flat, ownershipType: 'Andel', matrikkel: ['0301-99/120'], address: 'Prøveveien 12 B, H0301', caseNumber: undefined };
 
   it('the same seksjon is the same home, even when the address or area is written differently', () => {
-    expect(relistEvidence(relisted({ address: 'Sognsvn. 12', area: 60, floor: undefined }).facts, flat)).toBe('same');
+    expect(relistEvidence(relisted({ address: 'Prøvevn. 12', area: 60, floor: undefined }).facts, flat)).toBe('same');
   });
 
   it('different matrikkel numbers are different homes, however alike they look', () => {
-    expect(relistEvidence(relisted({ matrikkel: ['0301-36/120;s=15'] }).facts, flat)).toBe('different');
-    expect(sameHome(relisted({ matrikkel: ['0301-36/120;s=15'] }).facts, flat)).toBe(true); // the address rules alone would have said yes
+    expect(relistEvidence(relisted({ matrikkel: ['0301-99/120;s=15'] }).facts, flat)).toBe('different');
+    expect(sameHome(relisted({ matrikkel: ['0301-99/120;s=15'] }).facts, flat)).toBe(true); // the address rules alone would have said yes
   });
 
   it('a borettslag shares one gnr/bnr, so the flat number must agree too', () => {
     expect(relistEvidence({ ...coop, askingPrice: 4_500_000 }, coop)).toBe('same');
-    expect(relistEvidence({ ...coop, address: 'Sognsveien 12 B, H0401' }, coop)).toBe('different');
-    expect(relistEvidence({ ...coop, address: 'Sognsveien 12 B' }, coop)).toBe('unknown');
+    expect(relistEvidence({ ...coop, address: 'Prøveveien 12 B, H0401' }, coop)).toBe('different');
+    expect(relistEvidence({ ...coop, address: 'Prøveveien 12 B' }, coop)).toBe('unknown');
     expect(relistEvidence({ ...coop, floor: 4 }, coop)).toBe('unknown');
   });
 
@@ -111,8 +111,8 @@ describe('hard evidence', () => {
 
   it('without a seksjon, the flat-number and house rules also need the same street address', () => {
     // One borettslag over several entrances: the same H0201 in 12 A and 12 B are two flats.
-    const a: ListingFacts = { address: 'Sognsveien 12 A, H0201', ownershipType: 'Andel', propertyType: 'Leilighet', area: 60, matrikkel: ['0301-36/120'] };
-    expect(relistEvidence({ ...a, address: 'Sognsveien 12 B, H0201' }, a)).toBe('unknown');
+    const a: ListingFacts = { address: 'Prøveveien 12 A, H0201', ownershipType: 'Andel', propertyType: 'Leilighet', area: 60, matrikkel: ['0301-99/120'] };
+    expect(relistEvidence({ ...a, address: 'Prøveveien 12 B, H0201' }, a)).toBe('unknown');
     expect(relistEvidence({ ...a }, a)).toBe('same');
     // Two detached houses on one undivided plot.
     const h: ListingFacts = { address: 'Granveien 5 A', propertyType: 'Enebolig', area: 140, matrikkel: ['4627-14/375'] };
@@ -129,7 +129,7 @@ describe('hard evidence', () => {
     const noIds = (f: ListingFacts) => ({ ...f, matrikkel: undefined });
     expect(relistEvidence(noIds(relisted().facts), noIds(flat))).toBe('same');
     expect(relistEvidence(noIds(relisted({ broker: 'Annen Megling' }).facts), noIds(flat))).toBe('unknown');
-    expect(relistEvidence(noIds(relisted({ address: 'Sognsveien 14' }).facts), noIds(flat))).toBe('unknown');
+    expect(relistEvidence(noIds(relisted({ address: 'Prøveveien 14' }).facts), noIds(flat))).toBe('unknown');
   });
 
   it('the address alone is never enough', () => {
@@ -147,7 +147,7 @@ describe('hard evidence', () => {
 
   it('keeps the IDs through a backup round trip, and drops junk', () => {
     const l = old();
-    expect(sanitizeListing(JSON.parse(JSON.stringify(l)))?.facts.matrikkel).toEqual(['0301-36/120;s=14']);
+    expect(sanitizeListing(JSON.parse(JSON.stringify(l)))?.facts.matrikkel).toEqual(['0301-99/120;s=14']);
     expect(sanitizeListing({ ...l, facts: { ...l.facts, matrikkel: ['<script>', 3], caseNumber: 'a b <c>' } })?.facts).not.toHaveProperty('matrikkel');
   });
 });
@@ -164,7 +164,7 @@ describe('finding the earlier listing in the book', () => {
   });
 
   it('a sibling flat still for sale is told apart by its seksjon, and a confirmed relisting needs no status guess', () => {
-    const sibling = old({ checkedAt: NOW - DAY }, { status: 'active', matrikkel: ['0301-36/120;s=15'] });
+    const sibling = old({ checkedAt: NOW - DAY }, { status: 'active', matrikkel: ['0301-99/120;s=15'] });
     expect(findRelisted(relisted(), [sibling], [])).toBeUndefined();
     expect(findRelisted(relisted(), [old({ checkedAt: NOW - DAY }, { status: 'active' })], [])?.id).toBe('400111222');
   });
@@ -179,7 +179,7 @@ describe('finding the earlier listing in the book', () => {
     expect(findRelisted(relisted(), [legacy], [])).toBeUndefined();
     expect(needsIdLookup(relisted(), [legacy]).map((l) => l.id)).toEqual(['400111222']);
     expect(needsIdLookup(relisted(), [old()])).toEqual([]);
-    expect(needsIdLookup(relisted({ address: 'Sognsveien 14' }), [legacy])).toEqual([]);
+    expect(needsIdLookup(relisted({ address: 'Prøveveien 14' }), [legacy])).toEqual([]);
     expect(needsIdLookup({ ...relisted(), facts: { ...relisted().facts, matrikkel: undefined, caseNumber: undefined } }, [legacy])).toEqual([]);
   });
 });
@@ -191,12 +191,12 @@ describe('reading IDs once, and remembering matches', () => {
     const legacy = old({}, { matrikkel: undefined, caseNumber: undefined });
     await putListing(legacy);
     let reads = 0;
-    const read = async () => (reads++, { matrikkel: ['0301-36/120;s=14'], caseNumber: '1-0123/26', askingPrice: 1 });
+    const read = async () => (reads++, { matrikkel: ['0301-99/120;s=14'], caseNumber: '1-0123/26', askingPrice: 1 });
     await fillIds(legacy, read);
     await fillIds(legacy, read);
     expect(reads).toBe(1);
     const l = (await getListing('400111222'))!;
-    expect(l.facts.matrikkel).toEqual(['0301-36/120;s=14']);
+    expect(l.facts.matrikkel).toEqual(['0301-99/120;s=14']);
     expect(l.facts.askingPrice).toBe(4_990_000); // nothing else changes
     expect(findRelisted(relisted(), [l], [])?.id).toBe('400111222');
   });
@@ -206,9 +206,9 @@ describe('reading IDs once, and remembering matches', () => {
     await putListing(legacy);
     await expect(fillIds(legacy, async () => { throw new Error('page closed'); })).rejects.toThrow();
     let reads = 0;
-    await fillIds(legacy, async () => (reads++, { matrikkel: ['0301-36/120;s=14'] }));
+    await fillIds(legacy, async () => (reads++, { matrikkel: ['0301-99/120;s=14'] }));
     expect(reads).toBe(1);
-    expect((await getListing('400111222'))!.facts.matrikkel).toEqual(['0301-36/120;s=14']);
+    expect((await getListing('400111222'))!.facts.matrikkel).toEqual(['0301-99/120;s=14']);
   });
 
   it('reads each page once even when asked twice at the same time', async () => {

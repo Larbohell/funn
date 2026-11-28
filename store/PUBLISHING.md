@@ -194,7 +194,7 @@ https://addons.mozilla.org/developers/addon/api/key/ → **Generate new credenti
 
 ### 4.3 Secrets (you add them, I never see them)
 
-In GitHub: **finn-bedre → Settings → Secrets and variables → Actions → New repository secret**:
+In GitHub: **funn → Settings → Secrets and variables → Actions → New repository secret**:
 
 | Secret | Value |
 | --- | --- |

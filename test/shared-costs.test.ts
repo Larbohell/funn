@@ -99,7 +99,7 @@ describe('work the housing company has planned', () => {
       'Borettslaget har bestemt å rehabilitere fasader med nye fasadeplater, nye vinduer, nye balkongdører og hovedinngangsdør.',
       'Borettslaget har igangsatt rørfornying av alle avløpsrør i blokkene og leilighetene.',
       'Borettslaget har vedtatt utskifting av vann og avløp, nye bad og ventilasjon samt renovering av balkongene.',
-      'Styret i Traktorveien brl er i startfasen og planlegger rehabilitering av tak og heiser.',
+      'Styret i Eksempelveien brl er i startfasen og planlegger rehabilitering av tak og heiser.',
       'Borettslaget er under rehabilitering med bla. fasader, vinduer, tekking av tak, m.m.',
     ])
       expect(one(s), s).toMatchObject({ kind: 'plannedWork' });
@@ -123,26 +123,26 @@ describe('work the housing company has planned', () => {
 // repository. Maintainers who have them put them in test/corpus/ (git-ignored).
 const DESCRIPTIONS = 'test/corpus/descriptions.json';
 describe.skipIf(!existsSync(DESCRIPTIONS))('whole descriptions from finn.no', () => {
-  const samples: { id: string; text: string }[] = existsSync(DESCRIPTIONS) ? JSON.parse(readFileSync(DESCRIPTIONS, 'utf8')) : [];
-  const notes = (id: string) => costNotes(samples.find((s) => s.id === id)!.text, NOW);
+  const samples: { key: string; text: string }[] = existsSync(DESCRIPTIONS) ? JSON.parse(readFileSync(DESCRIPTIONS, 'utf8')) : [];
+  const notes = (id: string) => costNotes(samples.find((s) => s.key === id)!.text, NOW);
 
   it('finds what each listing says, and nothing more', () => {
-    expect(notes('481270328').map((n) => n.kind)).toEqual(['interestOnly']);
-    expect(notes('476134292').map((n) => [n.kind, n.endYear ?? n.pct])).toEqual([
+    expect(notes('desc-4').map((n) => n.kind)).toEqual(['interestOnly']);
+    expect(notes('desc-2').map((n) => [n.kind, n.endYear ?? n.pct])).toEqual([
       ['interestOnly', 2043],
       ['costRise', 9],
     ]);
     // Rehab with higher costs: one rise (repeated sentences folded) and the work itself.
-    expect(notes('480749864').map((n) => n.kind)).toEqual(['costRise', 'costRise', 'plannedWork', 'plannedWork']);
-    expect(notes('481210320').every((n) => !n.quote.endsWith('?'))).toBe(true);
-    expect(notes('413473497')[0]).toMatchObject({ kind: 'interestOnly', endYear: 2045 });
+    expect(notes('desc-1').map((n) => n.kind)).toEqual(['costRise', 'costRise', 'plannedWork', 'plannedWork']);
+    expect(notes('desc-3').every((n) => !n.quote.endsWith('?'))).toBe(true);
+    expect(notes('desc-9')[0]).toMatchObject({ kind: 'interestOnly', endYear: 2045 });
   });
 
   it('stays silent on listings that only mention renovation in passing', () => {
     // A renovated house, a new build ("no renovation costs"), a form full of
     // owner rules, and "felleskostnadene kan bli justert" boilerplate.
-    for (const id of ['480265149', '306566788', '481189601']) expect(notes(id), id).toEqual([]);
-    expect(notes('481205889').filter((n) => n.kind === 'plannedWork')).toEqual([]);
+    for (const id of ['desc-5', 'desc-6', 'desc-8']) expect(notes(id), id).toEqual([]);
+    expect(notes('desc-7').filter((n) => n.kind === 'plannedWork')).toEqual([]);
   });
 
   it('never quotes more than a few lines', () => {
